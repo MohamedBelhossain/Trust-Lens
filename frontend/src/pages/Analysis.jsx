@@ -1,0 +1,121 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { ArrowRight, BadgeInfo, ClipboardCheck, PackageSearch, Store } from "lucide-react";
+import api, { getApiError } from "../services/api.js";
+import UploadImage from "../components/UploadImage.jsx";
+import { ErrorBanner, Field, PageHeading, Panel, SectionTitle, SubmitButton } from "../components/ui.jsx";
+
+const initial = {
+  product_id: "", listing_id: "", title: "", category: "", price: "", average_market_price: "", url: "", url_domain_age: "",
+  seller_id: "", seller_account_age: "", seller_listing_count: "", seller_previous_reports: "", seller_suspicious_listings: "", seller_listing_frequency: "",
+};
+
+export default function Analysis() {
+  const [form, setForm] = useState(initial);
+  const [imageEnabled, setImageEnabled] = useState(false);
+  const [image, setImage] = useState({ image_similarity_score: "", number_of_similar_images: "", image_reuse_detected: false, similarity_threshold_result: false });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const navigate = useNavigate();
+
+  const update = (key) => (event) => setForm((state) => ({ ...state, [key]: event.target.value }));
+  const updateImage = (key, value) => setImage((state) => ({ ...state, [key]: value }));
+
+  async function submit(event) {
+    event.preventDefault();
+    setError("");
+    setLoading(true);
+    const numeric = (value) => value === "" ? undefined : Number(value);
+    const payload = {
+      product: {
+        product_id: form.product_id || undefined,
+        listing_id: form.listing_id || undefined,
+        title: form.title,
+        category: form.category,
+        price: Number(form.price),
+        average_market_price: numeric(form.average_market_price),
+        url: form.url,
+        url_domain_age: numeric(form.url_domain_age),
+      },
+      seller: {
+        seller_id: form.seller_id || undefined,
+        seller_account_age: numeric(form.seller_account_age),
+        seller_listing_count: numeric(form.seller_listing_count),
+        seller_previous_reports: numeric(form.seller_previous_reports),
+        seller_suspicious_listings: numeric(form.seller_suspicious_listings),
+        seller_listing_frequency: numeric(form.seller_listing_frequency),
+      },
+    };
+    for (const [key, value] of Object.entries(payload.seller)) if (value === undefined) delete payload.seller[key];
+    if (imageEnabled) {
+      payload.image_analysis = {
+        ...image,
+        image_similarity_score: numeric(image.image_similarity_score) ?? null,
+        number_of_similar_images: numeric(image.number_of_similar_images) ?? null,
+      };
+    }
+    try {
+      const { data } = await api.post("/analysis/complete/", payload);
+      navigate(`/analysis/${data.id}`, { state: { record: data } });
+    } catch (reason) {
+      setError(getApiError(reason));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <>
+      <PageHeading eyebrow="Multi-signal review" title="Analyze a product listing" description="Combine listing, seller, URL, and optional Person 1 image results in one explainable report." />
+      <ErrorBanner>{error}</ErrorBanner>
+      <form onSubmit={submit} className="grid gap-5 xl:grid-cols-[1.55fr_.8fr]">
+        <div className="space-y-5">
+          <Panel className="p-5 sm:p-7">
+            <SectionTitle icon={PackageSearch} title="Product and listing" description="Enter the observed offer and a comparable market price if you have one." />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Product ID" placeholder="SKU-10482" value={form.product_id} onChange={update("product_id")} />
+              <Field label="Listing ID" placeholder="LIST-2024-09" value={form.listing_id} onChange={update("listing_id")} />
+              <Field label="Product title" placeholder="Wireless noise-cancelling headphones" value={form.title} onChange={update("title")} />
+              <Field label="Category" placeholder="Electronics" value={form.category} onChange={update("category")} />
+              <Field label="Listed price" type="number" min="0.01" step="0.01" required placeholder="129.99" value={form.price} onChange={update("price")} />
+              <Field label="Market comparison price" type="number" min="0" step="0.01" placeholder="199.99" value={form.average_market_price} onChange={update("average_market_price")} />
+              <Field label="Product URL" type="url" placeholder="https://market.example/item" value={form.url} onChange={update("url")} className="sm:col-span-2" />
+              <Field label="Domain age in days (if known)" type="number" min="0" step="1" placeholder="Optional trusted source" value={form.url_domain_age} onChange={update("url_domain_age")} />
+            </div>
+          </Panel>
+
+          <Panel className="p-5 sm:p-7">
+            <SectionTitle icon={Store} title="Seller context" description="Missing values are supported. No single seller indicator determines a fraud finding." />
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <Field label="Seller ID" placeholder="SELLER-81" value={form.seller_id} onChange={update("seller_id")} />
+              <Field label="Account age (days)" type="number" min="0" placeholder="365" value={form.seller_account_age} onChange={update("seller_account_age")} />
+              <Field label="Active listings" type="number" min="0" placeholder="24" value={form.seller_listing_count} onChange={update("seller_listing_count")} />
+              <Field label="Previous reports" type="number" min="0" placeholder="0" value={form.seller_previous_reports} onChange={update("seller_previous_reports")} />
+              <Field label="Suspicious listings" type="number" min="0" placeholder="0" value={form.seller_suspicious_listings} onChange={update("seller_suspicious_listings")} />
+              <Field label="Listings per week" type="number" min="0" step="0.1" placeholder="2.5" value={form.seller_listing_frequency} onChange={update("seller_listing_frequency")} />
+            </div>
+          </Panel>
+
+          <Panel className="p-5 sm:p-7">
+            <SectionTitle icon={ClipboardCheck} title="Image evidence" description="Attach Person 1 analysis outputs when that service is available." />
+            <UploadImage enabled={imageEnabled} onEnabledChange={setImageEnabled} values={image} onChange={updateImage} />
+          </Panel>
+        </div>
+
+        <aside className="space-y-5">
+          <Panel className="p-5 sm:p-6">
+            <div className="mb-4 flex items-center gap-2 text-sm font-semibold text-white"><BadgeInfo size={17} className="text-teal-200" />Before you analyze</div>
+            <ul className="space-y-3 text-xs leading-5 text-slate-400">
+              <li className="flex gap-2"><span className="text-teal-200">01</span><span>Market price gives the anomaly detector a comparable reference.</span></li>
+              <li className="flex gap-2"><span className="text-teal-200">02</span><span>Seller and URL outputs are indicators for analyst review, not verdicts.</span></li>
+              <li className="flex gap-2"><span className="text-teal-200">03</span><span>Image data is passed through from Person 1; it is not extracted in this page.</span></li>
+            </ul>
+            <div className="mt-5 rounded-xl border border-amber-300/10 bg-amber-300/[.045] p-3 text-[11px] leading-5 text-amber-100/70">The ML-dependent report requires trained model artifacts. If they are not installed, the API will return an actionable unavailable response.</div>
+            <SubmitButton loading={loading} className="mt-5 w-full">Generate risk report <ArrowRight size={16} /></SubmitButton>
+          </Panel>
+          <div className="rounded-2xl border border-slate-800 bg-slate-900/35 p-4 text-[11px] leading-5 text-slate-500">Reports are saved to your account history. Use only authorized listing and seller information.</div>
+        </aside>
+      </form>
+    </>
+  );
+}

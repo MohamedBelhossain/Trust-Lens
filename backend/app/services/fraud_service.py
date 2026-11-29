@@ -10,6 +10,8 @@ from person2_fraud_intelligence.src.fraud_classifier import FraudClassifier
 from person2_fraud_intelligence.src.price_anomaly import PriceAnomalyDetector
 from person2_fraud_intelligence.src.risk_engine import RiskEngine
 
+_UNSET = object()
+
 
 class FraudAnalysisService:
     """Load trusted local artifacts once and expose a backend-friendly method."""
@@ -20,6 +22,8 @@ class FraudAnalysisService:
         price_model_path: str | Path | None = None,
         *,
         risk_engine: RiskEngine | None = None,
+        classifier: FraudClassifier | None = None,
+        price_detector: PriceAnomalyDetector | None | object = _UNSET,
     ) -> None:
         repo_root = Path(__file__).resolve().parents[3]
         classifier_path = classifier_path or os.getenv(
@@ -28,8 +32,11 @@ class FraudAnalysisService:
         price_model_path = price_model_path or os.getenv(
             "TRUSTLENS_PRICE_MODEL", repo_root / "person2_fraud_intelligence/models/price_anomaly_v1.joblib"
         )
-        self.classifier = FraudClassifier.load(classifier_path)
-        self.price_detector = PriceAnomalyDetector.load(price_model_path) if Path(price_model_path).is_file() else None
+        self.classifier = classifier or FraudClassifier.load(classifier_path)
+        if price_detector is _UNSET:
+            self.price_detector = PriceAnomalyDetector.load(price_model_path) if Path(price_model_path).is_file() else None
+        else:
+            self.price_detector = price_detector
         self.risk_engine = risk_engine or RiskEngine()
 
     def analyze_listing(

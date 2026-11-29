@@ -1,0 +1,12 @@
+.env
+.venv/
+__pycache__/
+*.py[cod]
+*.sqlite3
+*.log
+media/
+staticfiles/
+frontend/node_modules/
+frontend/dist/
+person2_fraud_intelligence/models/*.joblib
+person2_fraud_intelligence/reports/

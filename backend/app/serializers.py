@@ -1,0 +1,185 @@
+"""Request and response validation for the TRUSTLENS API."""
+
+from decimal import Decimal
+
+from django.contrib.auth import get_user_model
+from django.contrib.auth.password_validation import validate_password
+from rest_framework import serializers
+
+from .models import AnalysisReport, RiskIndicator
+
+User = get_user_model()
+
+
+class UserSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ("id", "username", "email")
+        read_only_fields = fields
+
+
+class RegistrationSerializer(serializers.ModelSerializer):
+    email = serializers.EmailField(required=True)
+    password = serializers.CharField(write_only=True, trim_whitespace=False)
+
+    class Meta:
+        model = User
+        fields = ("id", "username", "email", "password")
+        read_only_fields = ("id",)
+
+    def validate_password(self, value: str) -> str:
+        validate_password(value, self.instance)
+        return value
+
+    def create(self, validated_data):
+        return User.objects.create_user(**validated_data)
+
+
+class ListingFieldsSerializer(serializers.Serializer):
+    product_id = serializers.CharField(max_length=200, required=False, allow_blank=True)
+    listing_id = serializers.CharField(max_length=200, required=False, allow_blank=True)
+    title = serializers.CharField(max_length=300, required=False, allow_blank=True)
+    category = serializers.CharField(max_length=120, required=False, allow_blank=True)
+    price = serializers.DecimalField(max_digits=14, decimal_places=2, required=False, allow_null=True, min_value=Decimal("0"))
+    average_market_price = serializers.DecimalField(max_digits=14, decimal_places=2, required=False, allow_null=True, min_value=Decimal("0"))
+    seller_id = serializers.CharField(max_length=200, required=False, allow_blank=True)
+    seller_account_age = serializers.IntegerField(required=False, allow_null=True, min_value=0)
+    seller_listing_count = serializers.IntegerField(required=False, allow_null=True, min_value=0)
+    seller_previous_reports = serializers.IntegerField(required=False, allow_null=True, min_value=0)
+    seller_suspicious_listings = serializers.IntegerField(required=False, allow_null=True, min_value=0)
+    seller_listing_frequency = serializers.FloatField(required=False, allow_null=True, min_value=0)
+    inconsistent_seller_information = serializers.BooleanField(required=False, allow_null=True)
+    url_domain_age = serializers.FloatField(required=False, allow_null=True, min_value=0)
+    image_similarity_score = serializers.FloatField(required=False, allow_null=True, min_value=0, max_value=1)
+    image_reuse_detected = serializers.BooleanField(required=False, allow_null=True)
+    number_of_similar_images = serializers.IntegerField(required=False, allow_null=True, min_value=0)
+    similarity_threshold_result = serializers.BooleanField(required=False, allow_null=True)
+    url = serializers.CharField(max_length=2048, required=False, allow_blank=True)
+
+
+class PriceAnalysisSerializer(ListingFieldsSerializer):
+    price = serializers.DecimalField(max_digits=14, decimal_places=2, min_value=Decimal("0"))
+
+    def validate_price(self, value: Decimal) -> Decimal:
+        if value <= 0:
+            raise serializers.ValidationError("Price must be greater than zero.")
+        return value
+
+
+class FraudPredictionSerializer(ListingFieldsSerializer):
+    price = serializers.DecimalField(max_digits=14, decimal_places=2, min_value=Decimal("0"))
+
+    def validate_price(self, value: Decimal) -> Decimal:
+        if value <= 0:
+            raise serializers.ValidationError("Price must be greater than zero.")
+        return value
+
+
+class SellerInputSerializer(serializers.Serializer):
+    seller_id = serializers.CharField(max_length=200, required=False, allow_blank=True)
+    seller_account_age = serializers.IntegerField(required=False, allow_null=True, min_value=0)
+    seller_listing_count = serializers.IntegerField(required=False, allow_null=True, min_value=0)
+    seller_previous_reports = serializers.IntegerField(required=False, allow_null=True, min_value=0)
+    seller_suspicious_listings = serializers.IntegerField(required=False, allow_null=True, min_value=0)
+    seller_listing_frequency = serializers.FloatField(required=False, allow_null=True, min_value=0)
+    inconsistent_seller_information = serializers.BooleanField(required=False, allow_null=True)
+
+
+class SellerAnalysisSerializer(serializers.Serializer):
+    seller = SellerInputSerializer()
+
+
+class URLAnalysisSerializer(serializers.Serializer):
+    url = serializers.CharField(max_length=2048)
+    domain_age_days = serializers.FloatField(required=False, allow_null=True, min_value=0)
+
+    def validate_url(self, value: str) -> str:
+        return _validate_http_url(value)
+
+
+class ProductInputSerializer(serializers.Serializer):
+    product_id = serializers.CharField(max_length=200, required=False, allow_blank=True)
+    listing_id = serializers.CharField(max_length=200, required=False, allow_blank=True)
+    title = serializers.CharField(max_length=300, required=False, allow_blank=True)
+    category = serializers.CharField(max_length=120, required=False, allow_blank=True)
+    price = serializers.DecimalField(max_digits=14, decimal_places=2, required=True, min_value=Decimal("0"))
+    average_market_price = serializers.DecimalField(max_digits=14, decimal_places=2, required=False, allow_null=True, min_value=Decimal("0"))
+    url = serializers.CharField(max_length=2048, required=False, allow_blank=True)
+    url_domain_age = serializers.FloatField(required=False, allow_null=True, min_value=0)
+
+    def validate_price(self, value: Decimal) -> Decimal:
+        if value <= 0:
+            raise serializers.ValidationError("Price must be greater than zero.")
+        return value
+
+
+class ImageAnalysisSerializer(serializers.Serializer):
+    image_similarity_score = serializers.FloatField(required=False, allow_null=True, min_value=0, max_value=1)
+    image_reuse_detected = serializers.BooleanField(required=False, allow_null=True)
+    number_of_similar_images = serializers.IntegerField(required=False, allow_null=True, min_value=0)
+    similarity_threshold_result = serializers.BooleanField(required=False, allow_null=True)
+
+
+class CompleteAnalysisSerializer(serializers.Serializer):
+    product = ProductInputSerializer()
+    seller = SellerInputSerializer(required=False)
+    url = serializers.CharField(max_length=2048, required=False, allow_blank=True)
+    image_analysis = ImageAnalysisSerializer(required=False, allow_null=True)
+
+    def validate(self, attrs):
+        product = dict(attrs["product"])
+        seller = dict(attrs.get("seller") or {})
+        url = attrs.get("url") or product.get("url", "")
+        if url:
+            product["url"] = url
+        product["url"] = _validate_http_url(product.get("url", "")) if product.get("url") else ""
+        listing_data = {**product, **seller}
+        return {
+            "listing_data": listing_data,
+            "seller_data": seller,
+            "image_analysis": dict(attrs.get("image_analysis") or {}),
+        }
+
+
+class AnalysisHistorySerializer(serializers.ModelSerializer):
+    product_id = serializers.CharField(source="listing.product.external_id", read_only=True)
+    product_title = serializers.CharField(source="listing.product.title", read_only=True)
+    seller_id = serializers.CharField(source="listing.seller.external_id", read_only=True, allow_null=True)
+    risk_score = serializers.IntegerField(source="unified_score", read_only=True, allow_null=True)
+    risk_level = serializers.CharField(source="unified_level", read_only=True)
+
+    class Meta:
+        model = AnalysisReport
+        fields = ("id", "product_id", "product_title", "seller_id", "fraud_prediction", "classification_probability", "risk_score", "risk_level", "created_at")
+
+
+class RiskIndicatorSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = RiskIndicator
+        fields = ("source", "code", "description", "severity", "observed_value")
+
+
+class AnalysisReportDetailSerializer(serializers.ModelSerializer):
+    product_id = serializers.CharField(source="listing.product.external_id", read_only=True)
+    product_title = serializers.CharField(source="listing.product.title", read_only=True)
+    seller_id = serializers.CharField(source="listing.seller.external_id", read_only=True, allow_null=True)
+    risk_score = serializers.IntegerField(source="unified_score", read_only=True, allow_null=True)
+    risk_level = serializers.CharField(source="unified_level", read_only=True)
+    indicators = RiskIndicatorSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = AnalysisReport
+        fields = ("id", "product_id", "product_title", "seller_id", "fraud_prediction", "classification_probability", "probability_calibrated", "risk_score", "risk_level", "report_data", "input_snapshot", "indicators", "created_at")
+
+
+def _validate_http_url(value: str) -> str:
+    from urllib.parse import urlsplit
+
+    parsed = urlsplit(value)
+    if parsed.scheme.lower() not in {"http", "https"} or not parsed.hostname:
+        raise serializers.ValidationError({"url": "Enter a valid HTTP or HTTPS URL."})
+    try:
+        _ = parsed.port
+    except ValueError as exc:
+        raise serializers.ValidationError({"url": "URL contains an invalid port."}) from exc
+    return value
