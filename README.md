@@ -7,7 +7,7 @@ AI-assisted e-commerce listing review with a React dashboard, Django REST API, P
 - `frontend/`: React, Vite, Tailwind CSS, Axios, React Router, and Recharts.
 - `backend/config/` and `backend/app/`: the only HTTP backend, implemented with Django and Django REST Framework.
 - `person2_fraud_intelligence/`: independent tabular ML, price anomaly, seller, URL, explainability, and unified-risk modules.
-- `person1_image_intelligence/`: Person 1's image-analysis package. Its current repository files are scaffolding; the REST API accepts the shared image result fields so the callable image service can be connected without duplicating CV work.
+- `person1_image_intelligence/`: a local image matching package using perceptual hashes and color histograms. It compares images supplied by an analyst and requires no pretrained weights or network calls.
 - PostgreSQL stores users through Django's auth system, products, sellers, listings, analysis reports, and normalized risk indicators.
 
 ## Requirements
@@ -61,7 +61,7 @@ Open `http://localhost:5173`. Set `VITE_API_URL` in `frontend/.env` if Django us
 
 ## Train development ML artifacts
 
-Model training is a command-line operation; HTTP requests never train models. A supervised classifier and price detector must be trained before the `/fraud/`, `/price/`, and `/complete/` model-backed endpoints can return ML results. The existing zero-byte `.pkl` placeholders are not loaded.
+Model training is a command-line operation; HTTP requests never train models. A supervised classifier and price detector must be trained before the `/fraud/`, `/price/`, and `/complete/` model-backed endpoints can return ML results. Missing model artifacts are reported as unavailable; they are never treated as trained models.
 
 For pipeline development only, generate clearly marked synthetic listings and train artifacts:
 
@@ -80,6 +80,7 @@ All analysis endpoints accept JSON:
 
 | Method | Path | Purpose |
 | --- | --- | --- |
+| POST | `/api/image/analyze/` | Multipart image comparison. Send `image`, optional repeated `references`, and optional `threshold` (0–1); files are limited to 10 MB each and 20 references |
 | POST | `/api/analysis/price/` | Category-aware price anomaly signal; requires a trained price model |
 | POST | `/api/analysis/fraud/` | Listing classifier output; requires a trained classifier |
 | POST | `/api/analysis/seller/` | Transparent seller indicators; no trained model required |
@@ -118,7 +119,9 @@ Complete-analysis request shape:
 }
 ```
 
-Person 1 and Person 2 share the four image fields in this request. Django validates them and passes them through the ML integration adapter. It does not claim to compute image features until Person 1 exposes a callable analyzer. The API returns `400` for invalid input, `401` for missing/invalid auth, `404` for inaccessible report IDs, and `503` for missing trained artifacts. URL and seller-only analysis can run without ML artifacts.
+Person 1 and Person 2 share the four image fields in this request. Django validates them and passes them through the ML integration adapter. The API returns `400` for invalid input, `401` for missing/invalid auth, `404` for inaccessible report IDs, and `503` for missing trained artifacts. URL, seller, and image-only analysis can run without fraud model artifacts.
+
+The React analysis page can upload a product image and reference images to `/api/image/analyze/`; it places the returned four shared fields into the complete-analysis request. The reference collection is supplied per request and is not persisted. The similarity method is a deterministic screening baseline, not a trained visual model or evidence of ownership.
 
 ## Checks and tests
 

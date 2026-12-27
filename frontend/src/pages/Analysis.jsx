@@ -97,7 +97,7 @@ export default function Analysis() {
           </Panel>
 
           <Panel className="p-5 sm:p-7">
-            <SectionTitle icon={ClipboardCheck} title="Image evidence" description="Attach Person 1 analysis outputs when that service is available." />
+            <SectionTitle icon={ClipboardCheck} title="Image evidence" description="Compare the product image with references and include the result in this report." />
             <UploadImage enabled={imageEnabled} onEnabledChange={setImageEnabled} values={image} onChange={updateImage} />
           </Panel>
         </div>
@@ -108,7 +108,7 @@ export default function Analysis() {
             <ul className="space-y-3 text-xs leading-5 text-slate-400">
               <li className="flex gap-2"><span className="text-teal-200">01</span><span>Market price gives the anomaly detector a comparable reference.</span></li>
               <li className="flex gap-2"><span className="text-teal-200">02</span><span>Seller and URL outputs are indicators for analyst review, not verdicts.</span></li>
-              <li className="flex gap-2"><span className="text-teal-200">03</span><span>Image data is passed through from Person 1; it is not extracted in this page.</span></li>
+              <li className="flex gap-2"><span className="text-teal-200">03</span><span>Image comparisons use only the reference files you upload for this request.</span></li>
             </ul>
             <div className="mt-5 rounded-xl border border-amber-300/10 bg-amber-300/[.045] p-3 text-[11px] leading-5 text-amber-100/70">The ML-dependent report requires trained model artifacts. If they are not installed, the API will return an actionable unavailable response.</div>
             <SubmitButton loading={loading} className="mt-5 w-full">Generate risk report <ArrowRight size={16} /></SubmitButton>
