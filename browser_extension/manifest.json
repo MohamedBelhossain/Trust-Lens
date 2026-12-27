@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "TRUSTLENS Pre-purchase Check",
+  "version": "0.1.0",
+  "description": "Open the current shop or product page in TRUSTLENS for a safety review.",
+  "permissions": ["activeTab", "storage"],
+  "action": {
+    "default_title": "Check this shop with TRUSTLENS",
+    "default_popup": "popup.html"
+  }
+}

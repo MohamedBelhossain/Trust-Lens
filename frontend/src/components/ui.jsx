@@ -2,8 +2,8 @@ import { AlertCircle, LoaderCircle, ShieldAlert } from "lucide-react";
 
 export function PageLoader({ label = "Loading" }) {
   return (
-    <div className="flex min-h-[70vh] flex-col items-center justify-center gap-3 text-sm text-slate-400">
-      <LoaderCircle className="animate-spin text-teal-300" size={28} />
+    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 text-sm text-slate-400">
+      <LoaderCircle className="animate-spin text-[#f49a66]" size={28} />
       <span>{label}</span>
     </div>
   );
@@ -12,21 +12,21 @@ export function PageLoader({ label = "Loading" }) {
 export function ErrorBanner({ children, onDismiss }) {
   if (!children) return null;
   return (
-    <div role="alert" className="flex items-start gap-3 rounded-xl border border-rose-400/20 bg-rose-400/10 px-4 py-3 text-sm text-rose-100">
-      <AlertCircle size={18} className="mt-0.5 shrink-0 text-rose-300" />
+    <div role="alert" className="flex items-start gap-3 rounded-xl border border-rose-400/20 bg-rose-400/10 px-4 py-3 text-sm text-rose-200">
+      <AlertCircle size={18} className="mt-0.5 shrink-0 text-rose-200" />
       <div className="flex-1">{children}</div>
-      {onDismiss && <button onClick={onDismiss} className="text-rose-200 hover:text-white">Dismiss</button>}
+      {onDismiss && <button onClick={onDismiss} className="text-rose-200 hover:text-slate-100">Dismiss</button>}
     </div>
   );
 }
 
 export function PageHeading({ eyebrow, title, description, action }) {
   return (
-    <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+    <div className="mb-8 flex flex-col justify-between gap-5 border-b border-white/[.07] pb-6 sm:mb-9 sm:flex-row sm:items-end sm:pb-7">
       <div>
-        {eyebrow && <div className="mb-2 text-[11px] font-bold uppercase tracking-[.22em] text-teal-300">{eyebrow}</div>}
-        <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">{title}</h1>
-        {description && <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">{description}</p>}
+        {eyebrow && <div className="mb-2.5 text-[9px] font-semibold uppercase tracking-[.24em] text-[#f49a66]">{eyebrow}</div>}
+        <h1 className="text-[clamp(2rem,4vw,3.25rem)] font-medium leading-[1.02] tracking-[-.055em] text-white">{title}</h1>
+        {description && <p className="mt-3 max-w-2xl text-[13px] leading-6 text-slate-400 sm:text-sm">{description}</p>}
       </div>
       {action}
     </div>
@@ -42,7 +42,7 @@ export function Field({ label, hint, className = "", ...props }) {
     <label className={`block ${className}`}>
       <span className="mb-2 block text-xs font-medium text-slate-300">{label}</span>
       <input className="field" {...props} />
-      {hint && <span className="mt-1.5 block text-xs text-slate-500">{hint}</span>}
+      {hint && <span className="mt-1.5 block text-xs text-slate-400">{hint}</span>}
     </label>
   );
 }
@@ -50,9 +50,9 @@ export function Field({ label, hint, className = "", ...props }) {
 export function SectionTitle({ icon: Icon, title, description }) {
   return (
     <div className="mb-5 flex items-start gap-3">
-      {Icon && <div className="rounded-xl bg-teal-300/10 p-2.5 text-teal-200"><Icon size={18} /></div>}
+      {Icon && <div className="rounded-xl border border-[#f49a66]/15 bg-[#f49a66]/[.07] p-2.5 text-[#f49a66]"><Icon size={18} /></div>}
       <div>
-        <h2 className="font-semibold text-white">{title}</h2>
+        <h2 className="font-semibold text-slate-100">{title}</h2>
         {description && <p className="mt-1 text-xs leading-5 text-slate-400">{description}</p>}
       </div>
     </div>
@@ -62,9 +62,9 @@ export function SectionTitle({ icon: Icon, title, description }) {
 export function EmptyState({ title = "No analysis yet", description = "Run an analysis to see your listing signals here." }) {
   return (
     <div className="flex flex-col items-center justify-center px-5 py-14 text-center">
-      <div className="mb-4 rounded-2xl border border-slate-700/70 bg-slate-900/70 p-4 text-teal-200"><ShieldAlert size={24} /></div>
+      <div className="mb-4 rounded-2xl border border-white/10 bg-white/[.035] p-4 text-[#f49a66]"><ShieldAlert size={24} /></div>
       <h3 className="font-semibold text-slate-200">{title}</h3>
-      <p className="mt-2 max-w-sm text-sm leading-6 text-slate-500">{description}</p>
+      <p className="mt-2 max-w-sm text-sm leading-6 text-slate-400">{description}</p>
     </div>
   );
 }
@@ -72,7 +72,7 @@ export function EmptyState({ title = "No analysis yet", description = "Run an an
 export function SubmitButton({ children, loading, disabled = false, className = "", ...props }) {
   return (
     <button
-      className={`inline-flex items-center justify-center gap-2 rounded-xl bg-teal-300 px-5 py-3 text-sm font-semibold text-slate-950 shadow-lg shadow-teal-950/20 transition hover:bg-teal-200 disabled:cursor-not-allowed disabled:opacity-60 ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-xl bg-[#f49a66] px-5 py-3 text-sm font-semibold text-[#21130e] shadow-lg shadow-black/20 transition hover:bg-[#ffb17e] disabled:cursor-not-allowed disabled:opacity-60 ${className}`}
       disabled={loading || disabled}
       {...props}
     >

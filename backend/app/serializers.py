@@ -6,7 +6,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
 
-from .models import AnalysisReport, RiskIndicator
+from .models import AnalysisReport, Product, RiskIndicator
 
 User = get_user_model()
 
@@ -132,6 +132,13 @@ class URLAnalysisSerializer(serializers.Serializer):
         return _validate_http_url(value)
 
 
+class ShopScanSerializer(serializers.Serializer):
+    url = serializers.CharField(max_length=2048)
+
+    def validate_url(self, value):
+        return _validate_http_url(value)
+
+
 class ProductInputSerializer(serializers.Serializer):
     product_id = serializers.CharField(max_length=200, required=False, allow_blank=True)
     listing_id = serializers.CharField(max_length=200, required=False, allow_blank=True)
@@ -226,3 +233,19 @@ def _validate_http_url(value: str) -> str:
     except ValueError as exc:
         raise serializers.ValidationError({"url": "URL contains an invalid port."}) from exc
     return value
+
+
+class CatalogProductSerializer(serializers.ModelSerializer):
+    image_url = serializers.SerializerMethodField()
+    similarity = serializers.FloatField(read_only=True, required=False)
+
+    class Meta:
+        model = Product
+        fields = ("id", "external_id", "title", "brand", "category", "description", "price", "currency", "price_is_demo", "image_url", "similarity")
+
+    def get_image_url(self, obj):
+        if not obj.image:
+            return None
+        request = self.context.get("request")
+        url = obj.image.url
+        return request.build_absolute_uri(url) if request else url

@@ -1,2 +1,6 @@
 -r backend/requirements.txt
 Pillow>=9.0
+# CBIR feature extractor (CPU wheels)
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch>=2.9,<3.0
+torchvision>=0.24,<0.25

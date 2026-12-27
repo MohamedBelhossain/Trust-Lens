@@ -28,6 +28,6 @@ export default function Register() {
       <Field label="Password" type="password" autoComplete="new-password" minLength="8" required value={form.password} onChange={update("password")} placeholder="At least 8 characters" />
       <SubmitButton loading={loading} className="mt-2 w-full">Create account <ArrowRight size={16} /></SubmitButton>
     </form>
-    <p className="mt-6 text-center text-sm text-slate-500">Already registered? <Link className="font-medium text-teal-200 hover:text-teal-100" to="/login">Sign in</Link></p>
+    <p className="mt-6 text-center text-sm text-slate-400">Already registered? <Link className="font-medium text-[#f49a66] hover:text-[#ffb17e]" to="/login">Sign in</Link></p>
   </AuthShell>;
 }

@@ -1,6 +1,10 @@
 """Django REST endpoint and persistence tests."""
 
+from io import BytesIO
 from unittest.mock import patch
+
+from PIL import Image
+from django.core.files.uploadedfile import SimpleUploadedFile
 
 from django.contrib.auth import get_user_model
 from django.urls import reverse
@@ -118,6 +122,22 @@ class TrustlensAPITests(APITestCase):
         self.assertEqual(len(history.data["results"]), 1)
         detail = self.client.get(reverse("analysis-detail", args=[report_id]))
         self.assertEqual(detail.status_code, status.HTTP_200_OK)
+
+    def test_image_scam_scan_creates_unknown_report_without_reference_match(self):
+        buffer = BytesIO()
+        Image.new("RGB", (48, 48), color=(40, 130, 90)).save(buffer, format="PNG")
+        upload = SimpleUploadedFile("shop.png", buffer.getvalue(), content_type="image/png")
+        response = self.client.post(reverse("analysis-scan-image"), {"image": upload}, format="multipart")
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.data["fraud_prediction"], "Not enough evidence")
+        self.assertEqual(response.data["report_data"]["source_evidence"]["mode"], "image")
+        self.assertEqual(AnalysisReport.objects.count(), 1)
+
+    def test_image_scam_scan_rejects_non_image_upload(self):
+        upload = SimpleUploadedFile("shop.txt", b"not an image", content_type="text/plain")
+        response = self.client.post(reverse("analysis-scan-image"), {"image": upload}, format="multipart")
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_history_and_detail_are_scoped_to_current_user(self):
         self.assertEqual(self.client.get(reverse("analysis-history")).data["count"], 0)

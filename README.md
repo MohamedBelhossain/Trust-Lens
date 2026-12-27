@@ -1,13 +1,14 @@
 # TRUSTLENS
 
-AI-assisted e-commerce listing review with a React dashboard, Django REST API, PostgreSQL persistence, and independent Python machine-learning modules.
+TRUSTLENS helps shoppers review potentially fraudulent online shops before paying. The main checks accept a public shop URL or a screenshot/product image. A separate catalog visual-search feature supports the CBIR coursework requirements without replacing TRUSTLENS’s scam-detection purpose.
 
 ## Architecture
 
 - `frontend/`: React, Vite, Tailwind CSS, Axios, React Router, and Recharts.
 - `backend/config/` and `backend/app/`: the only HTTP backend, implemented with Django and Django REST Framework.
 - `person2_fraud_intelligence/`: independent tabular ML, price anomaly, seller, URL, explainability, and unified-risk modules.
-- `person1_image_intelligence/`: a local image matching package using perceptual hashes and color histograms. It compares images supplied by an analyst and requires no pretrained weights or network calls.
+- `person1_image_intelligence/`: image comparison helpers using perceptual hashes and color histograms. Screenshot checks compare an uploaded image with images attached to previously flagged TRUSTLENS reports; unknown images stay unverified. The separate catalog search uses pretrained MobileNetV2 embeddings.
+- `browser_extension/`: an early Chrome/Chromium extension that opens the current shop page in the signed-in TRUSTLENS app.
 - PostgreSQL stores users through Django's auth system, products, sellers, listings, analysis reports, and normalized risk indicators.
 
 ## Requirements
@@ -86,6 +87,10 @@ All analysis endpoints accept JSON:
 | POST | `/api/analysis/seller/` | Transparent seller indicators; no trained model required |
 | POST | `/api/analysis/url/` | Offline URL structure analysis; does not visit the URL |
 | POST | `/api/analysis/complete/` | Combined analysis and saved report; requires the classifier |
+| POST | `/api/analysis/scan/` | Fetch one public shop page, extract visible evidence, compare its primary image with prior checks, and save a scam-risk report; requires the classifier |
+| POST | `/api/analysis/scan-image/` | Multipart `image` upload (10 MB max); compare its perceptual hash with prior flagged shop images and save a report. No known match returns `UNKNOWN`, never “safe” |
+| GET | `/api/catalog/products/` | Product catalogue for the separate visual-search feature |
+| POST | `/api/catalog/search/` | Multipart image search over precomputed product embeddings |
 | GET | `/api/analysis/history/` | Current user's paginated reports |
 | GET | `/api/analysis/{id}/` | One report owned by the current user |
 | GET | `/api/health/` | Public application and database health |
@@ -120,11 +125,11 @@ Complete-analysis request shape:
 }
 ```
 
-Person 1 and Person 2 share the four image fields in this request. Django validates them and passes them through the ML integration adapter. The API returns `400` for invalid input, `401` for missing/invalid auth, `404` for inaccessible report IDs, and `503` for missing trained artifacts. URL, seller, and image-only analysis can run without fraud model artifacts.
+Person 1 and Person 2 share the four image fields in this request. Django validates them and passes them through the ML integration adapter. The API returns `400` for invalid input, `401` for missing/invalid auth, `404` for inaccessible report IDs, and `503` for missing trained artifacts. `/api/analysis/scan-image/` uses saved flagged-image references and does not require the fraud classifier. A screenshot with no known match is inconclusive; add the shop URL for the broader model-backed review.
 
-The optional `product.shop_signals` object can carry observed payment methods, contact-email type, SSL issuer details, domain-age category, review presence and score, and Tranco listing signals. TRUSTLENS does not fetch these values from the shop.
+The optional `product.shop_signals` object can carry observed payment methods, contact-email type, SSL issuer details, domain-age category, review presence and score, and Tranco listing signals. The shop scanner automatically extracts a smaller subset from page HTML and JSON-LD. Domain age, independent review scores, seller history, market-price comparisons, and broad image-reuse results are not available from a single page scan and are shown as missing when not supplied.
 
-The React analysis page can upload a product image and reference images to `/api/image/analyze/`; it places the returned four shared fields into the complete-analysis request. The reference collection is supplied per request and is not persisted. The similarity method is a deterministic screening baseline, not a trained visual model or evidence of ownership.
+The React analysis page can upload a product image and reference images to `/api/image/analyze/`; it places the returned four shared fields into the complete-analysis request. The reference collection is supplied per request and is not persisted. The similarity method is a deterministic screening baseline, not a trained visual model or evidence of ownership. URL scanning stores a 64-bit perceptual fingerprint for the page’s primary image and checks up to 500 of the signed-in user’s earlier scans from other shop domains. A match only means visual similarity; it does not establish that an image was stolen.
 
 ## Checks and tests
 
@@ -146,8 +151,12 @@ The test settings do not change the PostgreSQL database configuration used by th
 
 ## Security and operational notes
 
-- URL analysis parses the supplied string locally and makes no DNS or HTTP request.
+- The standalone URL analysis parses the supplied string locally and makes no DNS or HTTP request. The authenticated shop scanner is the exception: it fetches only public HTTP(S) destinations, pins connections to resolved public IPs, rechecks redirects, uses short timeouts, and caps page and image response sizes.
 - Joblib model artifacts are executable serialization. Load only artifacts produced by a trusted training run.
 - Keep `DJANGO_DEBUG=false`, use a strong secret, restrict `ALLOWED_HOSTS` and CORS origins, and serve the API over HTTPS in production.
 - No model is trained during HTTP requests. Missing models produce an actionable 503 response rather than a fabricated result.
 - PostgreSQL and model files are not committed. Development model artifacts are ignored by Git.
+
+## Browser extension preview
+
+Load `browser_extension/` as an unpacked extension from `chrome://extensions`. It opens the active page URL in the configured TRUSTLENS app; scanning still requires signing in to the web app. See [the extension guide](browser_extension/README.md).

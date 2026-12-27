@@ -1,0 +1,17 @@
+* { box-sizing: border-box; }
+body { width: 320px; margin: 0; color: #e2e8f0; background: #07111f; font: 13px/1.5 Inter, ui-sans-serif, system-ui, sans-serif; }
+main { padding: 20px; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.mark { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 11px; color: #07111f; background: #5eead4; font-weight: 800; }
+.brand strong, .brand small { display: block; }
+.brand strong { letter-spacing: .16em; font-size: 11px; }
+.brand small { margin-top: 2px; color: #64748b; font-size: 9px; text-transform: uppercase; letter-spacing: .12em; }
+h1 { margin: 22px 0 4px; font-size: 19px; }
+p { margin: 0 0 18px; color: #94a3b8; }
+label { color: #94a3b8; font-size: 11px; }
+input { width: 100%; margin: 6px 0 12px; padding: 10px; border: 1px solid #334155; border-radius: 9px; outline: none; color: #f8fafc; background: #0b1727; }
+input:focus { border-color: #5eead4; }
+button { width: 100%; padding: 11px; border: 0; border-radius: 9px; color: #07111f; background: #5eead4; font-weight: 700; cursor: pointer; }
+button:disabled { opacity: .55; cursor: wait; }
+button span { margin-left: 5px; }
+#message { min-height: 17px; margin-top: 8px; color: #fda4af; font-size: 11px; }

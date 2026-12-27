@@ -5,8 +5,10 @@ from .models import AnalysisReport, Product, ProductListing, RiskIndicator, Sell
 
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
-    list_display = ("external_id", "title", "category", "updated_at")
-    search_fields = ("external_id", "title", "category")
+    list_display = ("external_id", "title", "brand", "category", "price", "is_active", "updated_at")
+    search_fields = ("external_id", "title", "brand", "category")
+    list_filter = ("is_active", "price_is_demo", "category")
+    list_editable = ("is_active",)
 
 
 @admin.register(Seller)

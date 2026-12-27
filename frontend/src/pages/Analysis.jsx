@@ -90,7 +90,7 @@ export default function Analysis() {
 
   return (
     <>
-      <PageHeading eyebrow="Multi-signal review" title="Analyze a product listing" description="Combine listing, seller, URL, and optional Person 1 image results in one explainable report." />
+      <PageHeading eyebrow="Full scam review" title="Build an evidence report" description="Add listing, seller, price, and image evidence when a quick URL or image check needs more context." />
       <ErrorBanner>{error}</ErrorBanner>
       <form onSubmit={submit} className="grid gap-5 xl:grid-cols-[1.55fr_.8fr]">
         <div className="space-y-5">
@@ -143,16 +143,16 @@ export default function Analysis() {
 
         <aside className="space-y-5">
           <Panel className="p-5 sm:p-6">
-            <div className="mb-4 flex items-center gap-2 text-sm font-semibold text-white"><BadgeInfo size={17} className="text-teal-200" />Before you analyze</div>
+            <div className="mb-4 flex items-center gap-2 text-sm font-semibold text-slate-100"><BadgeInfo size={17} className="text-teal-300" />Before you analyze</div>
             <ul className="space-y-3 text-xs leading-5 text-slate-400">
-              <li className="flex gap-2"><span className="text-teal-200">01</span><span>Market price gives the anomaly detector a comparable reference.</span></li>
-              <li className="flex gap-2"><span className="text-teal-200">02</span><span>Seller and URL outputs are indicators for analyst review, not verdicts.</span></li>
-              <li className="flex gap-2"><span className="text-teal-200">03</span><span>Image comparisons use only the reference files you upload for this request.</span></li>
+              <li className="flex gap-2"><span className="text-teal-300">01</span><span>Market price gives the anomaly detector a comparable reference.</span></li>
+              <li className="flex gap-2"><span className="text-teal-300">02</span><span>Seller and URL outputs are indicators for analyst review, not verdicts.</span></li>
+              <li className="flex gap-2"><span className="text-teal-300">03</span><span>Image comparisons use only the reference files you upload for this request.</span></li>
             </ul>
-            <div className="mt-5 rounded-xl border border-amber-300/10 bg-amber-300/[.045] p-3 text-[11px] leading-5 text-amber-100/70">The ML-dependent report requires trained model artifacts. If they are not installed, the API will return an actionable unavailable response.</div>
+            <div className="mt-5 rounded-xl border border-amber-300/10 bg-amber-300/[.045] p-3 text-[11px] leading-5 text-amber-200/70">The ML-dependent report requires trained model artifacts. If they are not installed, the API will return an actionable unavailable response.</div>
             <SubmitButton loading={loading} className="mt-5 w-full">Generate risk report <ArrowRight size={16} /></SubmitButton>
           </Panel>
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/35 p-4 text-[11px] leading-5 text-slate-500">Reports are saved to your account history. Use only authorized listing and seller information.</div>
+          <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4 text-[11px] leading-5 text-slate-400">Reports are saved to your account history. Use only authorized listing and seller information.</div>
         </aside>
       </form>
     </>

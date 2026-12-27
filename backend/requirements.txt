@@ -6,3 +6,6 @@ numpy>=1.23
 pandas>=1.5
 scikit-learn>=1.2
 joblib>=1.2
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch>=2.9,<3.0
+torchvision>=0.24,<0.25

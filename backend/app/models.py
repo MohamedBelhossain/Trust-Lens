@@ -3,6 +3,7 @@
 import uuid
 
 from django.conf import settings
+from django.core.validators import FileExtensionValidator
 from django.db import models
 
 
@@ -13,9 +14,29 @@ def _external_id() -> str:
 class Product(models.Model):
     external_id = models.CharField(max_length=200, unique=True, default=_external_id)
     title = models.CharField(max_length=300, blank=True)
-    category = models.CharField(max_length=120, blank=True, db_index=True)
+    category = models.CharField(max_length=255, blank=True, db_index=True)
+    brand = models.CharField(max_length=180, blank=True)
+    description = models.TextField(blank=True)
+    price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    currency = models.CharField(max_length=3, default="USD")
+    price_is_demo = models.BooleanField(default=False)
+    image = models.ImageField(upload_to="catalog/products/", blank=True, validators=[FileExtensionValidator(("jpg", "jpeg", "png", "webp"))])
+    image_embedding = models.JSONField(null=True, blank=True, editable=False)
+    is_active = models.BooleanField(default=True, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    def save(self, *args, **kwargs) -> None:
+        image_changed = bool(self.image)
+        if self.pk and image_changed:
+            previous_name = type(self).objects.filter(pk=self.pk).values_list("image", flat=True).first()
+            image_changed = previous_name != self.image.name
+        if image_changed:
+            from .services.visual_search import extract_feature_vector
+            self.image_embedding = extract_feature_vector(self.image.path)
+        elif not self.image:
+            self.image_embedding = None
+        super().save(*args, **kwargs)
 
     def __str__(self) -> str:
         return self.title or self.external_id

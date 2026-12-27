@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, ShieldCheck } from "lucide-react";
+import { ArrowRight, ScanEye } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import { getApiError } from "../services/api.js";
 import { ErrorBanner, Field, SubmitButton } from "../components/ui.jsx";
+import TrustlensScene from "../components/TrustlensScene.jsx";
 
 export default function Login() {
   const { login } = useAuth();
@@ -26,17 +27,19 @@ export default function Login() {
       <Field label="Password" type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Enter your password" />
       <SubmitButton loading={loading} className="mt-2 w-full">Sign in <ArrowRight size={16} /></SubmitButton>
     </form>
-    <p className="mt-6 text-center text-sm text-slate-500">New to TRUSTLENS? <Link className="font-medium text-teal-200 hover:text-teal-100" to="/register">Create an account</Link></p>
+    <p className="mt-6 text-center text-sm text-slate-400">New to TRUSTLENS? <Link className="font-medium text-[#f49a66] hover:text-[#ffb17e]" to="/register">Create an account</Link></p>
   </AuthShell>;
 }
 
 export function AuthShell({ title, subtitle, children }) {
-  return <div className="relative grid min-h-screen place-items-center overflow-hidden bg-[#07111f] px-4 py-10 text-slate-100">
-    <div className="grid-glow pointer-events-none absolute inset-x-0 top-0 h-96" />
-    <div className="relative w-full max-w-md">
-      <Link to="/login" className="mb-7 flex items-center justify-center gap-3"><div className="grid size-11 place-items-center rounded-xl bg-teal-300 text-slate-950"><ShieldCheck size={23} /></div><span className="text-sm font-bold tracking-[.25em] text-white">TRUSTLENS</span></Link>
-      <div className="panel p-6 sm:p-8"><div className="text-center"><h1 className="text-2xl font-semibold text-white">{title}</h1><p className="mt-2 text-sm text-slate-400">{subtitle}</p></div>{children}</div>
-      <p className="mt-5 text-center text-[11px] text-slate-600">Listing intelligence for informed review</p>
+  return <div className="relative isolate grid min-h-screen place-items-center overflow-hidden bg-[#05080d] px-4 py-10 text-slate-200">
+    <TrustlensScene />
+    <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(5,8,13,.45),rgba(5,8,13,.82))]" />
+    <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(19,39,61,.18),#05080d_78%)]" />
+    <div className="relative z-10 w-full max-w-md">
+      <Link to="/login" className="mb-7 flex items-center justify-center gap-3"><div className="grid size-11 place-items-center rounded-full border border-white/15 bg-white/[.06] text-white"><ScanEye size={21} /></div><span className="text-[13px] font-semibold tracking-[.25em] text-slate-100">TRUSTLENS</span></Link>
+      <div className="auth-card rounded-[24px] p-6 sm:p-8"><div className="text-center"><div className="mb-2 text-[9px] font-semibold uppercase tracking-[.22em] text-[#f49a66]">See the signals</div><h1 className="text-2xl font-medium tracking-tight text-slate-100">{title}</h1><p className="mt-2 text-sm text-slate-400">{subtitle}</p></div>{children}</div>
+      <p className="mt-5 text-center text-[10px] uppercase tracking-[.18em] text-slate-500">Look closer before you pay</p>
     </div>
   </div>;
 }
