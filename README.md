@@ -81,7 +81,7 @@ All analysis endpoints accept JSON:
 | Method | Path | Purpose |
 | --- | --- | --- |
 | POST | `/api/image/analyze/` | Multipart image comparison. Send `image`, optional repeated `references`, and optional `threshold` (0–1); files are limited to 10 MB each and 20 references |
-| POST | `/api/analysis/price/` | Category-aware price anomaly signal; requires a trained price model |
+| POST | `/api/analysis/price/` | Currency-aware price anomaly signal; include a three-letter `currency` code |
 | POST | `/api/analysis/fraud/` | Listing classifier output; requires a trained classifier |
 | POST | `/api/analysis/seller/` | Transparent seller indicators; no trained model required |
 | POST | `/api/analysis/url/` | Offline URL structure analysis; does not visit the URL |
@@ -100,6 +100,7 @@ Complete-analysis request shape:
     "title": "Wireless headphones",
     "category": "Electronics",
     "price": 129.99,
+    "currency": "USD",
     "average_market_price": 199.99,
     "url": "https://shop.example/item",
     "url_domain_age": 240
@@ -120,6 +121,8 @@ Complete-analysis request shape:
 ```
 
 Person 1 and Person 2 share the four image fields in this request. Django validates them and passes them through the ML integration adapter. The API returns `400` for invalid input, `401` for missing/invalid auth, `404` for inaccessible report IDs, and `503` for missing trained artifacts. URL, seller, and image-only analysis can run without fraud model artifacts.
+
+The optional `product.shop_signals` object can carry observed payment methods, contact-email type, SSL issuer details, domain-age category, review presence and score, and Tranco listing signals. TRUSTLENS does not fetch these values from the shop.
 
 The React analysis page can upload a product image and reference images to `/api/image/analyze/`; it places the returned four shared fields into the complete-analysis request. The reference collection is supplied per request and is not persisted. The similarity method is a deterministic screening baseline, not a trained visual model or evidence of ownership.
 

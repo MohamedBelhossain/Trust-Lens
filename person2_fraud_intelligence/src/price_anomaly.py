@@ -47,6 +47,7 @@ class PriceAnomalyDetector:
         self.random_state = random_state
         self.n_estimators = n_estimators
         self.groups: dict[str, _PriceGroup] = {}
+        self.currency_groups = False
         self.fitted = False
 
     def fit(self, listings: pd.DataFrame) -> "PriceAnomalyDetector":
@@ -54,11 +55,26 @@ class PriceAnomalyDetector:
         frame = _validated_frame(listings)
         if len(frame) < 2:
             raise ValueError("At least two valid listings are required")
-        self.groups = {"__global__": self._fit_group(frame, self.random_state)}
-        if "category" in frame:
-            for offset, (category, group) in enumerate(frame.groupby("category", dropna=True)):
-                if len(group) >= self.min_category_samples:
-                    self.groups[str(category)] = self._fit_group(group, self.random_state + offset + 1)
+        currencies = frame["currency"].dropna().unique().tolist() if "currency" in frame else []
+        self.currency_groups = bool(currencies)
+        if self.currency_groups:
+            # Price distributions are only comparable within the same currency.
+            for offset, (currency, currency_frame) in enumerate(frame.groupby("currency", dropna=True)):
+                currency_key = f"currency::{currency}"
+                self.groups[currency_key] = self._fit_group(currency_frame, self.random_state + offset)
+                if "category" in currency_frame:
+                    for category_offset, (category, group) in enumerate(currency_frame.groupby("category", dropna=True)):
+                        if len(group) >= self.min_category_samples:
+                            key = f"{currency_key}::category::{category}"
+                            self.groups[key] = self._fit_group(
+                                group, self.random_state + offset + category_offset + 1
+                            )
+        else:
+            self.groups = {"__global__": self._fit_group(frame, self.random_state)}
+            if "category" in frame:
+                for offset, (category, group) in enumerate(frame.groupby("category", dropna=True)):
+                    if len(group) >= self.min_category_samples:
+                        self.groups[str(category)] = self._fit_group(group, self.random_state + offset + 1)
         self.fitted = True
         return self
 
@@ -72,7 +88,26 @@ class PriceAnomalyDetector:
             raise ValueError("A positive price is required for anomaly analysis")
         row = frame.iloc[0]
         category = str(row.get("category")) if pd.notna(row.get("category")) else None
-        group = self.groups.get(category, self.groups["__global__"])
+        currency = str(row.get("currency")) if pd.notna(row.get("currency")) else None
+        if self.currency_groups:
+            if currency is None or f"currency::{currency}" not in self.groups:
+                return {
+                    "product_id": record.get("product_id"),
+                    "anomaly_score": None,
+                    "is_anomaly": None,
+                    "classification": "Not evaluated",
+                    "reason": "A currency with a fitted price reference is required for price analysis",
+                    "category_model": None,
+                    "contamination_fraction": self.contamination,
+                }
+            currency_key = f"currency::{currency}"
+            category_key = f"{currency_key}::category::{category}" if category else None
+            group_key = category_key if category_key in self.groups else currency_key
+            group = self.groups[group_key]
+            model_name = group_key.removeprefix("currency::")
+        else:
+            group = self.groups.get(category, self.groups["__global__"])
+            model_name = category if category in self.groups else "__global__"
         values = _price_features(frame)
         decision = float(group.model.decision_function(values)[0])
         # Higher is more anomalous: inverse empirical percentile of normality.
@@ -85,7 +120,7 @@ class PriceAnomalyDetector:
             "is_anomaly": is_anomaly,
             "classification": "Potentially anomalous" if is_anomaly else "Normal",
             "reason": "Price differs from the fitted category or global pricing pattern" if is_anomaly else "Price is within the fitted reference range",
-            "category_model": category if category in self.groups else "__global__",
+            "category_model": model_name,
             "contamination_fraction": self.contamination,
         }
 
@@ -141,6 +176,8 @@ def _validated_frame(listings: pd.DataFrame) -> pd.DataFrame:
     if "category" not in frame:
         frame["category"] = np.nan
     frame["category"] = frame["category"].astype("string")
+    if "currency" in frame:
+        frame["currency"] = frame["currency"].astype("string").str.strip().str.upper().replace("", pd.NA)
     frame["_price_rows"] = np.arange(len(frame))
     return frame.reset_index(drop=True)
 

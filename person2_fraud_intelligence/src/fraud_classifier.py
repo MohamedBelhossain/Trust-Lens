@@ -25,11 +25,11 @@ from .feature_engineering import CATEGORICAL_FEATURES, FEATURE_COLUMNS, NUMERIC_
 
 def _make_pipeline(estimator: Any) -> Pipeline:
     numeric = Pipeline([
-        ("imputer", SimpleImputer(strategy="median", add_indicator=True)),
+        ("imputer", SimpleImputer(strategy="median", add_indicator=True, keep_empty_features=True)),
         ("scaler", RobustScaler()),
     ])
     categorical = Pipeline([
-        ("imputer", SimpleImputer(strategy="most_frequent")),
+        ("imputer", SimpleImputer(strategy="most_frequent", keep_empty_features=True)),
         ("one_hot", OneHotEncoder(handle_unknown="ignore")),
     ])
     preprocessing = ColumnTransformer([

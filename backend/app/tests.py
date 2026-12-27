@@ -92,7 +92,9 @@ class TrustlensAPITests(APITestCase):
         }
         response = self.client.post(reverse("analysis-complete"), {
             "product": {"product_id": "P1", "title": "Demo phone", "category": "phones", "price": "120.00",
-                        "average_market_price": "500.00", "url": "https://shop.example/product"},
+                        "average_market_price": "500.00", "url": "https://shop.example/product",
+                        "shop_signals": {"shop_card_payment": True, "shop_domain_age_signal": 1,
+                                         "shop_trustpilot_score": 2.5}},
             "seller": {"seller_id": "S1", "seller_previous_reports": 5, "seller_account_age": 20},
             "image_analysis": {"image_similarity_score": 0.94, "image_reuse_detected": True,
                                "number_of_similar_images": 2, "similarity_threshold_result": True},
@@ -107,6 +109,9 @@ class TrustlensAPITests(APITestCase):
         report_id = response.data["id"]
         self.assertEqual(response.data["risk_level"], "HIGH")
         self.assertEqual(response.data["report_data"]["image_analysis"]["image_reuse_detected"], True)
+        listing_argument = mock_analyze.call_args.args[0]
+        self.assertTrue(listing_argument["shop_card_payment"])
+        self.assertEqual(listing_argument["shop_domain_age_signal"], 1)
 
         history = self.client.get(reverse("analysis-history"))
         self.assertEqual(history.status_code, status.HTTP_200_OK)

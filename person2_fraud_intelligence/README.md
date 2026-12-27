@@ -6,7 +6,7 @@ This package analyzes listing, seller, and URL metadata and accepts image result
 
 - **Dataset preparation** validates target labels, maps `Legitimate` to 0 and `Suspicious` to 1, converts invalid or negative measurements to missing values, and creates stratified train, validation, and test splits. Outliers remain in the data; robust scaling limits their influence without deleting potentially useful rows. Imputation, scaling, and category encoding are fitted inside the training pipeline only.
 - **Feature engineering** derives price difference, price ratio, relative price deviation, and numeric URL indicators. Identifiers and the target label never enter the model features.
-- **Price anomaly detection** fits category-specific Isolation Forest models where enough training rows exist, with a global fallback for small or unseen categories. The anomaly score is 0–1, with higher values more unusual. It is the inverse empirical percentile of the Isolation Forest normality score against its training reference set. The configurable contamination fraction sets the lower-tail anomaly cutoff. This detects unusual pricing, not fraud or counterfeit status.
+- **Price anomaly detection** fits Isolation Forest reference models separately for each currency, with category-specific models where enough rows exist and a currency-level fallback for small or unseen categories. A currency-trained model returns “Not evaluated” when the request omits a supported currency; it never compares different currency units. The anomaly score is 0–1, with higher values more unusual. It is the inverse empirical percentile of the Isolation Forest normality score against its training reference set. The configurable contamination fraction sets the lower-tail anomaly cutoff. This detects unusual pricing, not fraud or counterfeit status.
 - **Fraud classification** compares class-weighted Logistic Regression with standard and depth-limited Random Forest candidates. Validation F1 selects the model and the probability threshold; sigmoid calibration is fitted using training data only where class counts allow. Accuracy, precision, recall, F1, confusion matrix, ROC-AUC, and PR-AUC are reported on a held-out test split. The calibrated output is a model estimate, not a validated real-world fraud probability.
 - **Seller risk** reports recorded seller facts and a transparent point-based heuristic. One signal alone cannot yield HIGH. It is a review indicator, not a fraud finding.
 - **URL analysis** parses strings locally and never opens URLs, resolves DNS, downloads files, or executes website content. Domain age is accepted only as caller-provided metadata. HTTPS is recorded as a feature and does not lower risk by itself or establish trust.
@@ -17,7 +17,9 @@ This package analyzes listing, seller, and URL metadata and accepts image result
 
 CSV training files need a `label` column containing `Legitimate`/`Suspicious` (or 0/1). Useful optional columns are:
 
-`product_id`, `seller_id`, `category`, `price`, `average_market_price`, `seller_account_age`, `seller_listing_count`, `seller_previous_reports`, `seller_suspicious_listings`, `seller_listing_frequency`, `inconsistent_seller_information`, `url`, `url_domain_age`, `image_similarity_score`, `image_reuse_detected`, `number_of_similar_images`, and `similarity_threshold_result`.
+`product_id`, `seller_id`, `category`, `price`, `average_market_price`, `seller_account_age`, `seller_listing_count`, `seller_previous_reports`, `seller_suspicious_listings`, `seller_listing_frequency`, `inconsistent_seller_information`, `url`, `url_domain_age`, `image_similarity_score`, `image_reuse_detected`, `number_of_similar_images`, and `similarity_threshold_result`. Online-shop website signals are optional too: `shop_domain_length`, `shop_tld_length`, `shop_www_present`, `shop_url_digit_count`, `shop_url_letter_count`, `shop_url_dot_count`, `shop_url_hyphen_count`, payment-method flags, contact-email type, logo presence, SSL issuer and organization, domain-age signal, Trustpilot and SiteJabber signals, and Tranco rank.
+
+For price analysis, `currency` is an optional three-letter ISO currency code. It is required for a model trained with currency-separated references. `average_market_price` must use that same currency.
 
 `price` is the listed price. `average_market_price` is a supplied comparison value and should be computed without using the target label. `image_similarity_score` should be in [0, 1]. Missing optional fields are supported. Numeric values below zero and out-of-range similarity/boolean values become missing and are imputed by the fitted model.
 
@@ -31,23 +33,50 @@ Run commands from the repository root:
 python -m pip install -r person2_fraud_intelligence/requirements.txt
 python -m person2_fraud_intelligence.main generate-synthetic --output /tmp/trustlens-listings.csv --rows 800 --seed 42
 python -m person2_fraud_intelligence.main prepare --input /tmp/trustlens-listings.csv --output-dir /tmp/trustlens-splits --seed 42
-python -m person2_fraud_intelligence.main train --input /tmp/trustlens-listings.csv --model-output /tmp/trustlens-models/fraud_classifier_v1.joblib --price-model-output /tmp/trustlens-models/price_anomaly_v1.joblib --seed 42
-python -m person2_fraud_intelligence.main evaluate --model /tmp/trustlens-models/fraud_classifier_v1.joblib --input /tmp/trustlens-splits/test.csv
+python -m person2_fraud_intelligence.main train --input /tmp/trustlens-listings.csv --model-output /tmp/trustlens-models/fraud_classifier_v2.joblib --price-model-output /tmp/trustlens-models/price_anomaly_v1.joblib --seed 42
+python -m person2_fraud_intelligence.main evaluate --model /tmp/trustlens-models/fraud_classifier_v2.joblib --input /tmp/trustlens-splits/test.csv
 ```
+
+If a dataset has no price column, train only the fraud classifier with `--classifier-only`:
+
+```bash
+python -m person2_fraud_intelligence.main train --input /tmp/trustlens-shops.csv --classifier-only --model-output /tmp/trustlens-models/fraud_classifier_v2.joblib --seed 42
+```
+
+For the Mendeley `Fraudulent_online_shops_dataset.csv`, normalize its source columns and retain the supported shop signals before training:
+
+```bash
+python -m person2_fraud_intelligence.main prepare-online-shops --input datasets/Fraudulent_online_shops_dataset.csv --output datasets/processed/trustlens_online_shops.csv
+python -m person2_fraud_intelligence.main train --input datasets/processed/trustlens_online_shops.csv --classifier-only --seed 42
+```
+
+## Price reference data
+
+The local `price_anomaly_v1.joblib` artifact was trained from the OCODATA ecommerce product snapshot dated 2026-11-26. The CC BY 4.0 source contains prices in 17 currencies; the normalized local input is `datasets/processed/trustlens_price_reference_2026-11.csv`, with provenance in its adjacent metadata file. Source page and download: [OCODATA ecommerce product dataset](https://ocodata.com/use-cases/ecommerce-product-dataset/).
+
+This source has no labeled fraud or price-anomaly outcomes. The detector is an unsupervised reference signal, trained separately by currency and broad product group. It has not been independently validated as a fraud detector, and a surprising price is not evidence of fraud by itself. The dataset and generated model stay in ignored local paths; obtain the source again from OCODATA when reproducing the artifact.
+
+## Independent shop-classifier check
+
+The ScamFerret repository publishes a September 2025 expanded URL set with 1,400 scam and 1,400 legitimate online-shopping sites across seven languages. The local URL lists are in ignored `datasets/archive/scamferret-expanded-2025/`; the deduplicated set is `datasets/processed/scamferret_online_shops_2025_holdout.csv`. The repository is GPL-3.0 and does not state a separate dataset license, so check its terms before redistributing the lists or using them in a product. Source and counts: [ScamFerret artifact repository](https://github.com/ScamFerret/artifact).
+
+The original Mendeley-only model (v1) had 0.518 accuracy, zero suspicious-class recall and F1 at its training-selected threshold (0.585), and 0.797 ROC-AUC on the full 2,680-domain set. At that fixed threshold it predicted every site as legitimate. The holdout provides URLs only, so missing shop and SSL signals were imputed from training data; this is a URL-only stress test. Detailed v1 results are in the ignored local report `person2_fraud_intelligence/reports/scamferret_external_validation_2025.json`.
+
+The current v2 model was trained on all Mendeley rows plus 80% of the deduplicated ScamFerret domains. Its separate 536-domain ScamFerret test set was never used for training or threshold selection. On that set, v2 reached 0.909 accuracy, 0.969 recall, 0.911 F1, and 0.988 ROC-AUC at its selected threshold (0.245); v1 scored 0.519 accuracy and zero recall on the same rows. This is a substantial improvement on this source’s URL-only distribution, not a production guarantee. The generated split and detailed comparison live in ignored local data and reports. The backend now defaults to `fraud_classifier_v2.joblib`.
 
 The training command persists versioned model artifacts and a `.metrics.json` report using its own held-out test partition. The separate `evaluate` command should receive a genuinely held-out dataset; the example uses the deterministic test split written by `prepare`. Evaluation numbers from generated data only demonstrate that the pipeline runs. For real evaluation, use an independently collected and labeled dataset and preserve a true holdout set.
 
 Predict a JSON object (or a CSV):
 
 ```bash
-python -m person2_fraud_intelligence.main predict --model /tmp/trustlens-models/fraud_classifier_v1.joblib --listing listing.json
+python -m person2_fraud_intelligence.main predict --model /tmp/trustlens-models/fraud_classifier_v2.joblib --listing listing.json
 ```
 
 Produce one combined report. The image JSON can contain the four Person 1 fields directly; accepted aliases include `similarity_score`, `reuse_detected`, `similar_image_count`, and `threshold_result`.
 
 ```bash
 python -m person2_fraud_intelligence.main analyze \
-  --model /tmp/trustlens-models/fraud_classifier_v1.joblib \
+  --model /tmp/trustlens-models/fraud_classifier_v2.joblib \
   --price-model /tmp/trustlens-models/price_anomaly_v1.joblib \
   --listing listing.json --image-analysis image-results.json
 ```
@@ -66,7 +95,7 @@ from person2_fraud_intelligence.src.fraud_classifier import FraudClassifier
 from person2_fraud_intelligence.src.price_anomaly import PriceAnomalyDetector
 from person2_fraud_intelligence.src.risk_engine import RiskEngine
 
-classifier = FraudClassifier.load("path/to/fraud_classifier_v1.joblib")
+classifier = FraudClassifier.load("path/to/fraud_classifier_v2.joblib")
 price_model = PriceAnomalyDetector.load("path/to/price_anomaly_v1.joblib")
 report = RiskEngine().analyze_listing(
     listing_data,
@@ -87,7 +116,7 @@ Model files use joblib, which is executable serialization. Load only artifacts g
 
 ## Limitations
 
-- No real fraud dataset is currently supplied in the repository.
+- The shop classifier uses the Mendeley online-shop dataset; independent evaluation on a newer, separately collected labeled set is still needed.
 - Synthetic metrics are not evidence of real-world performance.
 - Labels, collection practices, class balance, marketplace, and time period affect model behavior. Retrain and evaluate for the intended domain.
 - Domain age is not fetched. URL indicators are coarse features, not a dedicated phishing verdict.

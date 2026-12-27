@@ -26,7 +26,7 @@ class ModelsUnavailable(RuntimeError):
 @lru_cache(maxsize=1)
 def get_classifier() -> FraudClassifier:
     """Load the classifier once per worker; never train during a request."""
-    path = _model_path("TRUSTLENS_FRAUD_MODEL", "fraud_classifier_v1.joblib")
+    path = _model_path("TRUSTLENS_FRAUD_MODEL", "fraud_classifier_v2.joblib")
     try:
         return FraudClassifier.load(path)
     except Exception as exc:

@@ -3,16 +3,31 @@ import { useNavigate } from "react-router-dom";
 import { ArrowRight, BadgeInfo, ClipboardCheck, PackageSearch, Store } from "lucide-react";
 import api, { getApiError } from "../services/api.js";
 import UploadImage from "../components/UploadImage.jsx";
+import ShopSignals from "../components/ShopSignals.jsx";
 import { ErrorBanner, Field, PageHeading, Panel, SectionTitle, SubmitButton } from "../components/ui.jsx";
 
 const initial = {
-  product_id: "", listing_id: "", title: "", category: "", price: "", average_market_price: "", url: "", url_domain_age: "",
+  product_id: "", listing_id: "", title: "", category: "", price: "", currency: "USD", average_market_price: "", url: "", url_domain_age: "",
   seller_id: "", seller_account_age: "", seller_listing_count: "", seller_previous_reports: "", seller_suspicious_listings: "", seller_listing_frequency: "",
 };
+const initialShopSignals = {
+  shop_card_payment: "", shop_refund_payment: "", shop_cash_on_delivery: "", shop_crypto_payment: "",
+  shop_has_logo: "", shop_has_trustpilot: "", shop_has_sitejabber: "", shop_in_tranco: "",
+  shop_contact_email_type: "", shop_domain_age_signal: "", shop_trustpilot_score: "", shop_tranco_rank: "",
+  shop_ssl_issuer: "", shop_ssl_organization: "", shop_ssl_org_id: "",
+};
+const shopBooleanFields = new Set([
+  "shop_card_payment", "shop_refund_payment", "shop_cash_on_delivery", "shop_crypto_payment",
+  "shop_has_logo", "shop_has_trustpilot", "shop_has_sitejabber", "shop_in_tranco",
+]);
+const shopNumericFields = new Set([
+  "shop_contact_email_type", "shop_domain_age_signal", "shop_trustpilot_score", "shop_tranco_rank", "shop_ssl_org_id",
+]);
 
 export default function Analysis() {
   const [form, setForm] = useState(initial);
   const [imageEnabled, setImageEnabled] = useState(false);
+  const [shopSignals, setShopSignals] = useState(initialShopSignals);
   const [image, setImage] = useState({ image_similarity_score: "", number_of_similar_images: "", image_reuse_detected: false, similarity_threshold_result: false });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -20,6 +35,7 @@ export default function Analysis() {
 
   const update = (key) => (event) => setForm((state) => ({ ...state, [key]: event.target.value }));
   const updateImage = (key, value) => setImage((state) => ({ ...state, [key]: value }));
+  const updateShopSignal = (key, value) => setShopSignals((state) => ({ ...state, [key]: value }));
 
   async function submit(event) {
     event.preventDefault();
@@ -33,6 +49,7 @@ export default function Analysis() {
         title: form.title,
         category: form.category,
         price: Number(form.price),
+        currency: form.currency,
         average_market_price: numeric(form.average_market_price),
         url: form.url,
         url_domain_age: numeric(form.url_domain_age),
@@ -46,6 +63,13 @@ export default function Analysis() {
         seller_listing_frequency: numeric(form.seller_listing_frequency),
       },
     };
+    const suppliedShopSignals = Object.fromEntries(Object.entries(shopSignals).flatMap(([key, value]) => {
+      if (value === "") return [];
+      if (shopBooleanFields.has(key)) return [[key, value === "true"]];
+      if (shopNumericFields.has(key)) return [[key, Number(value)]];
+      return [[key, value.trim()]];
+    }));
+    if (Object.keys(suppliedShopSignals).length) payload.product.shop_signals = suppliedShopSignals;
     for (const [key, value] of Object.entries(payload.seller)) if (value === undefined) delete payload.seller[key];
     if (imageEnabled) {
       payload.image_analysis = {
@@ -77,12 +101,27 @@ export default function Analysis() {
               <Field label="Listing ID" placeholder="LIST-2024-09" value={form.listing_id} onChange={update("listing_id")} />
               <Field label="Product title" placeholder="Wireless noise-cancelling headphones" value={form.title} onChange={update("title")} />
               <Field label="Category" placeholder="Electronics" value={form.category} onChange={update("category")} />
+              <label className="block">
+                <span className="mb-2 block text-xs font-medium text-slate-300">Price currency</span>
+                <select className="field" value={form.currency} onChange={update("currency")}>
+                  {[
+                    ["AUD", "AUD — Australian dollar"], ["BRL", "BRL — Brazilian real"], ["CAD", "CAD — Canadian dollar"],
+                    ["CLP", "CLP — Chilean peso"], ["EUR", "EUR — Euro"], ["GBP", "GBP — British pound"],
+                    ["HKD", "HKD — Hong Kong dollar"], ["INR", "INR — Indian rupee"], ["JPY", "JPY — Japanese yen"],
+                    ["MAD", "MAD — Moroccan dirham"], ["MXN", "MXN — Mexican peso"], ["PHP", "PHP — Philippine peso"],
+                    ["PKR", "PKR — Pakistani rupee"], ["PLN", "PLN — Polish złoty"], ["TRY", "TRY — Turkish lira"],
+                    ["USD", "USD — US dollar"], ["ZAR", "ZAR — South African rand"],
+                  ].map(([code, label]) => <option key={code} value={code}>{label}</option>)}
+                </select>
+              </label>
               <Field label="Listed price" type="number" min="0.01" step="0.01" required placeholder="129.99" value={form.price} onChange={update("price")} />
               <Field label="Market comparison price" type="number" min="0" step="0.01" placeholder="199.99" value={form.average_market_price} onChange={update("average_market_price")} />
               <Field label="Product URL" type="url" placeholder="https://market.example/item" value={form.url} onChange={update("url")} className="sm:col-span-2" />
               <Field label="Domain age in days (if known)" type="number" min="0" step="1" placeholder="Optional trusted source" value={form.url_domain_age} onChange={update("url_domain_age")} />
             </div>
           </Panel>
+
+          <ShopSignals values={shopSignals} onChange={updateShopSignal} />
 
           <Panel className="p-5 sm:p-7">
             <SectionTitle icon={Store} title="Seller context" description="Missing values are supported. No single seller indicator determines a fraud finding." />

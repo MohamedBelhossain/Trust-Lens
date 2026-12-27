@@ -27,7 +27,7 @@ class FraudAnalysisService:
     ) -> None:
         repo_root = Path(__file__).resolve().parents[3]
         classifier_path = classifier_path or os.getenv(
-            "TRUSTLENS_FRAUD_MODEL", repo_root / "person2_fraud_intelligence/models/fraud_classifier_v1.joblib"
+            "TRUSTLENS_FRAUD_MODEL", repo_root / "person2_fraud_intelligence/models/fraud_classifier_v2.joblib"
         )
         price_model_path = price_model_path or os.getenv(
             "TRUSTLENS_PRICE_MODEL", repo_root / "person2_fraud_intelligence/models/price_anomaly_v1.joblib"

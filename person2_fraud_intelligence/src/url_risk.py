@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 from .url_features import extract_url_features
@@ -11,7 +12,12 @@ def analyze_url_risk(url: Any, *, domain_age_days: Any = None) -> dict[str, Any]
     """Return a heuristic URL signal; no DNS, HTTP, or external lookup is done."""
     features = extract_url_features(url, domain_age_days=domain_age_days)
     if not features["is_valid"]:
-        return {"level": "UNKNOWN", "score": 0, "indicators": ["URL is missing or invalid"], "features": features}
+        return {
+            "level": "UNKNOWN",
+            "score": 0,
+            "indicators": ["URL is missing or invalid"],
+            "features": _json_safe_features(features),
+        }
 
     points = 0
     indicators: list[str] = []
@@ -45,6 +51,14 @@ def analyze_url_risk(url: Any, *, domain_age_days: Any = None) -> dict[str, Any]
         "level": level,
         "score": points,
         "indicators": indicators,
-        "features": features,
+        "features": _json_safe_features(features),
         "assessment_type": "offline heuristic; HTTPS does not establish trustworthiness",
+    }
+
+
+def _json_safe_features(features: dict[str, float]) -> dict[str, float | None]:
+    """Convert missing numeric indicators to JSON null at the response boundary."""
+    return {
+        name: value if math.isfinite(value) else None
+        for name, value in features.items()
     }

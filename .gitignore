@@ -1,12 +1,32 @@
-.env
+# Local secrets and environment files
+**/.env
+**/.env.*
+!**/.env.example
+
+# Python environments, bytecode, and tool caches
 .venv/
 __pycache__/
 *.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# Local databases and logs
 *.sqlite3
 *.log
+
+# Runtime uploads and collected static output
 media/
 staticfiles/
+
+# Frontend build and installed packages
 frontend/node_modules/
 frontend/dist/
-person2_fraud_intelligence/models/*.joblib
+
+# User-provided data, downloaded datasets, trained models, and reports
+datasets/
+person2_fraud_intelligence/models/
 person2_fraud_intelligence/reports/

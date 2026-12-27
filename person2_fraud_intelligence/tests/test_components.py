@@ -46,6 +46,22 @@ def test_url_extraction_is_offline_safe_and_handles_invalid_values():
     assert analyze_url_risk(None)["level"] == "UNKNOWN"
 
 
+def test_online_shop_signals_are_used_and_url_fields_are_derived():
+    features = engineer_features({
+        "url": "https://www.example-shop.com",
+        "shop_card_payment": 1,
+        "shop_contact_email_type": 2,
+        "shop_domain_age_signal": 0,
+        "shop_ssl_issuer": "Example CA",
+    })
+    assert features.loc[0, "shop_domain_length"] == len("www.example-shop.com")
+    assert features.loc[0, "shop_tld_length"] == 3
+    assert features.loc[0, "shop_www_present"] == 1
+    assert features.loc[0, "shop_card_payment"] == 1
+    assert features.loc[0, "shop_contact_email_type"] == "2"
+    assert features.loc[0, "shop_ssl_issuer"] == "Example CA"
+
+
 def test_seller_risk_keeps_single_indicator_below_high():
     one_indicator = analyze_seller({"seller_account_age": 3})
     assert one_indicator["risk_level"] == "LOW"

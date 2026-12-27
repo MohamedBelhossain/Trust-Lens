@@ -30,6 +30,13 @@ def extract_url_features(url: Any, *, domain_age_days: Any = None) -> dict[str, 
         "has_credentials": 0.0,
         "is_valid": 0.0,
         "domain_age_days": age,
+        "shop_domain_length": math.nan,
+        "shop_tld_length": math.nan,
+        "shop_www_present": math.nan,
+        "shop_url_digit_count": math.nan,
+        "shop_url_letter_count": math.nan,
+        "shop_url_dot_count": math.nan,
+        "shop_url_hyphen_count": math.nan,
     }
     if not isinstance(url, str) or not url.strip():
         return empty
@@ -59,6 +66,7 @@ def extract_url_features(url: Any, *, domain_age_days: Any = None) -> dict[str, 
 
     lower = value.lower()
     suspicious_chars = sum(value.count(char) for char in ("@", "%", "\\", "~"))
+    host_parts = hostname.split(".")
     return {
         "length": float(len(value)),
         "dot_count": float(value.count(".")),
@@ -71,6 +79,13 @@ def extract_url_features(url: Any, *, domain_age_days: Any = None) -> dict[str, 
         "has_credentials": float(parsed.username is not None or parsed.password is not None),
         "is_valid": 1.0,
         "domain_age_days": age,
+        "shop_domain_length": float(len(hostname)),
+        "shop_tld_length": float(len(host_parts[-1])) if len(host_parts) > 1 else 0.0,
+        "shop_www_present": float(hostname.startswith("www.")),
+        "shop_url_digit_count": float(sum(character.isdigit() for character in value)),
+        "shop_url_letter_count": float(sum(character.isalpha() for character in value)),
+        "shop_url_dot_count": float(value.count(".")),
+        "shop_url_hyphen_count": float(value.count("-")),
     }
 
 

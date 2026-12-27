@@ -22,6 +22,9 @@ NONNEGATIVE_COLUMNS = (
     "price", "average_market_price", "seller_account_age", "seller_listing_count",
     "seller_previous_reports", "seller_suspicious_listings", "seller_listing_frequency",
     "url_domain_age", "number_of_similar_images",
+    "shop_domain_length", "shop_tld_length", "shop_url_digit_count",
+    "shop_url_letter_count", "shop_url_dot_count", "shop_url_hyphen_count",
+    "shop_trustpilot_score", "shop_tranco_rank",
 )
 
 
@@ -73,6 +76,18 @@ def clean_listings(frame: pd.DataFrame, *, require_label: bool = True) -> pd.Dat
         if column in result:
             result[column] = pd.to_numeric(result[column], errors="coerce")
             result.loc[~result[column].isin([0, 1]), column] = np.nan
+    for column in (
+        "shop_www_present", "shop_card_payment", "shop_refund_payment",
+        "shop_cash_on_delivery", "shop_crypto_payment", "shop_has_logo",
+        "shop_has_trustpilot", "shop_has_sitejabber", "shop_in_tranco",
+    ):
+        if column in result:
+            result[column] = pd.to_numeric(result[column], errors="coerce")
+            result.loc[~result[column].isin([0, 1]), column] = np.nan
+    for column, valid_values in (("shop_contact_email_type", range(4)), ("shop_domain_age_signal", range(3)), ("shop_ssl_org_id", range(1, 12))):
+        if column in result:
+            result[column] = pd.to_numeric(result[column], errors="coerce")
+            result.loc[~result[column].isin(valid_values), column] = np.nan
     if "category" in result:
         result["category"] = result["category"].astype("string").str.strip().replace("", pd.NA)
     if require_label and result["label"].nunique() < 2:

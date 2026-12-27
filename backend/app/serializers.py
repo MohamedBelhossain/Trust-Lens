@@ -11,6 +11,33 @@ from .models import AnalysisReport, RiskIndicator
 User = get_user_model()
 
 
+class ShopSignalsSerializer(serializers.Serializer):
+    """Optional observed website attributes used by the shop classifier."""
+
+    shop_domain_length = serializers.IntegerField(required=False, allow_null=True, min_value=0)
+    shop_tld_length = serializers.IntegerField(required=False, allow_null=True, min_value=0)
+    shop_www_present = serializers.BooleanField(required=False, allow_null=True)
+    shop_url_digit_count = serializers.IntegerField(required=False, allow_null=True, min_value=0)
+    shop_url_letter_count = serializers.IntegerField(required=False, allow_null=True, min_value=0)
+    shop_url_dot_count = serializers.IntegerField(required=False, allow_null=True, min_value=0)
+    shop_url_hyphen_count = serializers.IntegerField(required=False, allow_null=True, min_value=0)
+    shop_card_payment = serializers.BooleanField(required=False, allow_null=True)
+    shop_refund_payment = serializers.BooleanField(required=False, allow_null=True)
+    shop_cash_on_delivery = serializers.BooleanField(required=False, allow_null=True)
+    shop_crypto_payment = serializers.BooleanField(required=False, allow_null=True)
+    shop_contact_email_type = serializers.IntegerField(required=False, allow_null=True, min_value=0, max_value=3)
+    shop_has_logo = serializers.BooleanField(required=False, allow_null=True)
+    shop_ssl_issuer = serializers.CharField(required=False, allow_null=True, allow_blank=True, max_length=200)
+    shop_ssl_organization = serializers.CharField(required=False, allow_null=True, allow_blank=True, max_length=200)
+    shop_ssl_org_id = serializers.IntegerField(required=False, allow_null=True, min_value=1, max_value=11)
+    shop_domain_age_signal = serializers.IntegerField(required=False, allow_null=True, min_value=0, max_value=2)
+    shop_has_trustpilot = serializers.BooleanField(required=False, allow_null=True)
+    shop_trustpilot_score = serializers.FloatField(required=False, allow_null=True, min_value=0, max_value=5)
+    shop_has_sitejabber = serializers.BooleanField(required=False, allow_null=True)
+    shop_in_tranco = serializers.BooleanField(required=False, allow_null=True)
+    shop_tranco_rank = serializers.IntegerField(required=False, allow_null=True, min_value=1)
+
+
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
@@ -41,6 +68,7 @@ class ListingFieldsSerializer(serializers.Serializer):
     title = serializers.CharField(max_length=300, required=False, allow_blank=True)
     category = serializers.CharField(max_length=120, required=False, allow_blank=True)
     price = serializers.DecimalField(max_digits=14, decimal_places=2, required=False, allow_null=True, min_value=Decimal("0"))
+    currency = serializers.RegexField(regex=r"^[A-Za-z]{3}$", required=False, allow_null=True)
     average_market_price = serializers.DecimalField(max_digits=14, decimal_places=2, required=False, allow_null=True, min_value=Decimal("0"))
     seller_id = serializers.CharField(max_length=200, required=False, allow_blank=True)
     seller_account_age = serializers.IntegerField(required=False, allow_null=True, min_value=0)
@@ -55,6 +83,13 @@ class ListingFieldsSerializer(serializers.Serializer):
     number_of_similar_images = serializers.IntegerField(required=False, allow_null=True, min_value=0)
     similarity_threshold_result = serializers.BooleanField(required=False, allow_null=True)
     url = serializers.CharField(max_length=2048, required=False, allow_blank=True)
+    shop_signals = ShopSignalsSerializer(required=False)
+
+    def validate(self, attrs):
+        signals = attrs.pop("shop_signals", {})
+        if attrs.get("currency"):
+            attrs["currency"] = attrs["currency"].upper()
+        return {**attrs, **signals}
 
 
 class PriceAnalysisSerializer(ListingFieldsSerializer):
@@ -103,14 +138,22 @@ class ProductInputSerializer(serializers.Serializer):
     title = serializers.CharField(max_length=300, required=False, allow_blank=True)
     category = serializers.CharField(max_length=120, required=False, allow_blank=True)
     price = serializers.DecimalField(max_digits=14, decimal_places=2, required=True, min_value=Decimal("0"))
+    currency = serializers.RegexField(regex=r"^[A-Za-z]{3}$", required=False, allow_null=True)
     average_market_price = serializers.DecimalField(max_digits=14, decimal_places=2, required=False, allow_null=True, min_value=Decimal("0"))
     url = serializers.CharField(max_length=2048, required=False, allow_blank=True)
     url_domain_age = serializers.FloatField(required=False, allow_null=True, min_value=0)
+    shop_signals = ShopSignalsSerializer(required=False)
 
     def validate_price(self, value: Decimal) -> Decimal:
         if value <= 0:
             raise serializers.ValidationError("Price must be greater than zero.")
         return value
+
+    def validate(self, attrs):
+        signals = attrs.pop("shop_signals", {})
+        if attrs.get("currency"):
+            attrs["currency"] = attrs["currency"].upper()
+        return {**attrs, **signals}
 
 
 class ImageAnalysisSerializer(serializers.Serializer):
