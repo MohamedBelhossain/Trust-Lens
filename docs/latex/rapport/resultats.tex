@@ -439,8 +439,9 @@ pas, faute de réseau adéquat & Vérifier sur une machine au réseau ouvert \\
 Aucun test d'utilisabilité n'a été mené &
 La lisibilité du verdict est une conception, pas un résultat mesuré & Tests utilisateurs sur les
 trois tailles d'écran \\
-Le déploiement public n'est pas actif &
-L'application est vérifiée en local et sur un clone frais & Hébergement sans carte bancaire \\
+La base vit dans le conteneur Railway &
+Les comptes et l'historique repartent de zéro à chaque déploiement & PostgreSQL géré, base
+persistante \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -493,8 +494,9 @@ vectoriel remplacerait la comparaison exhaustive et permettrait un catalogue de 
 de milliers d'articles, et un détecteur de points d'intérêt rendrait l'empreinte robuste au
 recadrage. Sur le plan des données, le classifieur d'annonces gagnerait à être entraîné sur des
 annonces réelles plutôt que sur des boutiques, et le modèle de prix sur des prix contemporains.
-Sur le plan du produit, le déploiement public reste à faire, et un test d'utilisabilité dirait si
-le verdict est aussi lisible qu'il en a l'intention.
+Sur le plan du produit, une base persistante remplacerait le SQLite logé dans le conteneur, qui
+remet les comptes à zéro à chaque déploiement, et un test d'utilisabilité dirait si le verdict est
+aussi lisible qu'il en a l'intention.
 
 Ce qui reste de ce travail, au-delà du code, est une discipline : chaque chiffre du rapport
 correspond à un fichier ou à une commande du dépôt, et chaque limite y figure à côté du résultat

@@ -205,7 +205,7 @@ Modèles tabulaires & scikit-learn 1.2+, joblib & Forêt aléatoire, gradient bo
 Forest, Ridge \\
 Base de données & PostgreSQL 16 ; profil SQLite documenté & Comptes, produits, annonces, rapports,
 indicateurs \\
-Déploiement & Docker Compose, Render & Base et application \\
+Déploiement & Docker Compose, Railway & Base et application \\
 Tests & \texttt{manage.py test}, \texttt{pytest}, \texttt{node --test} & 43 + 12 + 5 tests \\
 \bottomrule
 \end{tabularx}
@@ -475,10 +475,11 @@ d'exemple et calcule leurs signatures ; ces photos ne sont pas livrées dans le 
 classifieurs et le modèle de prix sont livrés entraînés, avec leurs fichiers de métriques, de sorte
 qu'une copie fraîche du dépôt rend de vrais résultats sans étape d'entraînement.
 
-Le déploiement public a été préparé sur Render, avec PostgreSQL hébergé. À la date de rédaction, la
-création du service exige une carte bancaire même sur l'offre gratuite, que les auteurs ne souhaitent pas
-fournir ; l'application reste donc vérifiée en local et sur un clone frais, et le déploiement
-public est documenté comme perspective plutôt que présenté comme fait.
+L'application tourne sur Railway, sur l'offre d'essai gratuite : 0,5 Go de mémoire vive pour le
+conteneur, une base SQLite logée dans le conteneur, et des modèles chargés à la demande puis libérés
+après chaque analyse. La base vivant dans le conteneur, les comptes et l'historique repartent de
+zéro à chaque déploiement. Un passage à PostgreSQL géré, déjà préparé par Docker Compose et
+documenté dans \texttt{docs/INSTALL.md}, est la suite logique pour une base persistante.
 
 % =====================================================================
 \chapter{Les deux modèles}

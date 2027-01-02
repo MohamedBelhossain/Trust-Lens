@@ -219,10 +219,10 @@ protégé par Cloudflare Turnstile \cite{turnstile}. La vérification d'adresse 
 expire au bout de trois jours. Les envois d'courriels sont limités à dix par minute,
 vingt par heure et dix par heure et par compte selon la nature de l'envoi.
 
-\paragraph{Déploiement.} Le service s'exécute sur Render, avec une base PostgreSQL gérée.
-Le plan gratuit impose une mise en veille après inactivité et un redémarrage à froid de
-quelques dizaines de secondes ; ce point est documenté comme une limite d'exploitation et
-non comme un détail.
+\paragraph{Déploiement.} Le service tourne sur Railway, sur l'offre d'essai gratuite : 0,5 Go
+de mémoire vive, une base SQLite logée dans le conteneur et des modèles chargés à la demande
+puis libérés après chaque analyse. La base vivant dans le conteneur, les comptes repartent de
+zéro à chaque déploiement ; c'est une limite d'exploitation, écrite comme telle.
 
 \section{Modèle de réutilisation d'images}
 \label{sec:cbir}
@@ -463,9 +463,10 @@ plus tard ne verra pas les mêmes distributions.
 condamnation. Un faux positif accuse à tort un commerçant légitime ; l'interface le dit,
 et les poids du moteur de risque sont délibérément conservateurs.
 
-\paragraph{Exploitation.} Le déploiement sur l'offre gratuite de Render impose une mise en
-veille et un redémarrage à froid ; l'index de descripteurs et la base ne sont pas
-répliqués, ce qui interdit pour l'instant un usage à forte charge.
+\paragraph{Exploitation.} Avec 0,5 Go de mémoire vive, les modèles sont chargés à la demande et
+libérés après chaque analyse, et la base SQLite logée dans le conteneur remet les comptes à zéro
+à chaque déploiement. L'index de descripteurs n'est pas répliqué, ce qui interdit pour l'instant
+un usage à forte charge.
 
 \section{Conclusion}
 \label{sec:concl}
@@ -483,8 +484,8 @@ tombe au hasard sur les boutiques là où le modèle curé atteint 0,818 d'AUC.
 Les prolongements naturels sont de trois ordres. Élargir l'index d'images, d'abord, car
 c'est la variable qui commande le rappel. Rendre les seuils adaptatifs ensuite, en
 apprenant la distribution des distances par catégorie de produit plutôt qu'en la fixant
-globalement. Industrialiser l'exploitation enfin, avec un déploiement qui ne s'endort pas
-et un index répliqué.
+globalement. Industrialiser l'exploitation enfin, avec une base persistante et un index
+répliqué.
 
 \begin{thebibliography}{99}
 \small
