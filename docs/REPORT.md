@@ -135,7 +135,7 @@ Le rapport conserve la trace des images comparées et le nombre de correspondanc
 
 | Signal | Méthode | Sortie |
 | --- | --- | --- |
-| Annonce (URL + signaux) | Random Forest calibré, 1 140 boutiques étiquetées (CC BY 4.0) | probabilité, seuil 0,5996, accuracy 0,921 / F1 0,920 / ROC-AUC 0,979 sur un découpage aléatoire |
+| Annonce (URL + signaux) | Random Forest calibré, 1 140 boutiques étiquetées (CC BY 4.0) | probabilité, seuil 0,5996 ; accuracy 0,917 / F1 0,912 / ROC-AUC 0,982 sur découpage aléatoire, 0,839 / 0,659 / 0,928 sur des TLD jamais vus, 0,911 / 0,811 / 0,973 sur des émetteurs de certificat jamais vus |
 | URL seule (nouveau) | Gradient boosting sur la structure d'URL, 7 949 sites de 7 577 domaines (ScamFerret GPL-3.0, Majestic Million CC BY 3.0, Mendeley CC BY 4.0, OpenPhish) | probabilité ; validation croisée 5 plis groupée par domaine : accuracy 0,862 ± 0,008 (IC 95 % 0,855–0,869), précision 0,847, rappel 0,703, F1 0,768, ROC-AUC 0,912 ± 0,010 ; sous-ensemble « e-commerce » seul (1 139 lignes) : accuracy 0,762 ± 0,018, ROC-AUC 0,815 ± 0,025 |
 | Prix (anomalie) | Isolation Forest non supervisé, groupes par devise et catégorie | score d'anomalie, comparaison au prix de marché fourni |
 | Prix (attente) | Ridge sur TF-IDF de la description, entraîné sur des prix réels (UCI *Online Retail*, CC BY 4.0, 539 361 lignes de vente, 4 022 descriptions distinctes) | prix attendu, fourchette plausible qui s'élargit quand la description est inconnue, écart du prix observé |
@@ -179,12 +179,14 @@ Les sorties sont des signaux de tri, pas des preuves. Le rapport le dit à chaqu
 
 ## 12. Limites générales et pistes
 
-1. **Le catalogue est un jeu de démonstration.** Les chiffres de la section 5 valent pour 24 produits ; ils ne disent rien de la performance sur un catalogue réel de plusieurs dizaines de milliers d'articles, où une recherche exhaustive serait à remplacer par un index vectoriel (FAISS).
+1. **Le catalogue reste petit.** Les chiffres de la section 5 valent pour 288 produits réels (photographies sous licence) ; le catalogue de démonstration en compte 24. Un catalogue de plusieurs dizaines de milliers d'articles demanderait un index vectoriel (FAISS) à la place d'une comparaison exhaustive, et les seuils y seraient à re-mesurer.
 2. **Le hash n'est pas invariant au cadrage.** Un index multi-échelles ou un détecteur de points d'intérêt (SIFT, ORB) améliorerait la robustesse au recadrage.
 3. **Le classifieur décrit des boutiques, pas des annonces.** Ses 0,921 d'accuracy portent sur des URL de boutiques étiquetées, pas sur des annonces isolées.
 4. **Le classifieur d'URL est sensible au déséquilibre des classes.** Avec 3 000 domaines populaires ajoutés comme négatifs difficiles, l'exactitude monte (0,833 → 0,862) et la calibration s'améliore nettement (`example.com` passe de 0,65 à 0,17 de probabilité d'arnaque), mais le rappel tombe à 0,70 : le modèle rate une partie des sites frauduleux plutôt que d'accuser à tort. C'est un choix de seuil, pas une fatalité, et il est réglable.
 5. **Les chiffres ne sont pas comparables entre les deux classifieurs.** L'ancien (0,921) utilise des signaux de boutique et un découpage aléatoire par ligne, où un même domaine peut se retrouver des deux côtés ; le nouveau (0,833) n'utilise que l'URL et sépare par domaine, ce qui est plus dur et plus honnête. La comparaison « avant/après » porte donc sur la méthode autant que sur les données.
-6. **Le modèle de prix ne généralise pas aux familles de produits qu'il n'a jamais vues.** Trois protocoles, mesurés sur la même table UCI *Online Retail* (CC BY 4.0) :
+6. **Le classifieur d'annonces ne généralise pas à des populations de boutiques qu'il n'a jamais vues.** La validation croisée groupée par domaine donne 0,922 d'accuracy et 0,918 de F1, mais chaque domaine n'apparaît qu'une fois dans le jeu : ce groupement ne teste donc rien de plus qu'un découpage aléatoire. Mesuré sur des TLD jamais vus, le F1 tombe à **0,659** (rappel 0,601) ; sur des émetteurs de certificat jamais vus, à 0,811. La cause est la composition du jeu : .lt, .ie et .pt y sont à 100 % légitimes et .shop à 84 % frauduleux, si bien qu'un pli « TLD inconnu » demande de classer toute une population nationale d'un seul côté. Neutraliser l'identité de l'émetteur de certificat remonte le F1 sur TLD inconnus à 0,693. Un découpage temporel figure aussi dans le fichier de résultats mais il est marqué invalide : les domaines récents y sont frauduleux à 99 % contre 34 % pour les anciens, il mesurerait le prior de classe, pas le modèle.
+
+7. **Le modèle de prix ne généralise pas aux familles de produits qu'il n'a jamais vues.** Trois protocoles, mesurés sur la même table UCI *Online Retail* (CC BY 4.0) :
 
 | Protocole | R² |
 | --- | --- |

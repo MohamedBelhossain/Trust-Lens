@@ -176,7 +176,17 @@ python -m person2_fraud_intelligence.main train --input datasets/processed/trust
 
 On the held-out test split of that dataset the committed artifact scores accuracy 0.921, precision 0.945, recall 0.897, F1 0.920 and ROC-AUC 0.979; the full numbers are in `fraud_classifier_v2.joblib.metrics.json`.
 
-The same pipeline re-evaluated with **5-fold cross-validation grouped by domain** (`python -m person2_fraud_intelligence.scripts.cross_validate_listing_model`) gives accuracy **0.922 ± 0.010** (95% CI 0.914–0.930), precision 0.983 ± 0.011, recall 0.862 ± 0.012, F1 **0.918 ± 0.008** and ROC-AUC **0.984 ± 0.006**: the single split was not optimistic. The dataset has 1,140 rows on 1,140 distinct domains, so grouping changes little here, and that is itself worth knowing. They describe this dataset and this split, nothing else. Joblib artifacts are executable serialization: load only the artifact committed here or one you trained yourself.
+The same pipeline re-evaluated with **5-fold cross-validation grouped by domain** (`python -m person2_fraud_intelligence.scripts.cross_validate_listing_model`) gives accuracy **0.922 ± 0.010** (95% CI 0.914–0.930), precision 0.983 ± 0.011, recall 0.862 ± 0.012, F1 **0.918 ± 0.008** and ROC-AUC **0.984 ± 0.006**: the single split was not optimistic. The dataset has 1,140 rows on 1,140 distinct domains, so grouping changes little here, and that is itself worth knowing.
+
+It is also why the number needs a second reading. Domain grouping cannot test generalisation when every domain appears once, so the classifier was re-measured under protocols that move the data (`cross_validate_listing_protocols.py`, results in `fraud_classifier_v2.joblib.protocols.json`):
+
+| Protocol | Accuracy | F1 | ROC-AUC |
+| --- | --- | --- | --- |
+| Random 5-fold (the published protocol) | 0.917 | 0.912 | 0.982 |
+| Scored on top-level domains it never saw | 0.839 | 0.659 | 0.928 |
+| Scored on certificate issuers it never saw | 0.911 | 0.811 | 0.973 |
+
+On unseen TLDs recall falls from 0.856 to 0.601 and F1 from 0.912 to 0.659. The reason is the dataset, not a modelling slip: several TLDs in it are almost single-class (.lt, .ie and .pt are 100% legitimate, .shop is 84% fraudulent), so an unseen-TLD fold asks the classifier to call a whole national population it has only seen labelled one way. Neutralising the certificate-issuer identity features lifts unseen-TLD F1 to 0.693 and leaves the published protocol slightly better (0.916), at a small cost in unseen-TLD AUC (0.928 to 0.909). The temporal split in that file is marked invalid: the later domains are 99% fraudulent against 34% earlier, so it scores the class prior, not the model. Joblib artifacts are executable serialization: load only the artifact committed here or one you trained yourself.
 
 For pipeline development only, generate clearly marked synthetic listings and train artifacts:
 
