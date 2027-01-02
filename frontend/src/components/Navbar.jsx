@@ -50,13 +50,13 @@ export default function Navbar() {
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--color-line)] bg-[color-mix(in_srgb,var(--color-paper)_88%,transparent)] backdrop-blur-md">
       <div className="page flex h-16 items-center justify-between gap-4">
-        <NavLink to="/dashboard" className="rounded-md py-1 text-[var(--color-ink)]" aria-label="TRUSTLENS home">
+        <NavLink to="/dashboard" className="flex min-h-11 items-center rounded-md text-[var(--color-ink)]" aria-label="TRUSTLENS home">
           <Wordmark />
         </NavLink>
 
         <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
           {allLinks.map(({ to, label, end }) => (
-            <NavLink key={to} to={to} end={end} className="rounded-lg px-3 py-2">
+            <NavLink key={to} to={to} end={end} className="flex min-h-11 items-center whitespace-nowrap rounded-lg px-3">
               {({ isActive }) => (
                 <span
                   className={`relative text-[0.9375rem] transition-colors duration-150 ${
@@ -83,11 +83,11 @@ export default function Navbar() {
               <span className="grid size-7 place-items-center rounded-full bg-[var(--color-paper-deep)] text-[0.75rem] font-medium text-[var(--color-ink-soft)]">
                 {user?.username?.slice(0, 1).toUpperCase()}
               </span>
-              <span className="max-w-[9rem] truncate">{user?.username}</span>
+              <span className="hidden max-w-[9rem] truncate lg:inline">{user?.username}</span>
             </span>
             <button
               onClick={handleLogout}
-              className="btn btn-ghost btn-sm !min-h-9 !px-2.5"
+              className="btn btn-ghost !min-h-11 !w-11 !px-0"
               title="Sign out"
               aria-label="Sign out"
             >

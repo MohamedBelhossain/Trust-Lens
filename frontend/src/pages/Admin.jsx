@@ -120,11 +120,11 @@ export default function Admin() {
                         {row.email || "no email"} · {row.report_count} report(s) · joined {new Date(row.date_joined).toLocaleDateString()}
                       </div>
                     </div>
-                    <label className="flex items-center gap-1.5 text-[0.875rem] text-[var(--color-ink-soft)]">
+                    <label className="flex min-h-11 items-center gap-2 text-[0.875rem] text-[var(--color-ink-soft)]">
                       <input type="checkbox" checked={row.is_staff} onChange={(event) => patchUser(row.id, { is_staff: event.target.checked })} className="size-4 accent-[var(--color-accent)]" />
                       admin
                     </label>
-                    <label className="flex items-center gap-1.5 text-[0.875rem] text-[var(--color-ink-soft)]">
+                    <label className="flex min-h-11 items-center gap-2 text-[0.875rem] text-[var(--color-ink-soft)]">
                       <input type="checkbox" checked={row.is_active} onChange={(event) => patchUser(row.id, { is_active: event.target.checked })} className="size-4 accent-[var(--color-accent)]" />
                       active
                     </label>
@@ -172,7 +172,7 @@ export default function Admin() {
                         <div className="truncate text-[0.9375rem]">{row.title || row.external_id}</div>
                         <div className="micro mt-0.5">{row.category || "uncategorised"} · {row.price ?? "no price"} {row.currency}</div>
                       </div>
-                      <label className="flex items-center gap-1.5 text-[0.875rem] text-[var(--color-ink-soft)]">
+                      <label className="flex min-h-11 items-center gap-2 text-[0.875rem] text-[var(--color-ink-soft)]">
                         <input type="checkbox" checked={row.is_active} onChange={(event) => patchProduct(row.id, { is_active: event.target.checked })} className="size-4 accent-[var(--color-accent)]" />
                         active
                       </label>

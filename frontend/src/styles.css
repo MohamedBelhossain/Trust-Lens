@@ -115,6 +115,10 @@
 
   .stack > * + * { margin-top: var(--stack-gap, 16px); }
 
+  /* Grid items size to their content by default, which lets one long,
+     unbreakable string push a whole page wider than the viewport. */
+  .grid > * { min-width: 0; }
+
   /* ── Type ───────────────────────────────────────────────── */
   .display {
     font-size: clamp(2.5rem, 6.2vw, 4.5rem);
@@ -234,7 +238,7 @@
   .btn-ghost { color: var(--color-ink-soft); min-height: 44px; padding: 0 12px; }
   .btn-ghost:hover:not(:disabled) { background: rgba(23, 20, 15, .05); color: var(--color-ink); }
 
-  .btn-sm { min-height: 40px; padding: 0 14px; font-size: .875rem; border-radius: 9px; }
+  .btn-sm { min-height: 44px; padding: 0 14px; font-size: .875rem; border-radius: 9px; }
 
   .link {
     color: var(--color-accent);

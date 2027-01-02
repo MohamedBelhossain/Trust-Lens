@@ -20,7 +20,7 @@ export default function ImageReuseMatches({ reuse }) {
         </div>
         <div className="shrink-0 border-l border-[var(--color-line)] pl-4 text-right">
           <div className="num text-[1.5rem] font-medium leading-none">{reuse.same_image_count}</div>
-          <div className="mt-1 text-[0.75rem] leading-tight text-[var(--color-ink-mute)]">same<br />image</div>
+          <div className="mt-1 text-[0.75rem] leading-tight text-[var(--color-ink-mute)]">same image</div>
         </div>
       </div>
 

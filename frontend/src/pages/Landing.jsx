@@ -93,13 +93,16 @@ export default function Landing() {
         <section className="page pb-16 sm:pb-24">
           <figure className="rise rise-2">
             <div className="overflow-hidden rounded-[18px] border border-[var(--color-line)] bg-[var(--color-surface)]">
-              <img
-                src="/verdict.png"
-                alt="A TRUSTLENS review showing a HIGH review priority, the decision sentence, and the evidence behind it"
-                width="1600"
-                height="1100"
-                className="h-auto w-full"
-              />
+              <picture>
+                <source media="(max-width: 640px)" srcSet="/verdict-mobile.png" width="390" height="820" />
+                <img
+                  src="/verdict.png"
+                  alt="A TRUSTLENS review showing a HIGH review priority, the decision sentence, and the evidence behind it"
+                  width="1440"
+                  height="1120"
+                  className="h-auto w-full"
+                />
+              </picture>
             </div>
             <figcaption className="small mt-4 flex items-start gap-2">
               <span className="mt-2 size-1 shrink-0 rounded-full bg-[var(--color-ink-faint)]" />

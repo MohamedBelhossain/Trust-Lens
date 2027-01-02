@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, ArrowUpRight, Camera, CheckCircle2, Globe2, ImageUp, ShieldAlert, X } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Camera, CheckCircle2, Globe2, ImageUp, X } from "lucide-react";
 import api, { getApiError, listFromResponse } from "../services/api.js";
 import { normaliseLink, takePendingLink } from "../services/pendingLink.js";
 import { ErrorBanner, LevelChip, Skeleton } from "../components/ui.jsx";
@@ -96,7 +96,7 @@ export default function Home() {
   return (
     <div className="page pb-20 pt-10 sm:pt-14">
       <header className="rise">
-        <div className="eyebrow">{user?.name || user?.username} · your workspace</div>
+        <div className="eyebrow">{(user?.name || user?.username || "You").split(" ")[0]} · your workspace</div>
         <h1 className="h1 mt-3 max-w-[22ch]">Check a shop before you pay.</h1>
         <p className="body-text measure mt-3">
           Paste a link or drop a screenshot. TRUSTLENS keeps the evidence, the reasons and the gaps in one report you can
@@ -242,8 +242,10 @@ export default function Home() {
                 {reports.map((report) => (
                   <li key={report.id}>
                     <Link to={`/analysis/${report.id}`} className="group flex min-h-[72px] items-center gap-4 py-3.5 transition-colors">
-                      <span className="grid size-9 shrink-0 place-items-center rounded-full border border-[var(--color-line)] bg-[var(--color-surface)] text-[var(--color-ink-faint)]">
-                        {report.risk_level === "HIGH" ? <ShieldAlert size={15} strokeWidth={1.7} className="text-[var(--color-high)]" /> : <span className="num text-[0.75rem]">{report.risk_score ?? "—"}</span>}
+                      <span className="grid size-9 shrink-0 place-items-center rounded-full border border-[var(--color-line)] bg-[var(--color-surface)]">
+                        <span className={`num text-[0.8125rem] font-medium ${report.risk_level === "HIGH" ? "text-[var(--color-high)]" : report.risk_level === "MEDIUM" ? "text-[var(--color-mid)]" : report.risk_level === "LOW" ? "text-[var(--color-low)]" : "text-[var(--color-ink-faint)]"}`}>
+                          {report.risk_score ?? "—"}
+                        </span>
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[0.9375rem] font-medium group-hover:text-[var(--color-accent)]">

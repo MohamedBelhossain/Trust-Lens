@@ -72,7 +72,7 @@ export function AuthShell({ title, subtitle, children }) {
   return (
     <div className="flex min-h-screen flex-col bg-[var(--color-paper)]">
       <header className="page flex h-20 items-center justify-between">
-        <Link to="/" className="rounded-md"><Wordmark /></Link>
+        <Link to="/" className="flex min-h-11 items-center rounded-md"><Wordmark /></Link>
         <Link to="/" className="btn btn-ghost btn-sm !min-h-11">Back to site</Link>
       </header>
 
