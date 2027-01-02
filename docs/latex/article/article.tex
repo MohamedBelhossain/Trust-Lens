@@ -68,8 +68,8 @@ vraisemblance du prix annoncé, estimée par un modèle de régression entraîn�
 annonces. Un moteur de risque pondère les signaux et produit un verdict lisible, accompagné
 des preuves qui le justifient. Évalué en validation croisée groupée par domaine, le modèle
 d'URL atteint une exactitude de 0,860 (IC à 95\,\% : 0,856--0,864) et une AUC de 0,904 ; le
-classifieur d'annonces atteint 0,922 d'exactitude et 0,984 d'AUC en validation croisée groupée
-par domaine ; le modèle de prix, lui, ne tient que 0,18 de $R^2$ sur des familles de produits
+classifieur d'annonces atteint 0,92 d'exactitude et 0,98 d'AUC en découpage aléatoire, mais tombe
+à 0,66 de F1 sur des extensions de domaine qu'il n'a jamais vues ; le modèle de prix, lui, ne tient que 0,18 de $R^2$ sur des familles de produits
 qu'il n'a jamais vues, contre 0,85 en découpage aléatoire. L'article documente aussi les limites
 du système, en particulier sa dépendance à la couverture de l'index et la difficulté du cas
 où une boutique frauduleuse recycle des visuels légitimes sans les copier à l'identique.\par
@@ -86,8 +86,8 @@ on 7,577 domains of which 2,264 are fraudulent; and price plausibility, estimate
 regression model trained on 539,361 sale lines. A risk engine weights the signals and produces
 a readable verdict together with the evidence behind it. Under domain-grouped
 cross-validation the URL model reaches 0.860 accuracy (95\,\% CI: 0.856--0.864) and 0.904
-AUC; the listing classifier reaches 0.922 accuracy and 0.984 AUC under domain-grouped
-cross-validation; the price model reaches only 0.18 $R^2$ on product families it never saw,
+AUC; the listing classifier reaches 0.92 accuracy and 0.98 AUC under a random split but falls
+to 0.66 F1 on top-level domains it never saw; the price model reaches only 0.18 $R^2$ on product families it never saw,
 against 0.85 under a random row split. The paper also documents the system's limits, notably
 its dependence on index coverage and the hard case of a fraudulent shop that recycles
 legitimate visuals without copying them exactly.\par
@@ -423,7 +423,34 @@ Une précision sur ce protocole, parce qu'un lecteur attentif la demanderait : l
 1\,140 lignes sur 1\,140 domaines distincts. Regrouper par domaine ne change donc presque
 rien au découpage, et ces chiffres ne démontrent pas une résistance à une fuite entre
 domaines proches, puisqu'il n'y a pas deux lignes d'un même domaine à séparer. Le protocole
-groupé est le bon réflexe ; il n'est pas ici un test de robustesse.
+groupé est le bon réflexe ; il n'est pas ici un test de robustesse. Le même classifieur a donc
+été re-mesuré sous des protocoles qui déplacent les données (tableau~\ref{tab:annonces}) : 0,917
+d'exactitude, 0,912 de F1 et 0,982 d'AUC en découpage aléatoire ; 0,839, 0,659 et 0,928 sur des
+extensions de domaine jamais vues ; 0,911, 0,811 et 0,973 sur des émetteurs de certificat jamais
+vus. Le rappel sur extensions inconnues passe de 0,856 à 0,601. La cause est dans le jeu, pas dans
+le modèle : .lt (57 lignes), .ie (47) et .pt (14) y sont légitimes à 100~\%, .shop (19 lignes)
+frauduleux à 84~\%, .com (756 lignes) frauduleux à 63~\%, si bien qu'un pli « extension inconnue »
+demande de classer d'un seul côté toute une population nationale. Neutraliser l'identité de
+l'émetteur de certificat remonte le F1 sur extensions inconnues à 0,693 mais fait baisser l'AUC de
+0,928 à 0,909 : mesuré, non retenu. Un découpage temporel a aussi été mesuré puis écarté, les
+domaines récents y étant frauduleux à 99~\% contre 34~\% pour les anciens, ce qui mesure le prior
+de classe et non le modèle.
+
+\begin{table}[h]
+\centering
+\caption{Le classifieur d'annonces sous trois protocoles.}
+\label{tab:annonces}
+\small
+\begin{tabular}{@{}p{4.1cm}ccc@{}}
+\toprule
+\textbf{Protocole} & \textbf{Exact.} & \textbf{F1} & \textbf{AUC} \\
+\midrule
+Aléatoire, 5 plis (publié) & 0,917 & 0,912 & 0,982 \\
+Extensions de domaine jamais vues & 0,839 & \textbf{0,659} & 0,928 \\
+Émetteurs de certificat jamais vus & 0,911 & 0,811 & 0,973 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Modèle de prix}
 
@@ -520,6 +547,10 @@ contiennent ce qui a été signalé, pas tout ce qui existe. Un site frauduleux 
 discret n'y figure pas, et le modèle apprend donc la fraude telle qu'elle a été
 documentée.
 
+\paragraph{Le classifieur d'annonces.} Ses 0,92 d'exactitude supposent une famille d'extension
+connue : sur des extensions jamais vues, le F1 tombe à 0,659, parce que le jeu contient des
+populations nationales mono-étiquetées. Le modèle reste un signal de tri, pas un verdict.
+
 \paragraph{Biais de jeunesse.} Les modèles d'URL exploitent des indices de forme qui
 vieillissent : les registrars et les hébergeurs évoluent, et un modèle réentraîné un an
 plus tard ne verra pas les mêmes distributions.
@@ -541,8 +572,8 @@ transformer un problème de confiance en un problème de recherche de similarit�
 avec des outils standards. Le système combine ce signal avec deux autres, l'URL et le prix,
 dans un verdict lisible et documenté. Les résultats obtenus en conditions honnêtes
 (validation croisée groupée par domaine, seuils réglés hors pli) situent le modèle
-d'URL à 0,860 d'exactitude et 0,904 d'AUC, le classifieur d'annonces à 0,922 d'exactitude
-et 0,984 d'AUC, et le modèle de prix à 0,18 de $R^2$ sur des familles de produits inconnues,
+d'URL à 0,860 d'exactitude et 0,904 d'AUC, le classifieur d'annonces à 0,917 d'exactitude en
+découpage aléatoire et 0,659 de F1 sur des extensions jamais vues, et le modèle de prix à 0,18 de $R^2$ sur des familles de produits inconnues,
 contre 0,85 en découpage aléatoire. Une expérience de volume sur
 180\,268 domaines montre que la taille ne remplace pas la pertinence : le modèle agrégé
 tombe au hasard sur les boutiques là où le modèle curé atteint 0,818 d'AUC.

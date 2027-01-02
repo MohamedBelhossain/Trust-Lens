@@ -332,9 +332,9 @@ Seuil livré 0,35 : précision 0,774, rappel 0,728, F1 0,750.}
 \textbf{Classifieur d'annonces} & \\
 \midrule
 Exactitude & 0,922 $\pm$ 0,010 \\
-Précision & 0,983 $\pm$ 0,011 \\
 Rappel & 0,862 $\pm$ 0,012 \\
 ROC-AUC & 0,984 $\pm$ 0,006 \\
+F1, TLD inconnus & \textbf{0,659} \\
 \midrule
 \textbf{Modèle de prix} & \\
 \midrule
@@ -343,11 +343,11 @@ $R^2$ découpage aléatoire & 0,852 \\
 Erreur relative médiane & 11,6\,\% \\
 \bottomrule
 \end{tabular}\\[0.4em]
-{\scriptsize 1\,140 boutiques sur 1\,140 domaines : regrouper par domaine ne change presque rien.}
+{\scriptsize 1\,140 domaines, un par ligne : le groupement ne teste rien. TLD inconnus : F1 0,659.}
 \end{column}
 \end{columns}
 \vfill
-{\scriptsize\color{slate}Prix : 0,85 en découpage aléatoire est un test que le modèle était certain de réussir ; 0,18 est le chiffre qui décrit l'outil.}
+{\scriptsize\color{slate}Annonces : 0,92 aléatoire, 0,66 sur des TLD inconnus. Prix : 0,18 décrit l'outil, 0,85 un test gagné d'avance.}
 \end{frame}
 
 % ============================== 10. verdict
@@ -412,6 +412,7 @@ Plafond librement obtenable : environ 180\,000 domaines ; les millions cités da
 % ============================== 13. tests et limites
 \begin{frame}{Tests, et ce que le système ne sait pas faire}
 \kicker{Vérification et limites}
+\footnotesize
 \begin{columns}[T]
 \begin{column}{0.47\linewidth}
 \textbf{\color{navy}Tests}
@@ -426,7 +427,8 @@ Plafond librement obtenable : environ 180\,000 domaines ; les millions cités da
 \textbf{\color{brick}Limites}
 \begin{itemize}
   \item L'index borne le rappel : une image jamais indexée ne déclenche rien.
-  \item Une copie sur un fond étranger demande deux vues : 143/150, au prix d'un second vecteur par requête (49--89 ms).
+  \item Copie sur fond étranger : deux vues, 143/150, au prix d'un second vecteur par requête (49--89 ms).
+  \item Classifieur d'annonces : 0,66 de F1 sur des extensions inconnues, contre 0,91 en aléatoire.
   \item Les étiquettes viennent de listes publiques : ce qui est signalé, pas tout ce qui existe.
   \item Un faux positif accuse un commerçant honnête.
 \end{itemize}

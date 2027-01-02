@@ -757,7 +757,44 @@ frauduleuse sur sept et n'en accuse presque aucune à tort.
 Il faut le dire sans détour : le jeu compte 1\,140 lignes sur 1\,140 domaines distincts, donc
 regrouper par domaine ne change presque rien au découpage. Le protocole groupé est appliqué parce
 que c'est le bon réflexe sur ce type de données, pas parce que ces chiffres auraient survécu à un
-test de fuite qu'ils ne pouvaient pas échouer. Ils décrivent ce jeu de données, rien de plus.
+test de fuite qu'ils ne pouvaient pas échouer.
+
+Le même classifieur a donc été re-mesuré sous des protocoles qui déplacent les données
+(tableau \ref{tab:annonces-protocoles}). Le découpage aléatoire à cinq plis, celui qui a été
+publié, donne 0,917 d'exactitude, 0,912 de F1 et 0,982 d'AUC. Scoré sur des extensions de domaine
+qu'il n'a jamais vues, il tombe à 0,839 d'exactitude et 0,659 de F1, le rappel passant de 0,856 à
+0,601. Scoré sur des émetteurs de certificat qu'il n'a jamais vus, il tient à 0,911 d'exactitude,
+0,811 de F1 et 0,973 d'AUC.
+
+\begin{table}[H]
+\centering
+\caption{Le classifieur d'annonces sous trois protocoles.}
+\label{tab:annonces-protocoles}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}Xccc@{}}
+\toprule
+\textbf{Protocole} & \textbf{Exactitude} & \textbf{F1} & \textbf{ROC-AUC} \\
+\midrule
+Découpage aléatoire à cinq plis (protocole publié) & 0,917 & 0,912 & 0,982 \\
+Extensions de domaine jamais vues & 0,839 & \textbf{0,659} & 0,928 \\
+Émetteurs de certificat jamais vus & 0,911 & 0,811 & 0,973 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+La cause est dans la composition du jeu, pas dans une erreur de modélisation : .lt (57 lignes), .ie
+(47) et .pt (14) y sont légitimes à 100 \%, .shop (19 lignes) frauduleux à 84 \%, .com (756
+lignes) frauduleux à 63 \%. Un pli \og extension inconnue \fg{} demande donc au modèle de classer
+d'un seul côté toute une population nationale qu'il n'a vue que sous une étiquette.
+
+Neutraliser l'identité de l'émetteur de certificat a été mesuré puis écarté : le F1 sur extensions
+inconnues remonte de 0,659 à 0,693, mais l'AUC descend de 0,928 à 0,909 et le protocole publié
+recule de 0,918 à 0,916. Le modèle livré garde donc ces caractéristiques, et le rapport préfère
+l'écrire que le taire.
+
+Un découpage temporel a aussi été mesuré puis rejeté : les domaines récents y sont frauduleux à
+99 \% contre 34 \% pour les anciens, si bien qu'un score parfait y mesurerait le prior de classe
+et non le modèle. C'est l'exemple d'un test qu'il faut écarter plutôt que publier.
 
 \subsection{Prix : anomalie et attente}
 

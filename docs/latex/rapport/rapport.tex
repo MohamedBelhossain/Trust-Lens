@@ -236,7 +236,8 @@ la transformation ; la composition sur un fond étranger, longtemps le point fai
 143 en décrivant chaque image deux fois, entière et par son centre.
 
 Le second volet est un ensemble de modèles de fraude : un classifieur d'annonces en forêt
-aléatoire calibrée (exactitude 0,922 en validation croisée groupée), un modèle d'anomalie de prix non supervisé et un
+aléatoire calibrée (exactitude 0,92 en découpage aléatoire, mais 0,66 de F1 sur des extensions de
+domaine jamais vues), un modèle d'anomalie de prix non supervisé et un
 modèle de prix attendu par régression Ridge sur TF-IDF, dont le R\textsuperscript{2} tombe de 0,85
 en découpage aléatoire à 0,18 sur des familles de produits jamais vues, un modèle
 d'URL en gradient boosting entraîné sur 7\,577 domaines, et un moteur de risque
@@ -270,8 +271,9 @@ transformed queries, the original product still ranks first in 140 to 149 cases 
 transformation; compositing onto a foreign background, long the weak point at 124, now recovers to
 143 by describing each image twice, as a whole frame and as its centre.
 
-The second part is a set of fraud models: a calibrated random-forest listing classifier (grouped
-cross-validation accuracy 0.922), an unsupervised price-anomaly model and a Ridge expected-price model on TF-IDF
+The second part is a set of fraud models: a calibrated random-forest listing classifier (0.92
+accuracy under a random split, but 0.66 F1 on top-level domains it never saw), an unsupervised
+price-anomaly model and a Ridge expected-price model on TF-IDF
 features, whose R\textsuperscript{2} falls from 0.85 under a random row split to 0.18 on product
 families it never saw, a gradient-boosting URL model trained on 7,577 domains, and a risk engine that renormalises the
 available signals. The URL model is evaluated with five-fold cross-validation grouped by
@@ -291,9 +293,12 @@ fraud detection, grouped cross-validation, Django, React.
 \tableofcontents
 \clearpage
 \begingroup\let\clearpage\relax
+{\small
+\setlength{\parskip}{0pt}
+\titlespacing*{\section}{0pt}{0.9em}{0.35em}
 \listoffigures
-\vspace{1.6em}
-\listoftables
+\vspace{0.6em}
+\listoftables}
 \endgroup
 
 \clearpage

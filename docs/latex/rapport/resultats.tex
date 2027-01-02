@@ -209,7 +209,13 @@ Une précision sur ce protocole, parce qu'un jury la poserait : le jeu compte 1\
 1\,140 domaines distincts, un domaine par ligne. Regrouper par domaine ne change donc presque rien
 au découpage, et ces chiffres ne démontrent pas une résistance à une fuite entre domaines proches,
 puisqu'il n'y a pas deux lignes d'un même domaine à séparer. Le protocole groupé est le bon réflexe ;
-il n'est pas ici un test de robustesse.
+il n'est pas ici un test de robustesse. Sous des protocoles qui déplacent les données
+(tableau \ref{tab:annonces-protocoles}), le classifieur garde 0,917 d'exactitude en découpage
+aléatoire, tombe à 0,839 d'exactitude et 0,659 de F1 sur des extensions de domaine jamais vues, et
+tient à 0,911 et 0,811 sur des émetteurs de certificat jamais vus. Le rappel sur extensions
+inconnues passe de 0,856 à 0,601 : c'est une population entière de boutiques qu'il n'a vue que sous
+une étiquette, parce que .lt, .ie et .pt sont légitimes à 100 \% dans ce jeu et .shop frauduleux à
+84 \%.
 
 \section{Le modèle de prix attendu}
 
@@ -424,7 +430,7 @@ correspondante.
 \centering
 \caption{Limites du projet, conséquence et piste.}
 \label{tab:limites}
-\small
+\footnotesize
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.29\linewidth}X>{\raggedright\arraybackslash}p{0.22\linewidth}@{}}
 \toprule
 \textbf{Limite} & \textbf{Conséquence} & \textbf{Piste} \\
@@ -444,12 +450,16 @@ Les embeddings confondent des objets de même catégorie &
 Six paires de lunettes de soleil se ressemblent ; une correspondance visuelle reste \og proche \fg{}
 et jamais \og même image \fg{} & Réentraînement sur les produits, apprentissage métrique \\
 Le classifieur d'annonces décrit des boutiques, pas des annonces &
-Ses 0,922 portent sur des boutiques étiquetées, pas sur des annonces & Constituer un jeu d'annonces réelles \\
+Ses 0,917 à 0,922 d'exactitude portent sur des boutiques étiquetées, pas sur des annonces &
+Constituer un jeu d'annonces réelles \\
+Le classifieur d'annonces ne généralise pas aux extensions inconnues &
+0,659 de F1 sur des extensions jamais vues, contre 0,912 en découpage aléatoire & Mesurer la chute
+et l'annoncer ; enrichir le jeu en extensions et en boutiques \\
 Le modèle d'URL a un rappel de 0,673 au seuil de 0,50, 0,728 au seuil livré &
 Il manque près d'un site frauduleux sur trois, par choix de seuil & Régler le seuil selon le coût
 relatif des deux erreurs \\
 Les deux classifieurs ne sont pas comparables &
-0,922 et 0,860 mesurent des méthodes et des données différentes & Ne jamais présenter l'écart comme
+0,917 et 0,860 mesurent des méthodes et des données différentes & Ne jamais présenter l'écart comme
 un progrès du modèle \\
 Le modèle de prix ne généralise pas aux familles inconnues &
 0,182 de R\textsuperscript{2} sur familles jamais vues, contre 0,852 en découpage aléatoire, et un

@@ -42,7 +42,7 @@
 \contentsline {subsection}{\numberline {4.2.1}Classifieur d'annonces}{13}{subsection.4.2.1}%
 \contentsline {subsection}{\numberline {4.2.2}Prix : anomalie et attente}{14}{subsection.4.2.2}%
 \contentsline {subsection}{\numberline {4.2.3}URL : données et validation groupée}{15}{subsection.4.2.3}%
-\contentsline {subsection}{\numberline {4.2.4}Vendeur}{15}{subsection.4.2.4}%
+\contentsline {subsection}{\numberline {4.2.4}Vendeur}{16}{subsection.4.2.4}%
 \contentsline {subsection}{\numberline {4.2.5}Moteur de risque}{16}{subsection.4.2.5}%
 \contentsline {chapter}{\numberline {5}Résultats}{17}{chapter.5}%
 \contentsline {section}{\numberline {5.1}Le modèle d'URL}{17}{section.5.1}%
@@ -63,6 +63,6 @@
 \contentsline {chapter}{\numberline {7}Limites et discussion}{25}{chapter.7}%
 \contentsline {section}{\numberline {7.1}Deux lectures d'un même score}{26}{section.7.1}%
 \contentsline {section}{\numberline {7.2}Ce que le projet démontre}{26}{section.7.2}%
-\contentsline {chapter}{Conclusion et perspectives}{27}{chapter*.38}%
-\contentsline {chapter}{Bibliographie}{28}{chapter*.38}%
+\contentsline {chapter}{Conclusion et perspectives}{27}{chapter*.39}%
+\contentsline {chapter}{Bibliographie}{28}{chapter*.39}%
 \contentsline {chapter}{\numberline {A}Reproduire le projet}{30}{appendix.A}%
