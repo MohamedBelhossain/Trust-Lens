@@ -160,6 +160,8 @@ cd frontend
 npm run build
 ```
 
+`npm run build` has not been verified in the development sandbox used to prepare this repository: its npm registry access was too slow to install the full dependency tree within the command time limit. The frontend source itself was checked by bundling the complete module graph with esbuild, which succeeded. Run `npm install && npm run build` on a normal connection to confirm the production build.
+
 The test settings do not change the PostgreSQL database configuration used by the application. The existing Person 2 Python unit tests can be run with `python -m pytest person2_fraud_intelligence/tests -q`.
 
 ## Security and operational notes
