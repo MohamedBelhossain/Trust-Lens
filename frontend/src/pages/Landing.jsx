@@ -3,6 +3,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { rememberPendingLink, normaliseLink } from "../services/pendingLink.js";
 import { Wordmark } from "../components/Navbar.jsx";
+import verdictDesktop from "../assets/verdict.png";
+import verdictMobile from "../assets/verdict-mobile.png";
 
 const steps = [
   {
@@ -94,9 +96,9 @@ export default function Landing() {
           <figure className="rise rise-2">
             <div className="overflow-hidden rounded-[18px] border border-[var(--color-line)] bg-[var(--color-surface)]">
               <picture>
-                <source media="(max-width: 640px)" srcSet="/verdict-mobile.png" width="390" height="820" />
+                <source media="(max-width: 640px)" srcSet={verdictMobile} width="390" height="820" />
                 <img
-                  src="/verdict.png"
+                  src={verdictDesktop}
                   alt="A TRUSTLENS review showing a HIGH review priority, the decision sentence, and the evidence behind it"
                   width="1440"
                   height="1120"
