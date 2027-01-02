@@ -1,0 +1,499 @@
+% =====================================================================
+%  Chapitres 5 à 7, conclusion, bibliographie et annexes
+% =====================================================================
+
+\chapter{Résultats}
+\label{ch:resultats}
+
+Ce chapitre rassemble les mesures. Chaque chiffre provient d'un fichier de métriques livré avec le
+modèle, d'une mesure consignée dans le dépôt, ou du journal de mise au point conservé pendant le
+projet. Aucune valeur n'est estimée.
+
+\section{Le modèle d'URL}
+
+\subsection{Validation croisée groupée par domaine}
+
+Le tableau \ref{tab:cv} donne les cinq métriques sur l'ensemble des 7\,949 lignes et sur le
+sous-ensemble \og commerce en ligne \fg{} de 1\,139 lignes, avec les intervalles de confiance à
+95 \% calculés sur les cinq plis.
+
+\begin{table}[H]
+\centering
+\caption{Validation croisée à cinq plis groupée par domaine. Moyenne $\pm$ écart-type sur les plis.}
+\label{tab:cv}
+\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Métrique} & \textbf{Ensemble (7\,949 lignes)} & \textbf{Sous-ensemble commerce (1\,139)} \\
+\midrule
+Exactitude & 0,862 $\pm$ 0,008 \ (IC 0,855--0,869) & 0,762 $\pm$ 0,018 \ (IC 0,746--0,778) \\
+Précision & 0,847 $\pm$ 0,010 & 0,751 $\pm$ 0,041 \\
+Rappel & 0,703 $\pm$ 0,017 & 0,797 $\pm$ 0,023 \\
+F1 & 0,768 $\pm$ 0,008 & 0,773 $\pm$ 0,017 \\
+ROC-AUC & 0,912 $\pm$ 0,010 & 0,815 $\pm$ 0,025 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.94\linewidth, height=5.6cm,
+  ybar, bar width=11pt, ymin=0, ymax=1.05, area legend,
+  ylabel={Score},
+  symbolic x coords={Exactitude,Précision,Rappel,F1,ROC-AUC},
+  xtick=data, x tick label style={font=\small},
+  legend style={at={(0.5,1.05)}, anchor=south, legend columns=2, draw=none, font=\small},
+  axis lines=left, ymajorgrids, grid style={rulegray!60},
+  error bars/y dir=both, error bars/y explicit,
+  error bars/error bar style={draw=navy, line width=0.6pt},
+]
+\addplot[fill=navy!80, draw=none] coordinates {
+  (Exactitude,0.862) +- (0,0.008)
+  (Précision,0.847) +- (0,0.010)
+  (Rappel,0.703) +- (0,0.017)
+  (F1,0.768) +- (0,0.008)
+  (ROC-AUC,0.912) +- (0,0.010)
+};
+\addplot[fill=teal, draw=none] coordinates {
+  (Exactitude,0.762) +- (0,0.018)
+  (Précision,0.751) +- (0,0.041)
+  (Rappel,0.797) +- (0,0.023)
+  (F1,0.773) +- (0,0.017)
+  (ROC-AUC,0.815) +- (0,0.025)
+};
+\legend{Ensemble (7\,949 lignes), Commerce en ligne (1\,139 lignes)}
+\end{axis}
+\end{tikzpicture}
+\caption{Métriques du modèle d'URL avec leur dispersion entre plis. Le rappel de l'ensemble complet
+est la faiblesse visible du modèle.}
+\label{fig:cv}
+\end{figure}
+
+Trois lectures se dégagent. Sur l'ensemble complet, l'exactitude est bonne (0,862) mais le rappel
+faible (0,703) : le modèle manque près d'un site frauduleux sur trois. Sur le sous-ensemble
+commercial, l'exactitude tombe à 0,762 mais le rappel monte à 0,797, et l'écart-type de la précision
+(0,041) trahit la petite taille des plis. Ces deux tableaux ne racontent donc pas la même histoire,
+et c'est précisément pourquoi les deux sont publiés.
+
+\subsection{Effet des négatifs difficiles et calibration}
+
+La première version du jeu de données, avec 4\,949 lignes de 4\,600 domaines, atteignait 0,833
+d'exactitude $\pm$ 0,012, mais elle avait un défaut de calibration visible sur les domaines
+ordinaires : \texttt{example.com} ressortait à 65 \% de probabilité d'arnaque, parce que le côté
+légitime était presque entièrement composé de boutiques, et qu'un domaine court et neutre y
+paraissait donc atypique. L'ajout de 3\,000 domaines populaires de la liste Majestic Million
+\cite{majestic} comme négatifs difficiles a corrigé ce défaut (figure \ref{fig:calibration}).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.88\linewidth, height=5.0cm,
+  xbar, bar width=9pt, area legend,
+  xmin=0, xmax=1.05,
+  nodes near coords={\pgfmathprintnumber[fixed,fixed zerofill,precision=2,use comma]{\pgfplotspointmeta}},
+  nodes near coords align={west},
+  xlabel={Probabilité d'arnaque produite par le modèle},
+  symbolic y coords={amazon.fr,google.com,example.com,fausse boutique,IP avec login},
+  ytick=data, y tick label style={font=\small},
+  axis lines=left, xmajorgrids, grid style={rulegray!60},
+  enlarge y limits=0.14,
+  every node near coord/.append style={font=\scriptsize, color=slate},
+]
+\addplot[fill=teal, draw=none] coordinates {
+  (0.06,amazon.fr)
+  (0.14,google.com)
+  (0.17,example.com)
+  (0.90,fausse boutique)
+  (0.996,IP avec login)
+};
+\end{axis}
+\end{tikzpicture}
+\caption{Probabilité d'arnaque du modèle d'URL après l'ajout de 3\,000 domaines populaires comme
+négatifs difficiles. Avant cet ajout, \texttt{example.com} ressortait à 0,65 ; les adresses
+frauduleuses gardent un score élevé.}
+\label{fig:calibration}
+\end{figure}
+
+L'exactitude globale monte de 0,833 à 0,862, et la calibration des domaines ordinaires devient
+crédible : \texttt{example.com} passe de 0,65 à 0,17, \texttt{google.com} est à 0,14,
+\texttt{amazon.fr} à 0,06 (figure \ref{fig:calibration}), tandis qu'une adresse construite comme
+une fausse boutique reste à 0,90 et qu'une adresse IP suivie de \texttt{/login} atteint 0,996. Le prix de cette correction est le
+rappel : le modèle préfère désormais manquer un site douteux plutôt que d'en accuser un innocent.
+C'est un choix de seuil, réglable, et non une fatalité.
+
+\section{Le classifieur d'annonces}
+
+Le tableau \ref{tab:clf} donne les métriques du classifieur livré, sur le découpage de validation
+utilisé pendant la sélection du modèle et sur le découpage de test tenu à l'écart.
+
+\begin{table}[H]
+\centering
+\caption{Classifieur d'annonces : métriques sur les deux découpages.}
+\label{tab:clf}
+\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Métrique} & \textbf{Validation (sélection)} & \textbf{Test (tenu à l'écart)} \\
+\midrule
+Exactitude & 0,952 & 0,921 \\
+Précision & 0,973 & 0,945 \\
+Rappel & 0,931 & 0,897 \\
+F1 & 0,952 & 0,920 \\
+ROC-AUC & 0,984 & 0,979 \\
+Matrice de confusion (VN / FP / FN / VP) & 109 / 3 / 8 / 108 & 106 / 6 / 12 / 104 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La différence entre les deux colonnes est l'écart attendu entre une sélection et une mesure honnête :
+0,952 en validation, 0,921 en test. Le modèle est calibré, ce qui autorise à lire sa sortie comme une
+probabilité et non comme un simple rang.
+
+\section{Le modèle de prix attendu}
+
+\begin{table}[H]
+\centering
+\caption{Modèle de prix attendu : métriques sur 20 \% de test.}
+\label{tab:prix}
+\small
+\begin{tabular}{@{}lc@{}}
+\toprule
+\textbf{Mesure} & \textbf{Valeur} \\
+\midrule
+Lignes exploitables & 149\,094 \\
+Lignes d'apprentissage / de test & 119\,275 / 29\,819 \\
+R\textsuperscript{2} sur $\log(1+\text{prix})$ & 0,849 \\
+Erreur absolue moyenne (log) & 0,183 \\
+Erreur relative médiane & 13,7 \% \\
+Quantiles des résidus (5 \% / 50 \% / 95 \%) & $-0,251$ / $-0,074$ / $0,495$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La fourchette plausible est construite à partir de ces résidus. Elle répond à la question \og ce prix
+est-il plausible pour un produit décrit ainsi ? \fg{}, qui est plus étroite qu'une cotation de
+marché, et le rapport le dit. Le modèle a appris les prix d'un seul marchand britannique de 2011 :
+il ne connaît pas le marché d'aujourd'hui, et cette limite est écrite plutôt que masquée.
+
+\section{La recherche d'images}
+
+Le tableau \ref{tab:synthese-image} rassemble les mesures de la chaîne visuelle, dispersées dans le
+chapitre précédent, pour les rendre comparables d'un coup d'œil.
+
+\begin{table}[H]
+\centering
+\caption{Synthèse des mesures de la chaîne visuelle.}
+\label{tab:synthese-image}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.38\linewidth}X@{}}
+\toprule
+\textbf{Mesure} & \textbf{Résultat} \\
+\midrule
+Empreinte perceptuelle & 64 bits (DCT 8$\times$8 sur 32$\times$32) \\
+Seuil \og même image \fg{} & 6 bits sur 64 \\
+Marge disponible sur le catalogue & paire distincte la plus proche à 10 bits \\
+Copie redimensionnée et recompressée & médiane 0 bit, maximum 2 bits \\
+Recadrage de 20 \% & médiane 28 bits \\
+Vecteur visuel & 1\,280-D (MobileNetV2) ou 2\,048-D (ResNet50), normé L2 \\
+Seuil \og visuellement proche \fg{} & cosinus 0,85 \\
+Similarité entre produits différents & moyenne 0,30 ; 95\textsuperscript{e} centile 0,50 \\
+Ré-identification après recompression & 13 sur 24 (54 \%) \\
+Ré-identification après recadrage & 11 sur 24 (46 \%) \\
+Temps de recherche, 5\,000 produits & 0,96 ms (contre 4,37 ms en boucle) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+
+
+\section{Le verdict en pratique}
+
+Les captures qui suivent sont des prises de vue réelles de l'application en fonctionnement, obtenues
+pendant la vérification de bout en bout et conservées dans \texttt{docs/screenshots/}.
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[t]{0.315\linewidth}
+  \centering
+  \includegraphics[width=\linewidth]{../commun/01-landing.png}\\[2pt]
+  {\scriptsize\color{slate}(a) accueil public}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.315\linewidth}
+  \centering
+  \includegraphics[width=\linewidth]{../commun/04-verdict.png}\\[2pt]
+  {\scriptsize\color{slate}(b) verdict d'une image réutilisée}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.315\linewidth}
+  \centering
+  \includegraphics[width=\linewidth]{../commun/05-history.png}\\[2pt]
+  {\scriptsize\color{slate}(c) historique des rapports}
+\end{minipage}
+\caption{Captures réelles de l'application : page d'accueil publique, verdict d'une image
+réutilisée, historique.}
+\label{fig:ecrans}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[t]{0.46\linewidth}
+  \centering
+  \includegraphics[width=\linewidth]{../commun/03-dashboard.png}\\[2pt]
+  {\scriptsize\color{slate}(a) tableau de bord : image, lien ou revue complète}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.46\linewidth}
+  \centering
+  \includegraphics[width=\linewidth]{../commun/13-verdict-url-model.png}\\[2pt]
+  {\scriptsize\color{slate}(b) la probabilité du modèle d'adresse dans le verdict}
+\end{minipage}
+\caption{Le dépôt d'une offre et le détail d'un verdict, y compris le signal d'adresse.}
+\label{fig:ecrans2}
+\end{figure}
+
+% =====================================================================
+\chapter{Tests et qualité}
+\label{ch:tests}
+
+\section{Stratégie}
+
+Les tests suivent trois niveaux. Les tests d'API vérifient le comportement observable d'un client :
+codes de statut, contenu des réponses, persistance. Les tests de modules vérifient les composants de
+la couche fraude isolément, sans serveur. Les tests du client vérifient une fonction pure de
+normalisation d'URL, celle qui décide ce qui part sur le réseau. Aucun test ne dépend d'un service
+externe : Turnstile et l'envoi de courriel sont simulés, ce qui rend la suite exécutable hors ligne.
+
+\section{Tests Django}
+
+43 tests couvrent l'API et les services (tableau \ref{tab:testsdjango}). Ils s'exécutent par
+\texttt{python manage.py test backend.app --settings=backend.config.test\_settings}.
+
+\begin{table}[H]
+\centering
+\caption{Répartition des 43 tests Django par domaine.}
+\label{tab:testsdjango}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.26\linewidth}cX@{}}
+\toprule
+\textbf{Domaine} & \textbf{Tests} & \textbf{Exemples de cas couverts} \\
+\midrule
+Comptes et activation & 11 & inscription sans activation, connexion refusée avant confirmation,
+jeton invalide, courriel déjà pris, changement de courriel qui réinitialise la vérification,
+changement de mot de passe \\
+Vérification humaine & 2 & jeton refusé par le serveur, configuration absente et refus par défaut \\
+Administration & 4 & compte ordinaire refusé, personnel autorisé, création et suppression de
+produit, désactivation de son propre compte interdite \\
+Recherche d'images & 9 & empreinte et vecteur stockés, image du catalogue retrouvée, image inconnue
+non présentée comme correspondance, fichier trop volumineux, fichier non image, PNG tronqué,
+catalogue vide, produit ajouté en cours de session \\
+Modèles & 5 & prix attendu et fourchette, probabilité d'URL dans la réponse, métriques
+inter-croisées exposées, adresse inutilisable signalée \\
+Analyse et persistance & 5 & revue complète et historique, portée des rapports à l'utilisateur,
+santé publique, indicateurs enregistrés \\
+Robustesse HTTP & 4 & limitation de débit, erreur inattendue en JSON sur \texttt{/api/}, exception
+relancée en dehors, artefact de modèle manquant en 503 \\
+Authentification & 3 & jeton exigé, parcours inscription puis activation puis connexion, analyse
+vendeur et URL \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Tests des modules de fraude et du client}
+
+Douze tests \texttt{pytest} couvrent la couche fraude : chargement et découpage du jeu de données,
+ingénierie des caractéristiques, extraction d'URL hors ligne et refus des valeurs invalides, signaux
+de boutique dérivés de l'URL, règle vendeur qui ne peut pas produire seule une priorité haute,
+adaptateur d'image et risque unifié sans modèle disponible, validation des poids, persistance du
+classifieur, refus d'un jeu d'entraînement invalide, direction du score d'anomalie, et risque unifié
+qui ignore un prix manquant.
+
+Côté client, cinq tests unitaires portent sur la normalisation des liens, exécutés par le lanceur
+intégré de Node, sans dépendance supplémentaire : domaine nu transformé en \texttt{https}, schéma
+existant conservé, espaces supprimés, texte sans domaine refusé, schémas \texttt{javascript:} et
+\texttt{ftp:} refusés.
+
+\section{Robustesse}
+
+Quatre défauts concrets ont été trouvés en écrivant ces tests, puis corrigés. Un fichier qui n'est
+pas une image renvoyait une erreur serveur ; il renvoie maintenant un message lisible. Un PNG
+tronqué échouait au décodage sans message ; il est refusé explicitement. Un catalogue vide
+provoquait une erreur de calcul ; il renvoie \og non trouvé \fg{}, jamais \og sûr \fg{}. Un produit
+ajouté pendant la session n'apparaissait qu'après un redémarrage ; le cache se reconstruit
+maintenant à l'ajout.
+
+Deux corrections de robustesse HTTP complètent l'ensemble : une erreur inattendue sur un chemin
+\texttt{/api/} renvoie un objet JSON que le client sait lire, et une vue React qui échoue affiche un
+écran de récupération avec deux actions plutôt qu'une page blanche.
+
+\section{Vérification de bout en bout et build}
+
+L'application a été lancée avec le profil SQLite, un compte a été créé, activé par un courriel réel,
+une image a été déposée, et le verdict comme l'historique ont été capturés. Ces captures sont
+celles des figures \ref{fig:ecrans} et \ref{fig:ecrans2}.
+
+Le client se construit sans erreur ni avertissement : Vite 7.3.8 assemble 2\,279 modules en 6,15 s
+et écrit une page de 0,62 ko, une feuille de style de 51,29 ko (9,5 ko compressés) et un fragment par
+page.
+
+% =====================================================================
+\chapter{Limites et discussion}
+\label{ch:limites}
+
+Un système qui annonce ce qu'il ne sait pas vaut mieux qu'un système qui devine. Ce chapitre
+rassemble les limites mesurées, avec leur conséquence pratique et, lorsqu'elle existe, la piste
+correspondante.
+
+\begin{table}[H]
+\centering
+\caption{Limites du projet, conséquence et piste.}
+\label{tab:limites}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.29\linewidth}X>{\raggedright\arraybackslash}p{0.22\linewidth}@{}}
+\toprule
+\textbf{Limite} & \textbf{Conséquence} & \textbf{Piste} \\
+\midrule
+Le catalogue compte 24 produits de démonstration &
+Les chiffres de recherche valent pour ce catalogue ; ils ne disent rien d'un catalogue de plusieurs
+dizaines de milliers d'articles & Index vectoriel (FAISS), produit quantifié \cite{jegou2011} \\
+L'empreinte perceptuelle n'est pas invariante au cadrage &
+46 \% de ré-identification après un recadrage de 20 \% & Index multi-échelles, points d'intérêt
+\cite{monga2006} \\
+Les embeddings confondent des objets de même catégorie &
+Six paires de lunettes de soleil se ressemblent ; une correspondance visuelle reste \og proche \fg{}
+et jamais \og même image \fg{} & Réentraînement sur les produits, apprentissage métrique \\
+Le classifieur d'annonces décrit des boutiques, pas des annonces &
+Ses 0,921 portent sur des URL de boutiques étiquetées & Constituer un jeu d'annonces réelles \\
+Le modèle d'URL a un rappel de 0,703 &
+Il manque près d'un site frauduleux sur trois, par choix de seuil & Régler le seuil selon le coût
+relatif des deux erreurs \\
+Les deux classifieurs ne sont pas comparables &
+0,921 et 0,862 mesurent des méthodes et des données différentes & Ne jamais présenter l'écart comme
+un progrès du modèle \\
+Le modèle de prix a appris un seul marchand de 2011 &
+La fourchette est plausible pour ce catalogue, pas pour le marché d'aujourd'hui & Réentraîner sur
+des prix contemporains \\
+La vérification Turnstile n'a pas été prouvée de bout en bout dans l'environnement de
+développement &
+Le rejet d'un jeton forgé est prouvé contre l'API réelle ; l'acceptation d'un jeton valide ne l'est
+pas, faute de réseau adéquat & Vérifier sur une machine au réseau ouvert \\
+Aucun test d'utilisabilité n'a été mené &
+La lisibilité du verdict est une conception, pas un résultat mesuré & Tests utilisateurs sur les
+trois tailles d'écran \\
+Le déploiement public n'est pas actif &
+L'application est vérifiée en local et sur un clone frais & Hébergement sans carte bancaire \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Deux lectures d'un même score}
+
+La tentation, devant un système de détection, est de fusionner tous les signaux en un chiffre unique
+et de le présenter comme une probabilité de fraude. Le projet refuse cette tentation pour trois
+raisons. Un score de risque est une heuristique : ses poids (0,40 pour la classification, 0,20 pour
+le prix) sont un choix de conception, pas un résultat d'apprentissage. Les signaux ne sont pas
+indépendants : une photo réutilisée et un prix très bas proviennent souvent de la même annonce
+recopiée, et additionner leurs contributions revient à compter deux fois la même preuve. Enfin,
+l'utilisateur n'agit pas sur un score, il agit sur des raisons : \og cette photo est aussi dans une
+autre annonce \fg{} se vérifie, \og 73 sur 100 \fg{} ne se vérifie pas.
+
+Le rapport présente donc les deux lectures : une priorité d'examen, utile pour trier, et une liste
+de faits observés, utile pour décider. Les deux sont conservées dans le rapport enregistré, avec
+l'instantané des preuves, de sorte qu'un verdict reste justifiable des semaines plus tard.
+
+\section{Ce que le projet démontre}
+
+Trois choses, et trois seulement. Premièrement, qu'une chaîne CBIR complète, avec deux signatures
+complémentaires et des seuils mesurés, s'intègre dans une application réelle sans dégrader son
+temps de réponse. Deuxièmement, qu'un modèle de fraude peut être évalué honnêtement, avec des plis
+groupés, une calibration vérifiée et des métriques publiées ensemble plutôt qu'une seule.
+Troisièmement, qu'un verdict explicable se conçoit : chaque phrase du rapport correspond à un fait
+enregistré.
+
+% =====================================================================
+\chapitrenonnume{Conclusion et perspectives}
+
+Le projet part d'une question simple, posée par un acheteur devant une offre : cette photo
+apparaît-elle ailleurs ? Il y répond par deux signatures complémentaires, une empreinte perceptuelle
+de 64 bits pour la copie quasi identique et un vecteur de réseau profond pour la ressemblance, avec
+des seuils justifiés par la mesure : 6 bits sur 64 parce que la paire de produits distincts la plus
+proche est à 10 bits, et un cosinus de 0,85 parce que la similarité entre produits différents se
+situe autour de 0,30.
+
+Autour de ce noyau, le projet assemble une application complète : comptes avec activation par
+courriel et vérification humaine, historique des rapports avec instantané des preuves, panneau
+d'administration, extension de navigateur, et quatre modèles tabulaires évalués séparément. Le
+modèle d'URL, entraîné sur 7\,949 adresses de 7\,577 domaines et validé par plis groupés, atteint
+0,862 d'exactitude pour un rappel de 0,703 : un résultat utile et imparfait, publié tel quel.
+
+Les perspectives se répartissent en trois groupes. Sur le plan de la recherche d'images, un index
+vectoriel remplacerait la comparaison exhaustive et permettrait un catalogue de plusieurs dizaines
+de milliers d'articles, et un détecteur de points d'intérêt rendrait l'empreinte robuste au
+recadrage. Sur le plan des données, le classifieur d'annonces gagnerait à être entraîné sur des
+annonces réelles plutôt que sur des boutiques, et le modèle de prix sur des prix contemporains.
+Sur le plan du produit, le déploiement public reste à faire, et un test d'utilisabilité dirait si
+le verdict est aussi lisible qu'il en a l'intention.
+
+Ce qui reste de ce travail, au-delà du code, est une discipline : chaque chiffre du rapport
+correspond à un fichier ou à une commande du dépôt, et chaque limite y figure à côté du résultat
+qu'elle nuance.
+
+% =====================================================================
+\clearpage
+\addcontentsline{toc}{chapter}{Bibliographie}
+\bibliographystyle{unsrt}
+\bibliography{../commun/references}
+
+% =====================================================================
+\appendix
+\renewcommand{\thechapter}{\Alph{chapter}}
+
+\chapter{Reproduire le projet}
+\label{ann:reproduire}
+
+\section*{Installation locale, sans serveur de base de données}
+
+\begin{verbatim}
+python -m venv .venv && source .venv/bin/activate
+python -m pip install -r requirements.txt
+
+export DJANGO_SECRET_KEY='remplacer-par-un-secret-aleatoire'
+export DJANGO_DEBUG=true
+python manage.py migrate --settings=backend.config.sqlite_settings
+python manage.py createsuperuser --settings=backend.config.sqlite_settings
+python manage.py seed_demo_catalog --settings=backend.config.sqlite_settings
+python manage.py runserver --settings=backend.config.sqlite_settings
+\end{verbatim}
+
+\section*{Client}
+
+\begin{verbatim}
+cd frontend
+npm install
+cp .env.example .env
+npm run dev          # http://localhost:5173
+npm test             # tests unitaires du client
+npm run build        # build de production
+\end{verbatim}
+
+\section*{Tests et vérifications}
+
+\begin{verbatim}
+python manage.py check
+python manage.py test backend.app --settings=backend.config.test_settings
+python -m pytest person2_fraud_intelligence/tests -q
+\end{verbatim}
+
+\section*{Réentraîner les modèles}
+
+\begin{verbatim}
+python -m person2_fraud_intelligence.main prepare-online-shops \
+    --input datasets/Fraudulent_online_shops_dataset.csv \
+    --output datasets/processed/trustlens_online_shops.csv
+python -m person2_fraud_intelligence.main train \
+    --input datasets/processed/trustlens_online_shops.csv \
+    --classifier-only --seed 42
+\end{verbatim}
+
+Le guide complet, y compris PostgreSQL, le courriel réel et l'extension, se trouve dans
+\texttt{docs/INSTALL.md}.

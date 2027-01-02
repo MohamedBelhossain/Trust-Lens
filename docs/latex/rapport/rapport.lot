@@ -1,0 +1,25 @@
+\babel@toc {french}{}\relax 
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {1.1}{\ignorespaces Conformité au cahier des charges du module.}}{3}{table.caption.8}%
+\contentsline {table}{\numberline {1.2}{\ignorespaces Écrans de l'application et rôle de chacun.}}{4}{table.caption.9}%
+\contentsline {table}{\numberline {1.3}{\ignorespaces Environnement technique du projet.}}{5}{table.caption.10}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {3.1}{\ignorespaces Routes principales de l'API.}}{9}{table.caption.12}%
+\contentsline {table}{\numberline {3.2}{\ignorespaces Entités principales de la base.}}{10}{table.caption.13}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {4.1}{\ignorespaces Comparaison des deux extracteurs sur les 24 produits du catalogue de démonstration.}}{12}{table.caption.19}%
+\contentsline {table}{\numberline {4.2}{\ignorespaces Coût d'une recherche selon la taille du catalogue, par requête.}}{13}{table.caption.20}%
+\contentsline {table}{\numberline {4.3}{\ignorespaces Ré-identification : le produit d'origine est-il classé premier ?}}{13}{table.caption.22}%
+\contentsline {table}{\numberline {4.4}{\ignorespaces Composition du jeu de données du modèle d'URL.}}{14}{table.caption.23}%
+\contentsline {table}{\numberline {4.5}{\ignorespaces Poids du moteur de risque et seuils de priorité.}}{15}{table.caption.25}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {5.1}{\ignorespaces Validation croisée à cinq plis groupée par domaine. Moyenne $\pm $ écart-type sur les plis.}}{16}{table.caption.26}%
+\contentsline {table}{\numberline {5.2}{\ignorespaces Classifieur d'annonces : métriques sur les deux découpages.}}{17}{table.caption.29}%
+\contentsline {table}{\numberline {5.3}{\ignorespaces Modèle de prix attendu : métriques sur 20 \% de test.}}{18}{table.caption.30}%
+\contentsline {table}{\numberline {5.4}{\ignorespaces Synthèse des mesures de la chaîne visuelle.}}{18}{table.caption.31}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {6.1}{\ignorespaces Répartition des 43 tests Django par domaine.}}{20}{table.caption.34}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {7.1}{\ignorespaces Limites du projet, conséquence et piste.}}{22}{table.caption.35}%
+\addvspace {10\p@ }

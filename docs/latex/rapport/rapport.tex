@@ -1,0 +1,298 @@
+% =====================================================================
+%  TRUSTLENS — Rapport de projet
+%  Module : Python pour les sciences de données — Master SID, FST d'Al Hoceima
+%  Compilation : pdflatex rapport && bibtex rapport && pdflatex rapport (x2)
+% =====================================================================
+\documentclass[11pt,a4paper,oneside]{report}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{microtype}
+\usepackage[a4paper,left=2.5cm,right=2.5cm,top=2.7cm,bottom=2.7cm,headheight=15pt]{geometry}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{makecell}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{setspace}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,shapes.geometric}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{needspace}
+\usepackage{lastpage}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+% ---------------------------------------------------------------------
+% Palette et identité visuelle
+% ---------------------------------------------------------------------
+\definecolor{navy}{HTML}{183B61}
+\definecolor{teal}{HTML}{5C9FAF}
+\definecolor{cream}{HTML}{F7F5F0}
+\definecolor{brick}{HTML}{962A1A}
+\definecolor{slate}{HTML}{5B6B7D}
+\definecolor{rulegray}{HTML}{C9D2DB}
+\definecolor{panel}{HTML}{F4F6F8}
+
+% Le nom de l'encadrant est isolé ici : une seule ligne à modifier.
+\newcommand{\encadrant}{Pr. El Wardani Dadi}
+\newcommand{\auteurB}{Mohamed ESSADDIKI}
+\newcommand{\app}{\textsc{Trustlens}}
+
+\hypersetup{
+  pdftitle={TRUSTLENS — Recherche d'images par le contenu et détection d'annonces frauduleuses},
+  pdfauthor={Mohamed Belhossain},
+  pdfsubject={Rapport de projet, Master SID, FST d'Al Hoceima},
+  colorlinks=true, linkcolor=navy, citecolor=navy, urlcolor=teal
+}
+
+% ---------------------------------------------------------------------
+% Titres
+% ---------------------------------------------------------------------
+\titleformat{\chapter}[display]
+  {\normalfont\sffamily\bfseries\color{navy}}
+  {\normalsize\bfseries\MakeUppercase{Chapitre} \thechapter}
+  {0.5em}
+  {\Huge\raggedright}
+  [\vspace{0.5em}{\color{navy}\titlerule[0.9pt]}]
+\titlespacing*{\chapter}{0pt}{0pt}{1.4em}
+
+\titleformat{\section}
+  {\normalfont\large\bfseries\color{navy}}{\thesection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.6em}{0.6em}
+
+\titleformat{\subsection}
+  {\normalfont\normalsize\bfseries\color{navy}}{\thesubsection}{0.5em}{}
+\titlespacing*{\subsection}{0pt}{1.2em}{0.4em}
+
+\newcommand{\chapitrenonnume}[1]{%
+  \chapter*{#1}%
+  \addcontentsline{toc}{chapter}{#1}%
+  \markboth{#1}{#1}%
+  \vspace{-1.2em}%
+  \noindent{\color{navy}\rule{\linewidth}{0.9pt}}\par\vspace{1.4em}%
+}
+
+% Titre de section liminaire, sans saut de page
+\newcommand{\tetenonnunmee}[1]{%
+  \vspace{1.2em}\noindent{\sffamily\bfseries\Large\color{navy}#1}\par
+  \vspace{0.35em}\noindent{\color{navy}\rule{\linewidth}{0.6pt}}\par\vspace{0.9em}%
+}
+
+% ---------------------------------------------------------------------
+% Légendes et en-têtes
+% ---------------------------------------------------------------------
+\captionsetup{
+  font=small,
+  labelfont={bf,color=navy},
+  labelsep=endash,
+  justification=raggedright,
+  singlelinecheck=false
+}
+\captionsetup[table]{position=top,skip=6pt}
+\captionsetup[figure]{position=bottom,skip=8pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[C]{\small\color{slate}\thepage}
+
+\setlength{\parskip}{0.28em}
+\setlength{\parindent}{1.4em}
+\renewcommand{\arraystretch}{1.15}
+
+\setlist[itemize]{leftmargin=1.4em,itemsep=0.25em,topsep=0.4em}
+\setlist[enumerate]{leftmargin=1.6em,itemsep=0.25em,topsep=0.4em}
+
+\begin{document}
+
+% =====================================================================
+%  PAGE DE GARDE
+% =====================================================================
+\begin{titlepage}
+\thispagestyle{empty}
+\hypersetup{pageanchor=false}
+\begin{center}
+\begin{minipage}[c]{0.28\linewidth}
+  \includegraphics[width=2.9cm]{../commun/logo-uae.png}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.55\linewidth}
+  \centering
+  {\small\bfseries Université Abdelmalek Essaâdi\par}
+  \vspace{0.25em}
+  {\footnotesize Faculté des Sciences et Techniques d'Al Hoceima\par}
+  \vspace{0.25em}
+  {\footnotesize Master Science et Ingénierie des Données (SID)\par}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.12\linewidth}
+  \raggedleft
+  \includegraphics[width=1.9cm]{../commun/logo-fst.png}
+\end{minipage}
+
+\vspace{1.1em}
+\noindent{\color{navy}\rule{\linewidth}{0.9pt}}
+\end{center}
+
+\vspace{1.6em}
+\begin{center}
+\setlength{\fboxsep}{0.9em}
+\fbox{\begin{minipage}{0.8\linewidth}\centering
+  {\large\bfseries\color{navy} Rapport de Projet}\\[0.35em]
+  {\small Module : Python pour les sciences de données}\\[0.15em]
+  {\small Master SID — Semestre 1}
+\end{minipage}}
+\end{center}
+
+\vspace{2.2em}
+\begin{center}
+\begin{tikzpicture}
+\node[
+  fill=cream, draw=rulegray, line width=0.5pt, rounded corners=9pt,
+  inner xsep=1.6em, inner ysep=1.5em, text width=0.82\linewidth, align=center
+] {%
+  {\fontsize{38}{44}\selectfont\bfseries\color{navy}\textsc{Trustlens}}\\[0.55em]
+  {\Large\color{teal} Recherche d'images par le contenu\\[0.15em] et détection d'annonces frauduleuses}
+};
+\end{tikzpicture}
+\end{center}
+
+\vspace{2.6em}
+\begin{center}
+{\small\color{slate} Présenté par}\\[0.5em]
+{\large\bfseries Mohamed BELHOSSAIN}\\[0.15em]
+{\large\bfseries \auteurB}
+\end{center}
+
+\vfill
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|l|l|}
+\hline
+\textbf{Nom complet} & \textbf{Rôle} \\
+\hline
+\encadrant & Encadrant, responsable du module \\
+\hline
+\end{tabular}
+\end{center}
+
+\vspace{2.2em}
+\noindent{\color{rulegray}\rule{\linewidth}{0.6pt}}
+\vspace{0.5em}
+\begin{center}
+{\footnotesize\color{slate} FST d'Al Hoceima \quad$\cdot$\quad Année universitaire 2026--2027}
+\end{center}
+\end{titlepage}
+
+% =====================================================================
+%  PAGES LIMINAIRES
+% =====================================================================
+\pagenumbering{roman}
+\setcounter{page}{1}
+
+\chapitrenonnume{Remerciements}
+
+Nous remercions \encadrant{}, responsable du module \emph{Python pour les sciences de données},
+pour l'encadrement du projet et pour les méthodes transmises durant le semestre : mesurer avant
+d'affirmer, séparer l'entraînement de la mise en service, et documenter les limites d'un modèle
+aussi soigneusement que ses résultats.
+
+Nous remercions également l'équipe pédagogique du Master Science et Ingénierie des Données de la
+FST d'Al Hoceima, ainsi que les équipes qui publient et maintiennent les jeux de données ouverts
+utilisés ici : la \emph{Mendeley Data} de l'Université de Manchester pour la table des boutiques
+étiquetées, le projet ScamFerret, Majestic-12 pour la liste des millions de domaines, OpenPhish
+pour sa liste de liens d'hameçonnage, et le \emph{UCI Machine Learning Repository} pour les prix
+de détail réels. Sans ces données librement accessibles, ce projet n'aurait pas pu être évalué
+sur autre chose que des exemples choisis à la main.
+
+\clearpage
+\chapitrenonnume{Résumé}
+
+\app{} aide un acheteur à examiner une offre en ligne avant de payer. Un lien de boutique, une
+photo de produit ou une annonce complète suffisent : l'application rend un rapport unique qui
+montre les preuves observées, les vérifications qu'elle n'a pas pu mener, et le degré d'attention
+que l'offre mérite. Le signal central est la \emph{réutilisation d'image} : une annonce frauduleuse
+recycle presque toujours la photo d'un vrai marchand. Le projet construit pour chaque image une
+empreinte perceptuelle de 64 bits (DCT) et un vecteur visuel de 1\,280 dimensions produit par
+MobileNetV2, puis compare ces signatures au catalogue et aux rapports antérieurs. Les seuils ne
+sont pas choisis à vue : sur un catalogue de 24 produits, une copie redimensionnée et recompressée
+reste à 2 bits au plus de son original, alors que la paire de produits distincts la plus proche est
+à 10 bits, ce qui justifie le seuil de 6 bits sur 64.
+
+Le second volet est un ensemble de modèles de fraude : un classifieur d'annonces en forêt
+aléatoire calibrée (exactitude 0,921 sur le test), un modèle d'anomalie de prix non supervisé et un
+modèle de prix attendu par régression Ridge sur TF-IDF (R\textsuperscript{2} = 0,849), un modèle
+d'URL en gradient boosting entraîné sur 7\,949 adresses de 7\,577 domaines, et un moteur de risque
+qui renormalise les signaux disponibles. L'évaluation du modèle d'URL utilise une validation
+croisée à cinq plis groupée par domaine, afin qu'un site ne soit jamais des deux côtés de la
+frontière : exactitude 0,862 $\pm$ 0,008, F1 0,768, ROC-AUC 0,912, pour un rappel de 0,703, plus
+faible et assumé.
+
+L'application est une chaîne complète : React et Vite côté client, Django et Django REST Framework
+côté serveur, PostgreSQL en déploiement, comptes avec activation par courriel et vérification
+Cloudflare Turnstile, historique des rapports, extension Chrome. Elle est couverte par 43 tests
+Django, 12 tests \texttt{pytest} et 5 tests unitaires du client.
+
+\vspace{0.8em}
+\noindent\textbf{Mots-clés :} recherche d'images par le contenu, hachage perceptuel, apprentissage
+profond, détection de fraude, validation croisée groupée, Django, React.
+
+\vspace{2em}
+\tetenonnunmee{Abstract}
+
+\app{} helps a shopper review an online offer before paying. A shop link, a product photo or a
+complete listing is enough: the application returns one report that shows the evidence it
+observed, the checks it could not complete, and how much attention the offer deserves. The central
+signal is \emph{image reuse}: a fraudulent listing almost always recycles a genuine merchant's
+photograph. For every image the project builds a 64-bit DCT perceptual hash and a 1\,280-dimension
+visual embedding from MobileNetV2, then compares both against the catalogue and earlier reports.
+The thresholds are measured, not guessed: on a 24-product catalogue a resized and recompressed copy
+stays within 2 bits of its original, while the closest pair of distinct products sits at 10 bits,
+which is what justifies the 6-of-64-bit threshold.
+
+The second part is a set of fraud models: a calibrated random-forest listing classifier (test
+accuracy 0.921), an unsupervised price-anomaly model and a Ridge expected-price model on TF-IDF
+features (R\textsuperscript{2} = 0.849), a gradient-boosting URL model trained on 7,949 addresses
+from 7,577 domains, and a risk engine that renormalises the available signals. The URL model is
+evaluated with five-fold cross-validation grouped by registrable domain, so a site is never on
+both sides of the split: accuracy 0.862 $\pm$ 0.008, F1 0.768, ROC-AUC 0.912, with a lower and
+acknowledged recall of 0.703.
+
+The application is an end-to-end system: React and Vite on the client, Django and Django REST
+Framework on the server, PostgreSQL in deployment, accounts with email activation and Cloudflare
+Turnstile verification, report history, and a Chrome extension. It is covered by 43 Django tests,
+12 \texttt{pytest} tests and 5 client-side unit tests.
+
+\vspace{0.8em}
+\noindent\textbf{Keywords:} content-based image retrieval, perceptual hashing, deep learning,
+fraud detection, grouped cross-validation, Django, React.
+
+\clearpage
+\tableofcontents
+\clearpage
+\begingroup\let\clearpage\relax
+\listoffigures
+\vspace{1.6em}
+\listoftables
+\endgroup
+
+\clearpage
+\pagenumbering{arabic}
+\hypersetup{pageanchor=true}
+\setcounter{page}{1}
+
+\input{corps}
+\input{resultats}
+
+\end{document}

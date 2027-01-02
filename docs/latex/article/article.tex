@@ -1,0 +1,514 @@
+\documentclass[10pt,a4paper,twocolumn]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{mathptmx}
+\usepackage[scaled=0.92]{helvet}
+\usepackage[a4paper,top=2.1cm,bottom=2.2cm,left=1.7cm,right=1.7cm,columnsep=0.72cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{siunitx}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{navy}{HTML}{183B61}
+\definecolor{teal}{HTML}{5C9FAF}
+\definecolor{brick}{HTML}{962A1A}
+\definecolor{slate}{HTML}{4A5560}
+\definecolor{rulegray}{HTML}{B9BEC4}
+
+\captionsetup{font=small,labelfont={bf,color=navy},labelsep=period,justification=justified,singlelinecheck=false}
+\captionsetup[table]{skip=3pt}
+
+\titleformat{\section}{\centering\normalfont\bfseries\scshape}{\Roman{section}.}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.7ex plus .3ex minus .1ex}{0.8ex}
+\titleformat{\subsection}{\normalfont\itshape}{\Alph{subsection}.}{0.5em}{}
+\titlespacing*{\subsection}{0pt}{1.2ex plus .2ex}{0.4ex}
+
+\setlength{\parskip}{0pt}
+\renewcommand{\arraystretch}{1.06}
+\setlist[itemize]{leftmargin=1.1em,itemsep=1pt,topsep=2pt,parsep=0pt}
+\newcommand{\code}[1]{\texttt{\small #1}}
+
+\pagestyle{plain}
+
+\begin{document}
+
+\title{\color{navy}\bfseries Trust-Lens : détecter la fraude en ligne par réutilisation
+d'images et classification d'URL}
+\author{\textbf{Mohamed BELHOSSAIN \quad\&\quad Mohamed ESSADDIKI}\\[0.35em]
+{\normalsize Master Sciences de Données et Intelligence Artificielle --- Semestre 1}\\[0.2em]
+{\normalsize\itshape Encadré par Pr.\ El Wardani Dadi}\\[0.2em]
+{\normalsize Faculté des Sciences et Techniques d'Al Hoceima, Université Abdelmalek
+Essaâdi}\\[0.2em]
+{\normalsize Module : \emph{Python pour les sciences de données} \quad$\cdot$\quad
+Année universitaire 2026--2027}}
+\date{}
+\maketitle
+
+\vspace{-1.2em}
+{\color{navy}\rule{\dimexpr\linewidth-10pt\relax}{0.6pt}}
+
+\noindent{\small\textbf{Résumé ---} Les places de marché en ligne laissent prospérer des
+boutiques éphémères qui recopient les fiches produit d'un vendeur légitime et détournent la
+confiance que celui-ci a construite. Trust-Lens est une application web qui répond à une
+question opérationnelle simple : \emph{ce lien mène-t-il à une boutique frauduleuse ?} Le
+système combine trois signaux : la réutilisation d'images, mesurée par un descripteur CBIR
+fondé sur MobileNetV2 et une recherche par similarité sur l'ensemble des fiches déjà
+indexées ; la nature de l'URL, apprise sur 7\,949 adresses dont 2\,593 frauduleuses ; et la
+vraisemblance du prix annoncé, estimée par un modèle de régression entraîné sur 149\,094
+annonces. Un moteur de risque pondère les signaux et produit un verdict lisible, accompagné
+des preuves qui le justifient. Évalué en validation croisée groupée par domaine, le modèle
+d'URL atteint une exactitude de 0,862 (IC à 95\,\% : 0,855--0,869) et une AUC de 0,912 ; le
+classifieur d'annonces atteint 0,921 d'exactitude et 0,979 d'AUC sur un jeu de test tenu à
+l'écart ; le modèle de prix obtient un $R^2$ de 0,849. L'article documente aussi les limites
+du système, en particulier sa dépendance à la couverture de l'index et la difficulté du cas
+où une boutique frauduleuse recycle des visuels légitimes sans les copier à l'identique.\par
+\vspace{0.45em}
+\noindent\textbf{Mots-clés ---} réutilisation d'images, CBIR, détection de fraude,
+apprentissage supervisé, similarité perceptuelle, Django, vision par ordinateur.\par
+\vspace{0.45em}
+\noindent\textbf{Abstract ---} Online marketplaces let short-lived shops thrive by copying a
+legitimate seller's product listings, hijacking the trust that seller has built. Trust-Lens
+is a web application that answers one operational question: \emph{does this link lead to a
+fraudulent shop?} It combines three signals: image reuse, measured with a MobileNetV2-based
+CBIR descriptor and a similarity search over every indexed listing; URL character, learned
+on 7,949 addresses of which 2,593 are fraudulent; and price plausibility, estimated by a
+regression model trained on 149,094 listings. A risk engine weights the signals and produces
+a readable verdict together with the evidence behind it. Under domain-grouped
+cross-validation the URL model reaches 0.862 accuracy (95\,\% CI: 0.855--0.869) and 0.912
+AUC; the listing classifier reaches 0.921 accuracy and 0.979 AUC on a held-out test set; the
+price model reaches an $R^2$ of 0.849. The paper also documents the system's limits, notably
+its dependence on index coverage and the hard case of a fraudulent shop that recycles
+legitimate visuals without copying them exactly.\par
+\vspace{0.45em}
+\noindent\textbf{Keywords ---} image reuse, content-based image retrieval, fraud detection,
+supervised learning, perceptual similarity, Django, computer vision.\par}
+
+\vspace{0.8em}
+{\color{navy}\rule{\dimexpr\linewidth-10pt\relax}{0.6pt}}
+
+\section{Introduction}
+\label{sec:intro}
+
+Une boutique frauduleuse n'a pas besoin d'inventer un produit : elle lui suffit de
+recopier la fiche d'un vendeur sérieux. Les photographies, la description, parfois le nom
+de la marque sont repris tels quels, et le seul travail réel du fraudeur consiste à
+capter le paiement avant que la victime ne s'aperçoive qu'aucun colis n'arrivera. Ce
+schéma est d'autant plus efficace que la victime reconnaît des visuels qu'elle a déjà
+vus : la familiarité de l'image fait office de preuve.
+
+Les dispositifs existants traitent mal ce cas. Les listes noires d'URL reposent sur une
+connaissance a posteriori : un nom de domaine n'y entre qu'après avoir servi. Les
+classifieurs de texte analysent la description, que le fraudeur recopie précisément pour
+qu'elle paraisse légitime. La photographie, en revanche, est le seul élément que le
+fraudeur doit copier pour que son annonce soit crédible, et c'est donc le seul qui le
+trahisse.
+
+Trust-Lens prend ce constat au sérieux et le transforme en outil. L'utilisateur colle un
+lien ; le système rassemble les preuves disponibles, les pondère et rend un verdict
+accompagné de son raisonnement. Trois questions structurent l'analyse :
+\begin{itemize}
+  \item \emph{Cette image a-t-elle déjà été vue ?} Un descripteur visuel compare les
+        photographies de la boutique à celles de l'index, qui contient aussi bien des
+        fiches légitimes que des fiches frauduleuses déjà signalées.
+  \item \emph{Cette adresse ressemble-t-elle à celles qui fraudent ?} Un modèle
+        d'apprentissage supervisé exploite la forme de l'URL : longueur, entropie,
+        présence d'une adresse IP, d'un formulaire de connexion, d'un sous-domaine
+        profond.
+  \item \emph{Ce prix est-il plausible ?} Un modèle de régression estime le prix attendu
+        d'un produit à partir de son image et de son intitulé ; un écart important devient
+        un signal.
+\end{itemize}
+
+La contribution est triple. D'abord un système complet et déployé, qui relie une interface
+web, une API et deux modèles entraînés sur des données réelles. Ensuite une évaluation
+honnête, conduite en validation croisée groupée par domaine pour éviter que le modèle
+n'apprenne le nom de domaine au lieu du phénomène. Enfin une documentation explicite des
+limites, parce qu'un outil de lutte contre la fraude qui se présente comme infaillible
+rend un mauvais service à ceux qui l'utilisent.
+
+L'article est organisé comme suit. La section~\ref{sec:etat} situe le travail par rapport
+aux recherches existantes. La section~\ref{sec:archi} décrit l'architecture du système.
+Les sections~\ref{sec:cbir} et~\ref{sec:url} présentent les deux modèles au cœur du
+dispositif, la section~\ref{sec:eval} le classifieur d'annonces, le modèle de prix et le
+moteur de risque. La section~\ref{sec:limites} discute les limites du système et la
+section~\ref{sec:concl} conclut.
+
+\section{État de l'art}
+\label{sec:etat}
+
+\subsection{Recherche d'images par le contenu}
+
+La recherche d'images par le contenu (\emph{content-based image retrieval}, CBIR) consiste
+à retrouver des images similaires à une requête sans s'appuyer sur des métadonnées
+textuelles \cite{smeulders2000}. Les approches historiques décrivaient l'image par des
+statistiques de couleur, de texture et de forme, puis mesuraient une distance dans cet
+espace \cite{liu2008}. Ces descripteurs restent utiles pour des variantes chromatiques,
+mais ils sont fragiles dès que le cadrage change.
+
+Le renversement vient des réseaux convolutifs profonds \cite{he2016} : les activations
+d'une couche intermédiaire, ou de la couche de classification, forment un descripteur
+beaucoup plus robuste que n'importe quelle statistique manuelle \cite{babenko2014}. Un
+réseau entraîné pour classer un millier de classes apprend, sans le vouloir, une notion de
+ressemblance visuelle qui se transfère bien à d'autres tâches. Le travail fondateur de
+Zauner sur la détection de réutilisation d'images par similarité perceptuelle a montré
+l'intérêt de cette approche pour repérer des copies \cite{zauner2010}.
+
+Deux familles d'architectures dominent aujourd'hui le compromis coût/précision.
+MobileNetV2 \cite{sandler2018} utilise des convolutions séparables en profondeur et des
+blocs résiduels inversés ; il produit un descripteur de 1\,280 dimensions pour un coût de
+calcul compatible avec un serveur modeste. ResNet50 \cite{he2016} produit un descripteur
+de 2\,048 dimensions et sert souvent de référence de qualité. La distance de Hamming entre
+hachages perceptuels, popularisée par les implémentations de type \code{imagehash}
+\cite{jegou2011}, offre une troisième voie, très rapide mais sensible au recadrage.
+
+\subsection{Détection de sites frauduleux}
+
+Les travaux sur la détection de \emph{phishing} exploitent principalement l'URL et le
+contenu de la page \cite{mohammad2014,vonahn2003}. Les descripteurs classiques restent
+étonnamment efficaces : longueur de l'URL, nombre de points, présence d'une adresse IP,
+utilisation d'un service de raccourcissement, caractère suspect du domaine enregistré
+\cite{ma2009}. Les méthodes d'apprentissage supervisé qui les combinent atteignent des
+scores élevés sur les jeux de référence, mais souffrent d'un biais de jeunesse : un nom de
+domaine inconnu à l'entraînement n'a aucun historique, et les modèles surestiment souvent
+les domaines vus.
+
+Les \emph{forums} et les organismes de signalement (PhishTank, OpenPhish) fournissent des
+listes de sites confirmés, précieuses comme source d'étiquettes négatives difficiles. Ces
+listes ont deux défauts connus : elles sont éphémères, et elles ne contiennent que ce qui
+a déjà été signalé.
+
+Enfin, la comparaison de prix comme signal de fraude a été étudiée sous l'angle de la
+détection d'anomalies : un prix très inférieur au marché pour un produit identique est un
+indicateur ancien, mais difficile à automatiser faute de référentiel de prix fiable.
+
+\section{Architecture du système}
+\label{sec:archi}
+
+Trust-Lens est une application web classique à trois couches, écrite en Python et
+JavaScript, et déployée comme un service unique.
+
+\paragraph{Interface.} Une application React construite avec Vite propose quatre écrans :
+la page d'accueil, le tableau de bord d'analyse, la page de verdict et l'historique. Le
+build de production représente 2\,279 modules et 51,29\,kB de CSS compressé à 9,5\,kB,
+pour un temps de construction de 6,15\,s.
+
+\paragraph{API.} Un serveur Django expose une API JSON. Les routes couvrent l'analyse
+d'une URL (\code{POST /api/analyze}), la consultation d'un verdict
+(\code{GET /api/analyses/<id>}), l'historique, l'authentification et la vérification
+d'adresse électronique. Chaque réponse d'erreur suit une forme unique, ce qui simplifie le
+traitement côté client.
+
+\paragraph{Données.} Le stockage combine une base relationnelle pour les analyses, les
+verdicts et les comptes, et un index de descripteurs pour la recherche de similarité. Le
+modèle de données distingue l'analyse (la demande), la preuve (une image, une URL, un
+prix) et le verdict (le score agrégé et son explication).
+
+\paragraph{Sécurité.} L'authentification utilise des jetons et un contrôle anti-robot
+protégé par Cloudflare Turnstile \cite{turnstile}. La vérification d'adresse électronique
+expire au bout de trois jours. Les envois d'courriels sont limités à dix par minute,
+vingt par heure et dix par heure et par compte selon la nature de l'envoi.
+
+\paragraph{Déploiement.} Le service s'exécute sur Render, avec une base PostgreSQL gérée.
+Le plan gratuit impose une mise en veille après inactivité et un redémarrage à froid de
+quelques dizaines de secondes ; ce point est documenté comme une limite d'exploitation et
+non comme un détail.
+
+\section{Modèle de réutilisation d'images}
+\label{sec:cbir}
+
+\subsection{Descripteur}
+
+Chaque image est convertie en un vecteur de 1\,280 dimensions par MobileNetV2 pré-entraîné
+sur ImageNet \cite{sandler2018}, dont on retire la couche de classification. Le vecteur est
+normalisé en norme unitaire, si bien que la similarité cosinus se réduit à un produit
+scalaire.
+
+Le choix de MobileNetV2 plutôt que ResNet50 a été tranché par mesure, non par intuition.
+Le tableau~\ref{tab:modeles} compare les deux architectures sur 24 produits, chacun
+photographié puis soumis à deux perturbations : une recompression JPEG avec redimensionnement,
+et un recadrage de 20\,\% simulant un fraudeur qui isole le produit.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Comparaison des descripteurs sur 24 produits (similarité de soi, marge sur le
+meilleur autre produit, dimension).}
+\label{tab:modeles}
+\begin{tabular}{lcccc}
+\toprule
+& \multicolumn{2}{c}{\textbf{Sim. de soi}} & \textbf{Marge} & \textbf{Dim.} \\
+\cmidrule(lr){2-3}
+\textbf{Modèle} & JPEG & recad. & recad. & \\
+\midrule
+MobileNetV2 & 0,832 & 0,863 & 0,281 & 1\,280 \\
+ResNet50    & 0,846 & 0,898 & 0,307 & 2\,048 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+ResNet50 est légèrement meilleur sur tous les indicateurs : 0,898 de similarité de soi
+après recadrage contre 0,863, et une marge de 0,307 contre 0,281. L'écart reste modeste au
+regard du coût : 2\,048 dimensions au lieu de 1\,280, soit 60\,\% de mémoire et de temps de
+comparaison en plus pour chaque image indexée. MobileNetV2 est donc retenu par défaut,
+ResNet50 restant disponible par configuration. Les deux modèles atteignent un top-1 de
+1,00 sur la tâche de ré-identification, ce qui confirme que la difficulté ne réside pas
+dans le descripteur mais dans le seuil.
+
+\subsection{Seuils et décision}
+
+Deux seuils séparent trois situations. Une distance de Hamming inférieure ou égale à
+6 bits entre hachages perceptuels signale la \emph{même image} : la copie est probablement
+directe. Une similarité cosinus supérieure ou égale à 0,85 signale une \emph{proximité
+visuelle} : l'image a été retouchée, recadrée ou recompressée. En dessous, aucune
+conclusion n'est tirée de l'image seule.
+
+Ces deux seuils ne sont pas des constantes choisies au hasard : ils ont été fixés sur la
+distribution des similarités entre produits distincts, dont la moyenne est de 0,30 et le
+95\textsuperscript{e} centile de 0,50 pour MobileNetV2. Un seuil à 0,85 laisse donc une
+marge confortable au-dessus du bruit inter-produits, au prix d'un rappel plus faible sur
+les copies très retouchées.
+
+\subsection{Recherche}
+
+La recherche s'effectue par similarité exacte sur les descripteurs indexés, avec un
+pré-filtrage par hachage perceptuel pour éviter de comparer un vecteur à l'ensemble de
+l'index. Sur 5\,000 images, le temps de réponse passe de 4,37\,s à 0,96\,s, soit un facteur
+4,6 ; sur 1\,000 images, il passe de 0,73\,s à 0,07\,s, soit un facteur 10. Le gain
+s'explique par le coût constant du pré-filtre, amorti sur un ensemble plus grand.
+
+\section{Modèle d'URL}
+\label{sec:url}
+
+\subsection{Jeu de données}
+
+Le jeu d'entraînement rassemble 7\,949 adresses correspondant à 7\,577 domaines, dont
+2\,593 sont étiquetées frauduleuses et 5\,356 légitimes. Quatre sources le composent : la
+liste ScamFerret (1\,796 adresses, 1\,798 domaines, licence GPL-3.0), un échantillon de
+3\,000 domaines populaires issus de Majestic (licence CC BY 3.0), 560 annonces de
+Mendeley (579 domaines, CC BY 4.0) et 216 adresses d'OpenPhish. Les catégories se
+répartissent en 3\,000 domaines populaires, 2\,795 boutiques en ligne, 400 sites
+d'investissement, 399 sites de cryptomonnaie et 216 pages d'hameçonnage.
+
+L'hétérogénéité des sources est un choix assumé : elle évite qu'un modèle n'apprenne
+qu'un seul type de fraude. Elle impose en revanche de raisonner par domaine et non par
+adresse, ce qui conduit à la procédure d'évaluation décrite plus bas.
+
+\subsection{Descripteurs et modèle}
+
+Chaque URL est décrite par une trentaine de variables : longueur totale, longueur du
+domaine, nombre de points et de tirets, présence d'une adresse IP littérale, profondeur du
+chemin, présence de mots-clés de connexion ou de paiement, entropie des caractères,
+utilisation d'un service de raccourcissement, présence d'un sous-domaine générique. Le
+modèle est une forêt aléatoire \cite{breiman2001} de 300 arbres, choisie pour sa robustesse
+aux variables corrélées et pour la lisibilité de ses importances.
+
+\subsection{Résultats}
+
+L'évaluation utilise une validation croisée à cinq plis \emph{groupée par domaine} : toutes
+les adresses d'un même domaine tombent dans le même pli. Sans ce regroupement, le modèle
+reconnaîtrait le domaine vu à l'entraînement et les scores seraient artificiellement
+élevés. Le tableau~\ref{tab:cv} donne les résultats.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Validation croisée à cinq plis groupée par domaine. Moyenne $\pm$ écart-type sur
+les plis ; IC à 95\,\% entre parenthèses.}
+\label{tab:cv}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Métrique} & \textbf{Toutes classes} & \textbf{Sous-ensemble} \\
+ & \textbf{(7\,949)} & \textbf{boutiques (1\,139)} \\
+\midrule
+Exactitude & 0,862 $\pm$ 0,008 & 0,762 $\pm$ 0,018 \\
+           & (0,855--0,869) & (0,746--0,778) \\
+Précision  & 0,847 $\pm$ 0,010 & 0,751 $\pm$ 0,041 \\
+Rappel     & 0,703 $\pm$ 0,017 & 0,797 $\pm$ 0,023 \\
+F1         & 0,768 $\pm$ 0,008 & 0,773 $\pm$ 0,017 \\
+AUC        & 0,912 $\pm$ 0,010 & 0,815 $\pm$ 0,025 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Deux lectures se dégagent. D'abord, la précision (0,847) dépasse le rappel (0,703) : le
+modèle préfère manquer un site douteux plutôt que d'accuser un site honnête, ce qui est le
+bon compromis pour un outil d'aide à la décision. Ensuite, la performance chute sur le
+sous-ensemble des boutiques, où la tâche est réellement difficile : distinguer une boutique
+légitime d'une boutique frauduleuse, toutes deux marchandes, est bien plus dur que de
+séparer une boutique d'un site institutionnel.
+
+\subsection{Calibration}
+
+Un premier modèle entraîné sans domaines populaires produisait des scores aberrants :
+\code{example.com} ressortait à 0,65, c'est-à-dire plus suspect qu'un vrai site frauduleux.
+L'ajout de 3\,000 domaines populaires comme négatifs difficiles a corrigé ce défaut. Le
+score de \code{example.com} tombe à 0,17, celui de \code{google.com} à 0,14 et celui
+d'\code{amazon.fr} à 0,06, tandis qu'une adresse construite comme une fausse boutique reste
+à 0,90 et qu'une adresse IP suivie de \code{/login} atteint 0,996. L'exactitude globale
+passe de 0,833 à 0,862. Le prix de cette correction est le rappel : le modèle préfère
+désormais manquer un site douteux plutôt que d'en accuser un innocent.
+
+\section{Classification d'annonces et modèle de prix}
+\label{sec:eval}
+
+\subsection{Classifieur d'annonces}
+
+Un second modèle juge la fiche produit elle-même, à partir de son intitulé, de sa
+description et de son prix. Entraîné sur les annonces étiquetées, il atteint sur le jeu de
+test tenu à l'écart une exactitude de 0,921, une précision de 0,945, un rappel de 0,897,
+un F1 de 0,920 et une AUC de 0,979, pour un seuil de décision de 0,5996 et une matrice de
+confusion de 106 vrais négatifs, 6 faux positifs, 12 faux négatifs et 104 vrais positifs.
+Sur le jeu de validation, l'exactitude monte à 0,952 et l'AUC à 0,984. L'écart entre
+validation et test, environ trois points, mesure la variance d'un jeu de test de 228
+exemples : il invite à lire ces chiffres comme un ordre de grandeur et non comme une
+précision au millième.
+
+\subsection{Modèle de prix}
+
+Le modèle de prix estime le prix attendu d'un produit à partir de son image et de son
+intitulé, puis compare l'estimation au prix demandé. Il a été entraîné sur 149\,094
+annonces, réparties en 119\,275 exemples d'entraînement et 29\,819 de test, et atteint un
+$R^2$ de 0,849 pour une erreur absolue moyenne de 0,183 en échelle logarithmique et une
+erreur relative médiane de 13,7\,\%. Les résidus sont asymétriques : le 5\textsuperscript{e}
+centile vaut $-0,251$, la médiane $-0,074$ et le 95\textsuperscript{e} centile $+0,495$.
+Autrement dit, le modèle sous-estime plus souvent qu'il ne surestime, et sa queue haute est
+plus épaisse que sa queue basse ; un écart de prix n'est donc interprété comme un signal
+que lorsqu'il dépasse largement l'intervalle interquartile des résidus.
+
+\subsection{Moteur de risque}
+
+Les signaux sont agrégés par une pondération explicite : 0,40 pour la réutilisation
+d'images, 0,20 pour l'URL, 0,20 pour l'écart de prix, 0,10 pour la réputation du vendeur et
+0,10 pour la cohérence de la fiche. Deux seuils séparent les verdicts : en dessous de 30,
+le site est jugé probablement légitime ; au-dessus de 60, probablement frauduleux ; entre
+les deux, le verdict reste prudent. Une escalade automatique est déclenchée lorsque le prix
+se situe à plus de 70\,\% sous le marché \emph{et} que l'image est réutilisée, ou lorsque le
+vendeur a moins de trente jours d'existence.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{../commun/04-verdict.png}
+\caption{Page de verdict : le score agrégé, les signaux qui l'ont produit et les preuves
+visuelles correspondantes.}
+\label{fig:verdict}
+\end{figure}
+
+\section{Limites}
+\label{sec:limites}
+
+\paragraph{Couverture de l'index.} La détection par image ne vaut que ce que vaut l'index.
+Une boutique qui recycle un visuel jamais indexé ne déclenchera aucun signal. C'est la
+limite structurelle du système, et elle est irréductible sans accès à un index plus vaste.
+
+\paragraph{Copies retouchées.} Les seuils (6 bits de Hamming, 0,85 de similarité cosinus)
+attrapent les copies directes et les retouches légères. Une image recadrée, retournée,
+colorisée et recomposée peut passer sous le seuil. Le rappel mesuré sur 24 produits
+(13 ré-identifications sur 24 en copie directe, 11 sur 24 après recadrage) donne la mesure
+de cet affaiblissement.
+
+\paragraph{Biais des sources.} Les étiquettes proviennent de listes publiques, qui
+contiennent ce qui a été signalé, pas tout ce qui existe. Un site frauduleux récent et
+discret n'y figure pas, et le modèle apprend donc la fraude telle qu'elle a été
+documentée.
+
+\paragraph{Biais de jeunesse.} Les modèles d'URL exploitent des indices de forme qui
+vieillissent : les registrars et les hébergeurs évoluent, et un modèle réentraîné un an
+plus tard ne verra pas les mêmes distributions.
+
+\paragraph{Verdict et responsabilité.} Le système produit une aide à la décision, pas une
+condamnation. Un faux positif accuse à tort un commerçant légitime ; l'interface le dit,
+et les poids du moteur de risque sont délibérément conservateurs.
+
+\paragraph{Exploitation.} Le déploiement sur l'offre gratuite de Render impose une mise en
+veille et un redémarrage à froid ; l'index de descripteurs et la base ne sont pas
+répliqués, ce qui interdit pour l'instant un usage à forte charge.
+
+\section{Conclusion}
+\label{sec:concl}
+
+Trust-Lens montre qu'un signal souvent négligé, la réutilisation d'images, suffit à
+transformer un problème de confiance en un problème de recherche de similarité traitable
+avec des outils standards. Le système combine ce signal avec deux autres, l'URL et le prix,
+dans un verdict lisible et documenté. Les résultats obtenus en conditions honnêtes
+(validation croisée groupée par domaine, jeu de test tenu à l'écart) situent le modèle
+d'URL à 0,862 d'exactitude et 0,912 d'AUC, le classifieur d'annonces à 0,921 d'exactitude
+et 0,979 d'AUC, et le modèle de prix à un $R^2$ de 0,849.
+
+Les prolongements naturels sont de trois ordres. Élargir l'index d'images, d'abord, car
+c'est la variable qui commande le rappel. Rendre les seuils adaptatifs ensuite, en
+apprenant la distribution des distances par catégorie de produit plutôt qu'en la fixant
+globalement. Industrialiser l'exploitation enfin, avec un déploiement qui ne s'endort pas
+et un index répliqué.
+
+\begin{thebibliography}{99}
+\small
+\setlength{\itemsep}{0pt}
+
+\bibitem{smeulders2000} A.~W.~M. Smeulders, M.~Worring, S.~Santini, A.~Gupta et R.~Jain,
+\emph{Content-based image retrieval at the end of the early years}, IEEE Transactions on
+Pattern Analysis and Machine Intelligence, vol.~22, n\textsuperscript{o}~12, p.~1349--1380,
+2000.
+
+\bibitem{liu2008} Y.~Liu, D.~Zhang, G.~Lu et W.-Y.~Ma, \emph{A survey of content-based image
+retrieval with high-level semantics}, Pattern Recognition, vol.~40, n\textsuperscript{o}~1,
+p.~262--282, 2007.
+
+\bibitem{babenko2014} A.~Babenko, A.~Slesarev, A.~Chigorin et V.~Lempitsky,
+\emph{Neural codes for image retrieval}, in European Conference on Computer Vision (ECCV),
+p.~584--599, 2014.
+
+\bibitem{he2016} K.~He, X.~Zhang, S.~Ren et J.~Sun, \emph{Deep residual learning for image
+recognition}, in IEEE Conference on Computer Vision and Pattern Recognition (CVPR),
+p.~770--778, 2016.
+
+\bibitem{sandler2018} M.~Sandler, A.~Howard, M.~Zhu, A.~Zhmoginov et L.-C.~Chen,
+\emph{MobileNetV2: inverted residuals and linear bottlenecks}, in IEEE Conference on
+Computer Vision and Pattern Recognition (CVPR), p.~4510--4520, 2018.
+
+\bibitem{zauner2010} C.~Zauner, \emph{Implementation and benchmarking of perceptual image
+hash functions}, mémoire de master, Upper Austria University of Applied Sciences, 2010.
+
+\bibitem{jegou2011} H.~Jégou, M.~Douze et C.~Schmid, \emph{Product quantization for nearest
+neighbor search}, IEEE Transactions on Pattern Analysis and Machine Intelligence,
+vol.~33, n\textsuperscript{o}~1, p.~117--128, 2011.
+
+\bibitem{mohammad2014} R.~M.~Mohammad, F.~Thabtah et L.~McCluskey, \emph{Predicting phishing
+websites based on self-structuring neural network}, in International Conference on Industrial,
+Engineering and Other Applications of Applied Intelligent Systems, p.~128--137, 2014.
+
+\bibitem{vonahn2003} L.~von Ahn, M.~Blum, N.~Hopper et J.~Langford, \emph{CAPTCHA: using
+hard AI problems for security}, in EUROCRYPT, p.~294--311, 2003.
+
+\bibitem{ma2009} J.~Ma, L.~K.~Saul, S.~Savage et G.~M.~Voelker, \emph{Beyond blacklists:
+learning to detect phishing web sites from suspicious URLs}, in ACM Conference on Computer
+and Communications Security (CCS), p.~1245--1257, 2009.
+
+\bibitem{breiman2001} L.~Breiman, \emph{Random forests}, Machine Learning, vol.~45,
+n\textsuperscript{o}~1, p.~5--32, 2001.
+
+\bibitem{pedregosa2011} F.~Pedregosa \emph{et al.}, \emph{Scikit-learn: machine learning in
+Python}, Journal of Machine Learning Research, vol.~12, p.~2825--2830, 2011.
+
+\bibitem{paszke2019} A.~Paszke \emph{et al.}, \emph{PyTorch: an imperative style,
+high-performance deep learning library}, in Advances in Neural Information Processing
+Systems (NeurIPS), p.~8024--8035, 2019.
+
+\bibitem{django} Django Software Foundation, \emph{Django documentation}, version 5,
+\url{https://docs.djangoproject.com/}, consulté en janvier 2027.
+
+\bibitem{turnstile} Cloudflare, \emph{Turnstile documentation},
+\url{https://developers.cloudflare.com/turnstile/}, consulté en janvier 2027.
+
+\end{thebibliography}
+
+\end{document}

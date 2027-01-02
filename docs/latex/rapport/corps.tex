@@ -1,0 +1,819 @@
+% =====================================================================
+%  Introduction générale et chapitres 1 à 4
+% =====================================================================
+
+\chapitrenonnume{Introduction générale}
+
+Un acheteur qui reçoit un lien de boutique ou une capture d'annonce n'a presque aucun moyen de
+vérifier ce qu'il voit. Les signaux utiles existent pourtant : l'âge d'un nom de domaine, le prix
+comparé au marché, l'ancienneté du vendeur, et surtout la photographie du produit, presque toujours
+reprise d'un vrai site marchand. Ces signaux sont dispersés, techniques, et demandent une
+interprétation que personne ne fait à quinze secondes de la décision d'achat.
+
+\app{} rassemble ces signaux dans un seul rapport, obtenu en une seule action : déposer une image,
+coller un lien, ou saisir l'annonce complète. Le rapport ne dit jamais \og c'est une arnaque \fg{}.
+Il dit ce qui a été observé, ce qui n'a pas pu l'être, et à quel point l'offre mérite un examen.
+Cette nuance est une décision de conception, pas une précaution de rédaction : un système qui
+accuse à tort coûte plus cher qu'un système qui explique.
+
+\paragraph{Problématique.} Comment reconnaître automatiquement qu'une photo de produit est
+réutilisée, avec des seuils justifiés plutôt que devinés, et comment combiner ce signal visuel avec
+des signaux tabulaires de prix, de vendeur et d'adresse, sans transformer un score de tri en
+accusation ?
+
+Le projet apporte quatre contributions :
+
+\begin{enumerate}
+  \item une chaîne de recherche d'images à deux signatures complémentaires (empreinte
+        perceptuelle pour la copie quasi identique, vecteur profond pour la ressemblance), avec
+        des seuils mesurés sur un catalogue réel ;
+  \item une comparaison expérimentale de deux extracteurs de caractéristiques, MobileNetV2 et
+        ResNet50, menée sur les mêmes transformations, qui montre que l'exactitude ne les sépare
+        pas et que le choix se joue ailleurs ;
+  \item un ensemble de modèles de fraude évalués honnêtement, dont un modèle d'URL entraîné sur
+        7\,949 adresses et validé par plis groupés par domaine, et un modèle de prix attendu
+        entraîné sur des prix de détail réels ;
+  \item une application complète : comptes vérifiés, historique des rapports, panneau
+        d'administration, extension de navigateur, et des tests qui couvrent les cas d'erreur.
+\end{enumerate}
+
+Le rapport suit l'ordre du travail. Le chapitre 1 expose le contexte, le besoin et le cahier des
+charges du module. Le chapitre 2 situe le projet dans l'état de l'art. Le chapitre 3 décrit
+l'architecture et les choix de conception. Le chapitre 4 détaille les deux familles de modèles. Le
+chapitre 5 présente les résultats mesurés, le chapitre 6 les tests et la qualité, le chapitre 7 les
+limites. La conclusion rassemble le bilan et les perspectives.
+
+% =====================================================================
+\chapter{Contexte et analyse des besoins}
+
+\section{Une offre en ligne est difficile à vérifier}
+
+Une boutique en ligne se juge sur des indices que l'acheteur ne peut pas tous consulter : ancienneté
+du nom de domaine, existence d'une adresse de contact réelle, cohérence entre le prix affiché et le
+prix du marché, ancienneté du compte vendeur, et provenance des photographies. Chacun de ces indices
+est faible pris seul. Une boutique récente n'est pas frauduleuse, un prix bas n'est pas une preuve,
+et une photo peut être vendue sous licence à plusieurs marchands.
+
+Ce qui change la nature du problème, c'est la \emph{conjonction} : une offre dont le prix est très
+inférieur au marché, dont le vendeur vient d'ouvrir son compte, et dont la photo appartient à un
+autre marchand, ne relève plus de la coïncidence. Le projet ne cherche donc pas un signal unique et
+décisif, mais une combinaison de signaux dont chacun reste explicable.
+
+\section{Le signal central : la photographie réutilisée}
+
+Une annonce frauduleuse n'a le plus souvent ni stock ni produit : elle reprend la photographie d'un
+vrai marchand, parfois légèrement retouchée pour échapper aux recherches d'images inversées. La
+question technique centrale du projet est donc une question de recherche d'images :
+\emph{cette photographie apparaît-elle ailleurs ?}
+
+Cette question a deux réponses utiles et différentes. La première est \og est-ce exactement la même
+image ? \fg{}, et elle se traite par une empreinte perceptuelle, rapide et insensible au
+redimensionnement et à la recompression. La seconde est \og est-ce le même produit ? \fg{}, et elle
+demande un vecteur de caractéristiques visuelles produit par un réseau de neurones pré-entraîné, qui
+résiste au recadrage et au changement de teinte mais confond parfois deux objets de même catégorie.
+Le projet implémente les deux et les présente séparément dans le rapport, parce qu'elles ne disent
+pas la même chose.
+
+\section{La recherche d'images par le contenu}
+
+La recherche d'images par le contenu (CBIR, \emph{Content-Based Image Retrieval}) consiste à
+retrouver des images à partir de leurs caractéristiques visuelles et non de leurs métadonnées. Une
+chaîne CBIR comporte toujours les mêmes étapes : prétraitement de l'image de requête, extraction
+d'un descripteur, comparaison avec les descripteurs d'une base, classement par similarité, et
+présentation des résultats. Le projet applique cette chaîne à un catalogue de produits, avec deux
+descripteurs complémentaires, et il ajoute une étape que la littérature décrit moins : la
+formulation du résultat en langage ordinaire, dans un rapport lisible par un acheteur.
+
+\section{Le cahier des charges du module et la réponse du projet}
+
+Le module \emph{Python pour les sciences de données} demande une application web de commerce
+électronique dont la recherche se fait par image : page d'accueil dynamique, téléversement,
+extraction de caractéristiques par un réseau pré-entraîné, comparaison par similarité, classement,
+message explicite en l'absence de résultat, séparation des couches, tests et rapport. Le tableau
+\ref{tab:cahier} reprend les exigences et indique où le projet y répond.
+
+\begin{table}[H]
+\centering
+\caption{Conformité au cahier des charges du module.}
+\label{tab:cahier}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.26\linewidth}X>{\raggedright\arraybackslash}p{0.13\linewidth}@{}}
+\toprule
+\textbf{Exigence} & \textbf{Réponse dans le projet} & \textbf{Où} \\
+\midrule
+Page d'accueil dynamique avec zone de recherche et produits suggérés &
+Page publique de présentation, tableau de bord avec dépôt d'image, collage de lien et revue
+complète ; catalogue de démonstration de 24 produits avec photos réelles & Ch.~\ref{ch:archi}, §\ref{sec:client} \\
+Téléversement validé (type, taille, contenu) &
+Contrôle navigateur doublé d'un contrôle serveur : type, 10 Mo, décodage réel ; refus explicite
+en 400 ou 413 & §\ref{sec:securite} \\
+Extraction par un modèle pré-entraîné, couche de classification retirée &
+MobileNetV2 (1\,280-D) par défaut, ResNet50 (2\,048-D) disponible ; tête remplacée par l'identité &
+§\ref{sec:embedding} \\
+Comparaison par similarité et classement &
+Cosinus sur vecteurs normalisés en un seul produit matriciel, plus distance de Hamming sur
+l'empreinte perceptuelle ; mêmes images d'abord & §\ref{sec:recherche} \\
+Message explicite si aucun résultat pertinent &
+\og Cette image n'a pas été trouvée \fg{}, jamais \og cette image est sûre \fg{} & §\ref{sec:recherche} \\
+Séparation front-end, back-end, base et module de recherche &
+Quatre couches distinctes, client React, API Django, PostgreSQL, module de vision indépendant &
+Ch.~\ref{ch:archi} \\
+Tests des cas nominaux et des cas d'erreur &
+43 tests Django, 12 tests \texttt{pytest}, 5 tests du client ; fichiers invalides, PNG tronqué,
+catalogue vide, produit ajouté en cours de session & Ch.~\ref{ch:tests} \\
+Rapport, guide d'installation, démonstration &
+Ce rapport, \texttt{docs/INSTALL.md}, captures d'écran réelles de l'application &
+Annexe~\ref{ann:reproduire} \\
+Extensions facultatives (score expliqué, espace administrateur, comparaison de deux modèles) &
+Score de similarité affiché et expliqué, panneau d'administration complet, comparaison
+MobileNetV2 / ResNet50 mesurée & §\ref{sec:comparaison}, §\ref{sec:api} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Le projet va au-delà du cahier des charges sur trois points, et il faut le dire parce que cela
+change la nature du travail : les comptes sont réels (activation par courriel, vérification
+humaine), la détection de fraude ne se limite pas à la recherche d'images, et l'évaluation des
+modèles tabulaires utilise une validation groupée par domaine plutôt qu'un découpage aléatoire.
+
+\section{Besoins fonctionnels}
+
+Le tableau \ref{tab:ecrans} résume les écrans et leur rôle. La règle commune est qu'aucune analyse
+n'est possible avant connexion : la page d'accueil explique, elle ne calcule pas.
+
+\begin{table}[H]
+\centering
+\caption{Écrans de l'application et rôle de chacun.}
+\label{tab:ecrans}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.21\linewidth}X@{}}
+\toprule
+\textbf{Écran} & \textbf{Rôle} \\
+\midrule
+Accueil public & Présente le projet et mène à la connexion ou à l'inscription. Aucune analyse avant
+connexion. \\
+Inscription & Vérification Cloudflare Turnstile, puis lien d'activation envoyé par courriel. \\
+Connexion & Refusée tant que l'adresse n'est pas confirmée (code \texttt{email\_not\_verified}). \\
+Tableau de bord & Dépôt d'une image ou collage d'un lien de boutique, avec glisser-déposer. \\
+Verdict & Priorité d'examen, signaux, liste des annonces où l'image réapparaît, limites du
+contrôle, et probabilité du modèle d'adresse. \\
+Historique & Tous les rapports, rouvrables avec l'instantané des preuves au moment du contrôle. \\
+Profil & Nom, courriel (une modification déclenche une nouvelle activation), mot de passe. \\
+Administration & Comptes, rapports et catalogue, réservés au personnel. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Besoins non fonctionnels}
+
+Cinq exigences ont guidé l'implémentation, et chacune a laissé une trace vérifiable dans le dépôt.
+
+\begin{itemize}
+  \item \textbf{Rapidité.} Une recherche ne doit jamais relire les images du catalogue. Les
+        signatures sont calculées une fois, à l'ajout d'un produit, et la comparaison se fait par un
+        produit matriciel unique sur des vecteurs mis en cache (§\ref{sec:recherche}).
+  \item \textbf{Robustesse.} Un fichier qui n'est pas une image, un PNG tronqué, un catalogue vide
+        ou un produit ajouté en cours de session produisent un message lisible, jamais une erreur
+        serveur. Quatre tests le prouvent.
+  \item \textbf{Sécurité.} Le contrôle du navigateur ne remplace jamais celui du serveur ; le
+        scanner de boutique est le seul composant qui sort sur le réseau, avec des garde-fous
+        contre les accès à des adresses privées.
+  \item \textbf{Lisibilité.} Le verdict est une phrase, pas un tableau de scores. Les raisons sont
+        ordonnées de la plus concrète à la plus abstraite.
+  \item \textbf{Maintenabilité.} Quatre couches séparées, aucun entraînement pendant une requête
+        HTTP, des artefacts de modèles livrés avec leurs métriques.
+\end{itemize}
+
+\section{Environnement technique}
+
+\begin{table}[H]
+\centering
+\caption{Environnement technique du projet.}
+\label{tab:env}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.22\linewidth}>{\raggedright\arraybackslash}p{0.28\linewidth}X@{}}
+\toprule
+\textbf{Composant} & \textbf{Technologie} & \textbf{Rôle} \\
+\midrule
+Client & React 19, Vite 7, Tailwind CSS 4, React Router, Recharts & Interface, dépôt d'image,
+affichage du verdict et de l'historique \\
+Extension & Chrome Manifest V3 & Lecture du titre, du prix et de l'image d'une page produit \\
+API & Django 5.2, Django REST Framework 3.16 & Authentification par jeton, validation, orchestration
+des modèles, persistance \\
+Vision & PyTorch 2.9, torchvision 0.24, Pillow, NumPy & Empreinte perceptuelle et embeddings \\
+Modèles tabulaires & scikit-learn 1.2+, joblib & Forêt aléatoire, gradient boosting, Isolation
+Forest, Ridge \\
+Base de données & PostgreSQL 16 ; profil SQLite documenté & Comptes, produits, annonces, rapports,
+indicateurs \\
+Déploiement & Docker Compose, Render & Base et application \\
+Tests & \texttt{manage.py test}, \texttt{pytest}, \texttt{node --test} & 43 + 12 + 5 tests \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\chapter{État de l'art}
+\label{ch:etat}
+
+\section{Recherche d'images : des descripteurs globaux aux réseaux profonds}
+
+Les premières chaînes CBIR décrivaient une image par des propriétés globales : couleur, texture,
+forme. Smeulders et ses coauteurs ont dressé le bilan de cette génération en 2000 et montré ses
+limites, notamment l'écart entre la similarité calculée et la similarité perçue \cite{smeulders2000}.
+Les descripteurs locaux, construits sur des points d'intérêt, ont amélioré la robustesse au
+recadrage, au prix d'un coût de calcul plus élevé et d'une indexation plus complexe.
+
+Le basculement vient des réseaux convolutifs pré-entraînés. Babenko et ses coauteurs ont montré
+qu'un réseau entraîné sur ImageNet \cite{deng2009} produit, sans réentraînement, des descripteurs
+globaux qui surpassent les descripteurs classiques en recherche d'images \cite{babenko2014}. Deux
+architectures reviennent dans la littérature appliquée : ResNet50, qui introduit les connexions
+résiduelles et produit un vecteur de 2\,048 dimensions \cite{he2016}, et MobileNetV2, construit sur
+des convolutions séparables en profondeur et des blocs résiduels inversés, qui produit un vecteur de
+1\,280 dimensions pour un coût nettement inférieur \cite{sandler2018}. Le cahier des charges du
+module cite précisément ces deux réseaux : le projet les implémente tous les deux et les compare.
+
+\section{Empreintes perceptuelles}
+
+Une empreinte perceptuelle résume une image en quelques dizaines de bits, de sorte que deux copies
+d'une même image produisent des empreintes proches alors que deux images différentes produisent des
+empreintes éloignées. La famille la plus répandue applique une transformée en cosinus discrète à une
+version réduite en niveaux de gris, conserve les coefficients de basse fréquence et les compare à
+leur médiane : c'est le hachage DCT, dont Zauner a comparé les variantes et mesuré les compromis
+entre robustesse et discrimination \cite{zauner2010}. Monga et Evans ont montré, sur des empreintes
+construites à partir de points caractéristiques, que robustesse et sensibilité évoluent en sens
+inverse et qu'aucun réglage ne les maximise ensemble \cite{monga2006}. C'est exactement le compromis
+que le projet doit trancher, et il le tranche par la mesure plutôt que par une valeur conventionnelle.
+
+\section{Détection de sites frauduleux}
+
+Les premières défenses reposaient sur des listes noires d'URL connues. Ma et ses coauteurs ont
+montré que ces listes sont structurellement en retard et ont proposé de classer les URL à partir de
+leurs caractéristiques lexicales et de l'organisation de l'hôte, apprises sur des données
+labellisées \cite{ma2009}. Sur l'hameçonnage, Mohammad et ses coauteurs ont construit un jeu de
+caractéristiques (âge du domaine, présence d'une adresse IP littérale, sous-domaines, symboles) et
+un classifieur neuronal auto-structuré \cite{mohammad2014}. Ces travaux partagent une conclusion
+utile pour ce projet : les caractéristiques de l'URL seule portent une information réelle mais
+partielle, et un modèle d'URL doit être présenté comme un signal de tri, pas comme un verdict.
+
+\section{Modèles tabulaires et non supervisés}
+
+La forêt aléatoire agrège des arbres décorrélés et reste une référence sur les données tabulaires
+\cite{breiman2001}. Le gradient boosting construit les arbres séquentiellement sur le gradient de la
+perte et domine souvent sur les tableaux de taille moyenne \cite{friedman2001}. Pour les prix, où
+aucune étiquette de fraude n'existe, l'Isolation Forest isole les observations atypiques par
+partitionnement aléatoire et fournit un score d'anomalie non supervisé \cite{liu2008}. Pour prédire
+un prix attendu à partir d'une description, la régression Ridge sur des caractéristiques TF-IDF
+combine la pondération des termes \cite{sparckjones1972} et la régularisation des coefficients
+\cite{hoerl1970}. Ces quatre briques sont implémentées avec scikit-learn \cite{pedregosa2011}.
+
+\section{Évaluer honnêtement}
+
+Trois pièges d'évaluation expliquent la plupart des scores trop beaux. Le premier est la fuite de
+données : lorsqu'une même entité apparaît dans l'apprentissage et dans le test, le score mesure la
+mémoire du modèle et non sa généralisation ; Kaufman et ses coauteurs en donnent la formulation et
+les remèdes \cite{kaufman2012}. Le deuxième est l'usage du ROC seul sur des classes déséquilibrées,
+où il reste flatteur alors que la précision chute ; Saito et Rehmsmeier montrent que la courbe
+précision-rappel est alors plus informative \cite{saito2015}. Le troisième est la calibration : un
+classifieur peut bien classer et mal estimer des probabilités, ce qui interdit de lire sa sortie
+comme un risque ; Niculescu-Mizil et Caruana comparent les méthodes de recalibrage
+\cite{niculescu2005}. Le projet applique les trois leçons : plis groupés par domaine pour le modèle
+d'URL, précision et rappel publiés à côté de l'exactitude, et probabilités calibrées pour le
+classifieur d'annonces.
+
+\section{Positionnement du projet}
+
+Le projet ne propose ni une nouvelle architecture de réseau, ni un nouvel algorithme de hachage. Sa
+contribution est l'assemblage, fait avec rigueur, de briques connues, dans une application réelle,
+avec des seuils mesurés et des limites écrites. Trois choix le distinguent des démonstrations
+habituelles : la comparaison expérimentale de deux extracteurs sur les mêmes transformations, une
+validation par plis groupés pour le modèle d'URL, et la présence, dans chaque verdict, des
+vérifications qui n'ont pas pu être menées.
+
+% =====================================================================
+\chapter{Architecture et conception}
+\label{ch:archi}
+
+\section{Vue d'ensemble}
+
+L'application est découpée en quatre couches séparées volontairement : le client, l'API, la couche
+d'intelligence, et le stockage. La figure \ref{fig:archi} en donne le schéma. Le sens des flèches
+est important : le client ne parle jamais directement à un modèle, et un modèle ne connaît ni HTTP
+ni la base.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize,
+  band/.style={draw=navy!20, fill=navy!3, rounded corners=6pt, line width=0.4pt},
+  b/.style={draw=rulegray, fill=white, rounded corners=4pt, text width=3.3cm,
+            minimum height=1.4cm, align=center, inner sep=3pt, line width=0.4pt,
+            execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}},
+  lab/.style={font=\scriptsize\bfseries\color{navy}, anchor=west},
+  arr/.style={-{Stealth[length=2mm]}, draw=slate, line width=0.5pt}
+]
+% bandes
+\draw[band] (2.4,0) rectangle (14.4,-2.4);
+\draw[band] (2.4,-3.1) rectangle (14.4,-5.5);
+\draw[band] (2.4,-6.2) rectangle (14.4,-8.6);
+\draw[band] (2.4,-9.3) rectangle (14.4,-10.9);
+\node[lab] at (0,-1.2) {CLIENT};
+\node[lab] at (0,-4.3) {API};
+\node[lab] at (0,-7.4) {INTELLIGENCE};
+\node[lab] at (0,-10.1) {STOCKAGE};
+
+\node[b] (react) at (4.6,-1.2) {\textbf{Tableau de bord}\\ dépôt d'image, lien, verdict};
+\node[b] (ext)   at (8.4,-1.2) {\textbf{Extension Chrome}\\ lit la page produit};
+\node[b] (pub)   at (12.2,-1.2) {\textbf{Pages publiques}\\ accueil, inscription};
+
+\node[b] (api)    at (4.6,-4.3) {\textbf{API Django REST}\\ jetons, validation, orchestration};
+\node[b] (compte) at (8.4,-4.3) {\textbf{Comptes}\\ Turnstile, activation, profils};
+\node[b] (admin)  at (12.2,-4.3) {\textbf{Administration}\\ comptes, rapports, catalogue};
+
+\node[b] (vision) at (4.6,-7.4) {\textbf{Module image}\\ hachage DCT, MobileNetV2};
+\node[b] (fraude) at (8.4,-7.4) {\textbf{Module fraude}\\ annonce, prix, vendeur, URL};
+\node[b] (risque) at (12.2,-7.4) {\textbf{Moteur de risque}\\ poids, escalade};
+
+\node[b, text width=4.6cm, minimum height=1.1cm] (db) at (6.0,-10.1)
+  {\textbf{PostgreSQL}\\ produits, annonces, rapports};
+\node[b, text width=4.6cm, minimum height=1.1cm] (art) at (11.2,-10.1)
+  {\textbf{Artefacts joblib}\\ modèles et métriques};
+
+\draw[arr] (react) -- (api);
+\draw[arr] (ext) -- (compte);
+\draw[arr] (pub) -- (admin);
+\draw[arr] (api) -- (vision);
+\draw[arr] (compte) -- (fraude);
+\draw[arr] (admin) -- (risque);
+\draw[arr] (vision) -- (db);
+\draw[arr] (fraude) -- (art);
+\draw[arr] (risque) -- (art);
+\end{tikzpicture}
+\caption{Architecture en quatre couches. Le client n'appelle aucun modèle directement ; la couche
+d'intelligence ne connaît ni HTTP ni la base.}
+\label{fig:archi}
+\end{figure}
+
+\section{Le client}
+\label{sec:client}
+
+Le client est une application React 19 construite par Vite 7, stylée avec Tailwind CSS 4 et
+graphiques avec Recharts. Le routage sépare les pages publiques (accueil, inscription, vérification,
+connexion) des pages authentifiées (tableau de bord, revue complète, verdict, historique, profil,
+administration). Le dépôt d'image accepte le glisser-déposer, affiche un aperçu, et n'envoie rien
+avant validation.
+
+Deux détails d'implémentation méritent d'être notés parce qu'ils corrigent des défauts observés
+pendant les essais. Le premier est le collage d'un lien : une adresse saisie sans schéma est
+normalisée en \texttt{https}, un schéma \texttt{javascript:} ou \texttt{ftp:} est refusé, et un
+texte sans domaine est rejeté avant l'appel réseau ; cinq tests unitaires couvrent cette
+normalisation. Le second est une frontière d'erreur React : une vue qui échoue affiche \og cette
+page n'a pas pu être affichée \fg{} avec deux actions, au lieu d'un écran blanc.
+
+L'extension Chrome, en Manifest V3, lit le titre, le prix et l'image d'une page produit et interroge
+l'API avec le jeton de l'utilisateur. Elle ne stocke ni image ni résultat.
+
+\section{L'API}
+\label{sec:api}
+
+L'API est la seule porte d'entrée HTTP. Elle utilise l'authentification par jeton de Django REST
+Framework : un jeton par appareil, révoqué au changement de mot de passe. Le tableau
+\ref{tab:api} liste les routes principales.
+
+\begin{table}[H]
+\centering
+\caption{Routes principales de l'API.}
+\label{tab:api}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.11\linewidth}>{\raggedright\arraybackslash}p{0.34\linewidth}X@{}}
+\toprule
+\textbf{Méthode} & \textbf{Chemin} & \textbf{Rôle} \\
+\midrule
+POST & \texttt{/api/auth/register/} & Créer un compte, envoyer le lien d'activation \\
+POST & \texttt{/api/auth/login/} & Connexion par jeton, refusée avant activation \\
+GET & \texttt{/api/auth/verify/\{token\}/} & Consommer le lien d'activation \\
+GET/PATCH & \texttt{/api/auth/profile/} & Nom et courriel \\
+POST & \texttt{/api/analysis/scan-image/} & Revue d'image : où elle réapparaît, priorité \\
+POST & \texttt{/api/analysis/scan/} & Lire une page de boutique publique et enregistrer un rapport \\
+POST & \texttt{/api/analysis/complete/} & Revue combinée annonce, vendeur, prix, image \\
+POST & \texttt{/api/analysis/price/} & Anomalie de prix et prix attendu \\
+POST & \texttt{/api/analysis/url/} & Analyse structurelle et probabilité du modèle d'URL \\
+GET & \texttt{/api/analysis/history/} & Rapports de l'utilisateur connecté \\
+GET & \texttt{/api/admin/summary/} & Compteurs du panneau, personnel seulement \\
+GET & \texttt{/api/health/} & État public de l'application et de la base \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Toute erreur inattendue sur un chemin \texttt{/api/} renvoie un objet JSON
+\texttt{\{"error": ..., "code": "server\_error"\}} plutôt qu'une page HTML que le client ne saurait
+pas lire ; en dehors de \texttt{/api/}, l'exception est relancée pour que Django applique son propre
+traitement. La trace complète reste dans le journal du serveur.
+
+\section{Modèle de données}
+
+Six entités portent l'état applicatif (tableau \ref{tab:entites}). Deux choix structurent le
+schéma : les signatures visuelles sont stockées sur le produit, et un rapport conserve un
+instantané de ses preuves, de sorte qu'un verdict reste vérifiable même si le catalogue change.
+
+\begin{table}[H]
+\centering
+\caption{Entités principales de la base.}
+\label{tab:entites}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.19\linewidth}X@{}}
+\toprule
+\textbf{Entité} & \textbf{Contenu} \\
+\midrule
+\texttt{Product} & Identifiant externe, titre, catégorie, marque, prix, devise, image, empreinte
+perceptuelle, vecteur visuel, nom du modèle qui l'a produit, actif ou non. \\
+\texttt{Seller} & Identifiant, ancienneté du compte, nombre d'annonces, signalements. \\
+\texttt{ProductListing} & Annonce : titre, prix, devise, URL, âge du domaine, vendeur, produit. \\
+\texttt{AnalysisReport} & Rapport : type de contrôle, priorité, score, preuves au moment du
+contrôle, date. \\
+\texttt{RiskIndicator} & Indicateur élémentaire d'un rapport : code, libellé, valeur, explication. \\
+\texttt{UserProfile} & Nom affiché, adresse vérifiée ou non, jeton d'activation. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Sécurité et comptes}
+\label{sec:securite}
+
+Quatre mécanismes protègent l'application, et chacun a été testé.
+
+\paragraph{Vérification humaine.} L'inscription exige un jeton Cloudflare Turnstile, vérifié côté
+serveur à l'adresse \texttt{siteverify} \cite{turnstile}. Un jeton absent, invalide ou non
+configuré provoque un refus : le système échoue en fermé, il ne laisse jamais passer par défaut.
+Cette famille de mécanismes remonte aux CAPTCHA fondés sur des problèmes difficiles pour une
+machine \cite{vonahn2003}.
+
+\paragraph{Activation par courriel.} Le compte est créé non vérifié, et un lien signé horodaté est
+envoyé ; il expire au bout de trois jours. La connexion est refusée avant activation, avec un code
+explicite, et le lien peut être renvoyé. Le jeton est un jeton signé de Django, lié à l'adresse au
+moment de l'émission : changer de courriel invalide l'ancien lien.
+
+\paragraph{Limitation de débit.} La connexion, l'inscription et le renvoi de lien sont limités par
+adresse cliente : 10 par minute, 20 par heure et 10 par heure par défaut, valeurs réglables par
+variables d'environnement. Un test vérifie qu'une série de mots de passe erronés finit en 429.
+
+\paragraph{Fichiers et réseau.} Le serveur vérifie le type, la taille (10 Mo) et le décodage réel
+de l'image ; les images déposées ne sont pas conservées, seul le rapport garde une empreinte. Le
+scanner de boutique est le seul composant qui sort sur le réseau : destinations publiques
+uniquement, connexion épinglée sur les adresses IP résolues, redirections revérifiées, quatre
+redirections au maximum, délais courts, page plafonnée à 1,5 Mo.
+
+\section{Déploiement et reproductibilité}
+
+Deux installations sont documentées dans \texttt{docs/INSTALL.md} : une installation SQLite, sans
+serveur de base de données, et une installation PostgreSQL avec Docker Compose. Le catalogue de
+démonstration s'obtient par une commande qui télécharge 24 photos depuis une API publique
+d'exemple et calcule leurs signatures ; ces photos ne sont pas livrées dans le dépôt. Les
+classifieurs et le modèle de prix sont livrés entraînés, avec leurs fichiers de métriques, de sorte
+qu'une copie fraîche du dépôt rend de vrais résultats sans étape d'entraînement.
+
+Le déploiement public a été préparé sur Render, avec PostgreSQL hébergé. À la date de rédaction, la
+création du service exige une carte bancaire même sur l'offre gratuite, que les auteurs ne souhaitent pas
+fournir ; l'application reste donc vérifiée en local et sur un clone frais, et le déploiement
+public est documenté comme perspective plutôt que présenté comme fait.
+
+% =====================================================================
+\chapter{Les deux modèles}
+\label{ch:modeles}
+
+Le projet comporte deux familles de modèles qui ne répondent pas à la même question. La première
+cherche une image dans un catalogue. La seconde estime si une offre mérite un examen, à partir de
+signaux tabulaires. Les deux se rejoignent dans le verdict, mais elles sont évaluées séparément et
+avec des métriques différentes.
+
+\section{Recherche d'images par le contenu}
+\label{sec:recherche}
+
+\subsection{Chaîne de traitement}
+
+La figure \ref{fig:pipeline} montre la chaîne. À l'ajout d'un produit, l'image est décodée,
+orientée selon ses métadonnées EXIF, convertie en RGB, puis résumée par deux signatures stockées en
+base. À la requête, la même chaîne s'applique à l'image déposée, et seules les signatures sont
+comparées : aucune image du catalogue n'est relue.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize,
+  etape/.style={draw=rulegray, line width=0.5pt, rounded corners=4pt, fill=panel,
+               text width=2.35cm, minimum height=1.5cm, align=center, inner sep=4pt},
+  arr/.style={-{Stealth[length=2.4mm]}, draw=slate, line width=0.6pt}
+]
+\node[etape] (s1) {\textbf{Dépôt}\\ type, taille, décodage};
+\node[etape, right=0.42cm of s1] (s2) {\textbf{Prétraitement}\\ EXIF, RGB, 224$\times$224};
+\node[etape, right=0.42cm of s2] (s3) {\textbf{Empreinte DCT}\\ gris 32$\times$32, 64 bits};
+\node[etape, right=0.42cm of s3] (s4) {\textbf{Vecteur visuel}\\ MobileNetV2, 1\,280-D};
+\node[etape, right=0.42cm of s4] (s5) {\textbf{Décision}\\ Hamming $\leq$ 6 ; cosinus $\geq$ 0,85};
+\draw[arr] (s1) -- (s2);
+\draw[arr] (s2) -- (s3);
+\draw[arr] (s3) -- (s4);
+\draw[arr] (s4) -- (s5);
+\node[below=0.55cm of s3, text width=4.6cm, align=center, text=slate]
+  {copie quasi identique : redimensionnement, recompression};
+\node[below=0.55cm of s4, text width=5.0cm, align=center, text=slate]
+  {même produit : recadrage, changement de teinte};
+\end{tikzpicture}
+\caption{Chaîne de traitement d'une image. Deux signatures complémentaires répondent à deux
+questions différentes.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Empreinte perceptuelle}
+
+L'image est convertie en niveaux de gris, réduite à 32$\times$32 pixels par interpolation de
+Lanczos, puis transformée par une DCT-II orthonormale calculée sans dépendance externe. On conserve
+le bloc 8$\times$8 des basses fréquences, soit 64 coefficients, et chaque bit vaut 1 lorsque le
+coefficient dépasse la médiane des 63 coefficients non nuls du bloc :
+
+\[
+h_{ij} = \mathbb{1}\!\left[\, C_{ij} > \operatorname{médiane}\{C_{kl} : (k,l) \neq (0,0)\}\,\right],
+\qquad 0 \le i,j \le 7 .
+\]
+
+La comparaison se fait par distance de Hamming. Une copie redimensionnée et recompressée conserve
+presque tous ses bits ; un recadrage de 20 \% en déplace en moyenne 28 sur 64, ce qui la fait sortir
+du seuil. C'est précisément pourquoi une seconde signature est nécessaire.
+
+\subsection{Vecteur visuel}
+\label{sec:embedding}
+
+Le vecteur est produit par MobileNetV2 pré-entraîné sur ImageNet \cite{sandler2018}, dont la couche
+de classification finale est remplacée par l'identité : la sortie est un vecteur de 1\,280
+dimensions, normalisé en norme L2. Les images sont mises à l'échelle 224$\times$224 et normalisées
+avec les statistiques d'ImageNet. Le modèle ResNet50 est également implémenté, avec un vecteur de
+2\,048 dimensions, et se choisit par la variable \texttt{TRUSTLENS\_EMBEDDING\_MODEL}. Chaque
+produit mémorise le modèle qui a produit son vecteur, et une recherche ne compare que des vecteurs
+issus du même modèle, ce qui évite les comparaisons entre espaces incompatibles.
+
+\subsection{Décision et seuils}
+
+Deux seuils gouvernent la décision, et tous deux ont été mesurés sur le catalogue de démonstration
+de 24 produits plutôt que choisis par convention :
+
+\begin{itemize}
+  \item \textbf{même image} si la distance de Hamming est inférieure ou égale à 6 bits sur 64. Sur
+        le catalogue, la paire de produits \emph{distincts} la plus proche est à 10 bits : le seuil
+        de 6 laisse donc une marge de 4 bits sans produire de faux \og même image \fg{} ;
+  \item \textbf{visuellement proche} si la similarité cosinus atteint 0,85. La similarité moyenne
+        entre produits différents vaut 0,30 et le 95\textsuperscript{e} centile 0,50, tandis que la
+        similarité d'une image avec elle-même après recadrage vaut 0,86 : le seuil sépare les deux
+        régimes.
+\end{itemize}
+
+Une correspondance de hash est présentée comme \og même image \fg{}, une correspondance d'embedding
+comme \og visuellement proche \fg{}, avec son score. Quand rien ne dépasse les seuils, le message
+est \og cette image n'a pas été trouvée \fg{}, jamais \og cette image est sûre \fg{} : l'absence de
+preuve n'est pas une preuve d'innocuité.
+
+\subsection{Comparaison des deux extracteurs}
+\label{sec:comparaison}
+
+Les deux réseaux ont été mesurés sur les mêmes 24 produits, sur le même processeur, avec les mêmes
+transformations : un redimensionnement suivi d'une recompression JPEG de qualité 70, puis un
+recadrage de 20 \%. Le tableau \ref{tab:embedding} donne les résultats bruts, conservés dans
+\texttt{docs/embedding-model-comparison.json}.
+
+\begin{table}[H]
+\centering
+\caption{Comparaison des deux extracteurs sur les 24 produits du catalogue de démonstration.}
+\label{tab:embedding}
+\small
+\begin{tabularx}{\linewidth}{@{}Xcc@{}}
+\toprule
+\textbf{Mesure} & \textbf{MobileNetV2 (1\,280-D)} & \textbf{ResNet50 (2\,048-D)} \\
+\midrule
+Top-1 après redimensionnement et recompression & 1,00 & 1,00 \\
+Top-1 après recadrage de 20 \% & 1,00 & 1,00 \\
+Similarité avec soi-même (redimensionné / recadré) & 0,832 / 0,863 & 0,846 / 0,898 \\
+Marge sur le plus proche autre produit (redimensionné / recadré) & 0,268 / 0,281 & 0,255 / 0,307 \\
+Similarité moyenne entre produits différents & 0,300 & 0,263 \\
+95\textsuperscript{e} centile de cette similarité & 0,500 & 0,545 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Les deux réseaux retrouvent parfaitement la copie transformée : l'exactitude ne les sépare pas, et
+c'est la première conclusion honnête de cette comparaison. ResNet50 a une meilleure similarité avec
+soi-même après recadrage (0,898 contre 0,863) et une marge un peu plus large dans ce cas ; en
+revanche MobileNetV2 sépare mieux deux produits différents en moyenne (0,263 pour ResNet50, soit des
+similarités entre produits distincts plus hautes, donc un risque de confusion légèrement supérieur).
+MobileNetV2 reste le modèle par défaut pour trois raisons vérifiables : il est plus léger, plus
+rapide sur processeur, et ses vecteurs sont déjà stockés pour le catalogue. Un catalogue de
+plusieurs milliers d'articles serait l'expérience qui trancherait vraiment.
+
+\subsection{Coût de la recherche}
+
+La comparaison se fait par un produit matriciel unique sur les vecteurs normalisés, mis en cache et
+reconstruits seulement lorsqu'un produit change. Le tableau \ref{tab:perf} et la figure
+\ref{fig:perf} donnent les temps mesurés par requête.
+
+\begin{table}[H]
+\centering
+\caption{Coût d'une recherche selon la taille du catalogue, par requête.}
+\label{tab:perf}
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Taille du catalogue} & \textbf{Boucle par produit} & \textbf{Produit matriciel} & \textbf{Gain} \\
+\midrule
+24 produits & 0,02 ms & 0,02 ms & --- \\
+1\,000 produits & 0,73 ms & 0,07 ms & 10$\times$ \\
+5\,000 produits & 4,37 ms & 0,96 ms & 4,6$\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.80\linewidth, height=5.2cm,
+  ymode=log, ymin=0.01, ymax=12,
+  ylabel={Temps par requête (ms, échelle log)},
+  symbolic x coords={A,B,C},
+  xtick={A,B,C},
+  xticklabels={24 produits,1\,000 produits,5\,000 produits},
+  x tick label style={font=\small},
+  legend style={at={(0.5,1.04)}, anchor=south, legend columns=2, draw=none, font=\small},
+  axis lines=left, ymajorgrids, grid style={rulegray!60},
+  enlarge x limits=0.18,
+]
+\addplot[mark=*, thick, color=slate] coordinates {(A,0.02) (B,0.73) (C,4.37)};
+\addplot[mark=square*, thick, color=teal] coordinates {(A,0.02) (B,0.07) (C,0.96)};
+\legend{Boucle par produit, Produit matriciel}
+\end{axis}
+\end{tikzpicture}
+\caption{Temps de recherche avant et après le passage au produit matriciel.}
+\label{fig:perf}
+\end{figure}
+
+Le gain réel dépasse ces chiffres : l'ancienne boucle relisait aussi les attributs Django et le
+JSON de chaque vecteur, coût que le produit matriciel supprime entièrement.
+
+\subsection{Ré-identification}
+
+Un test de ré-identification complète la mesure de temps : chaque image du catalogue est renvoyée à
+l'API après transformation, et l'on regarde si le produit d'origine est classé premier. Le tableau
+\ref{tab:reid} donne les résultats, qui disent la vérité du système.
+
+\begin{table}[H]
+\centering
+\caption{Ré-identification : le produit d'origine est-il classé premier ?}
+\label{tab:reid}
+\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Variante} & \textbf{Produit d'origine en tête} & \textbf{Proportion} \\
+\midrule
+Redimensionnement et recompression & 13 sur 24 & 54 \% \\
+Recadrage de 20 \% & 11 sur 24 & 46 \% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Le système retrouve donc de façon fiable une copie quasi identique, et devient nettement moins
+précis dès qu'une image est recadrée : l'empreinte perceptuelle n'est pas invariante au cadrage, et
+les vecteurs d'objets de la même catégorie se ressemblent, au point que six paires de lunettes de
+soleil se confondent entre elles. Cette limite est écrite dans le rapport plutôt que corrigée par un
+seuil plus permissif, qui produirait davantage de fausses correspondances.
+
+\section{Détection de fraude}
+
+\subsection{Classifieur d'annonces}
+
+Le classifieur d'annonces est une forêt aléatoire calibrée \cite{breiman2001,niculescu2005},
+entraînée sur la table des boutiques étiquetées de Mendeley : 1\,140 lignes, dont 579 frauduleuses
+et 561 légitimes. Elle utilise des signaux de boutique (longueur du domaine, TLD, présence de
+\texttt{www}, chiffres et tirets dans l'URL, moyens de paiement, type d'adresse de contact, présence
+d'un logo, émetteur du certificat, signaux d'ancienneté, Trustpilot, Sitejabber, Tranco). Les dates
+historiques (expiration du certificat, enregistrement du domaine) sont exclues, car elles
+introduiraient une information qui n'existe pas au moment d'un contrôle.
+
+Sur le découpage de test (20 \%, soit 228 lignes), le modèle livré atteint une exactitude de 0,921,
+une précision de 0,945, un rappel de 0,897, un F1 de 0,920 et un ROC-AUC de 0,979, avec un seuil de
+décision de 0,5996 choisi pour maximiser le F1. Ces chiffres décrivent ce jeu de données et ce
+découpage, rien de plus.
+
+\subsection{Prix : anomalie et attente}
+
+Deux modèles répondent à deux questions différentes.
+
+L'\emph{anomalie} est détectée par un Isolation Forest non supervisé \cite{liu2008}, appliqué par
+groupes de devise et de catégorie : aucune étiquette de fraude n'existe pour les prix, et un modèle
+supervisé n'aurait donc rien à apprendre. Le score obtenu est un degré d'atypie, pas une
+probabilité.
+
+Le \emph{prix attendu} est estimé par une régression Ridge \cite{hoerl1970} sur des
+caractéristiques TF-IDF \cite{sparckjones1972} de la description, entraînée sur des prix de détail
+réels : la table \emph{Online Retail} du dépôt UCI, un marchand britannique de 2011, soit 149\,094
+lignes de vente exploitables \cite{chen2012}. Sur 20 \% de test, le modèle atteint un
+R\textsuperscript{2} de 0,849, une erreur absolue moyenne de 0,183 en logarithme de prix et une
+erreur relative médiane de 13,7 \%. Les quantiles des résidus (5 \%, 50 \%, 95 \%) fournissent une
+fourchette plausible, et le rapport indique si le prix affiché tombe sous cette fourchette.
+
+\subsection{URL : données et validation groupée}
+
+Le modèle d'URL est un gradient boosting \cite{friedman2001} sur seize caractéristiques
+structurelles de l'adresse : longueur, nombre de points, de tirets, de sous-domaines, présence de
+HTTPS, caractères et motifs suspects, adresse IP littérale, présence d'identifiants, et sept mesures héritées
+de la table Mendeley. Aucune requête réseau n'est faite : l'analyse est purement lexicale, ce qui la
+rend utilisable hors ligne et sans risque.
+
+Le jeu d'entraînement a été construit en fusionnant quatre sources (tableau \ref{tab:datasets}), pour
+un total de 7\,949 adresses provenant de 7\,577 domaines.
+
+\begin{table}[H]
+\centering
+\caption{Composition du jeu de données du modèle d'URL.}
+\label{tab:datasets}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}Xll>{\raggedright\arraybackslash}p{0.16\linewidth}@{}}
+\toprule
+\textbf{Source} & \textbf{Lignes} & \textbf{Légitimes / frauduleuses} & \textbf{Licence} \\
+\midrule
+ScamFerret, artefact DIMVA 2025 & 3\,594 & 1\,796 / 1\,798 & GPL-3.0 \\
+Majestic Million, 3\,000 domaines échantillonnés & 3\,000 & 3\,000 / 0 & CC BY 3.0 \\
+Mendeley, boutiques étiquetées & 1\,139 & 560 / 579 & CC BY 4.0 \\
+OpenPhish, flux public & 216 & 0 / 216 & flux public \\
+\midrule
+\textbf{Total} & \textbf{7\,949} & \textbf{5\,356 / 2\,593} & \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.82\linewidth, height=4.5cm,
+  xbar stacked, bar width=11pt, area legend,
+  xmin=0, xmax=3800,
+  xlabel={Nombre d'adresses},
+  symbolic y coords={OpenPhish,Mendeley,Majestic,ScamFerret},
+  ytick=data, y tick label style={font=\small},
+  legend style={at={(0.5,1.11)}, anchor=south, legend columns=2, draw=none, font=\small},
+  axis lines=left, xmajorgrids, grid style={rulegray!60},
+  enlarge y limits=0.16,
+]
+\addplot[fill=teal, draw=none] coordinates {
+  (0,OpenPhish) (560,Mendeley) (3000,Majestic) (1796,ScamFerret)
+};
+\addplot[fill=brick!85, draw=none] coordinates {
+  (216,OpenPhish) (579,Mendeley) (0,Majestic) (1798,ScamFerret)
+};
+\legend{Légitimes, Frauduleuses}
+\end{axis}
+\end{tikzpicture}
+\caption{Composition du jeu de données du modèle d'URL par source et par classe.}
+\label{fig:datasets}
+\end{figure}
+
+L'évaluation utilise une validation croisée à cinq plis \emph{groupée par domaine} : un site ne
+figure jamais à la fois dans l'apprentissage et dans le test, ce qui évite la fuite de données
+décrite par Kaufman et ses coauteurs \cite{kaufman2012}. Les résultats figurent au chapitre 5. Le
+rappel est le point faible, et il est publié comme tel : avec 3\,000 domaines populaires ajoutés
+comme négatifs difficiles, les lignes légitimes sont deux fois plus nombreuses que les frauduleuses,
+et le modèle préfère manquer un site douteux plutôt que d'en accuser un innocent.
+
+\subsection{Vendeur}
+
+Les signaux vendeur sont volontairement des règles transparentes, pas un modèle : ancienneté du
+compte, nombre d'annonces, signalements antérieurs, incohérences déclaratives. Une règle seule ne
+peut jamais produire une priorité haute ; un test le vérifie explicitement. Ce choix évite de faire
+porter à un modèle statistique une décision que l'acheteur doit pouvoir contester en une phrase.
+
+\subsection{Moteur de risque}
+
+Le moteur combine cinq signaux avec des poids fixes, renormalisés sur les signaux effectivement
+disponibles (tableau \ref{tab:poids}). La renormalisation est la décision importante : sans elle,
+une donnée manquante serait comptée comme un risque nul et diluerait artificiellement le score.
+
+\begin{table}[H]
+\centering
+\caption{Poids du moteur de risque et seuils de priorité.}
+\label{tab:poids}
+\small
+\begin{tabular}{@{}lc@{}}
+\toprule
+\textbf{Signal} & \textbf{Poids} \\
+\midrule
+Classification de l'annonce & 0,40 \\
+Prix (anomalie et écart au marché) & 0,20 \\
+Vendeur & 0,20 \\
+URL & 0,10 \\
+Image & 0,10 \\
+\midrule
+Seuil de priorité moyenne & 30 sur 100 \\
+Seuil de priorité haute & 60 sur 100 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Une règle d'escalade explicite double le score : un prix inférieur d'au moins 70 \% au prix de
+marché fourni, \emph{et} soit une image réutilisée, soit un compte vendeur de moins de trente jours,
+force la priorité haute quel que soit le score du modèle. La règle appliquée est enregistrée dans le
+rapport, avec son libellé, de sorte qu'un verdict reste justifiable après coup.

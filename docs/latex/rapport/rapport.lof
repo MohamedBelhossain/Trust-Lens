@@ -1,0 +1,17 @@
+\babel@toc {french}{}\relax 
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {3.1}{\ignorespaces Architecture en quatre couches. Le client n'appelle aucun modèle directement ; la couche d'intelligence ne connaît ni HTTP ni la base.}}{8}{figure.caption.11}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {4.1}{\ignorespaces Chaîne de traitement d'une image. Deux signatures complémentaires répondent à deux questions différentes.}}{11}{figure.caption.18}%
+\contentsline {figure}{\numberline {4.2}{\ignorespaces Temps de recherche avant et après le passage au produit matriciel.}}{13}{figure.caption.21}%
+\contentsline {figure}{\numberline {4.3}{\ignorespaces Composition du jeu de données du modèle d'URL par source et par classe.}}{15}{figure.caption.24}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {5.1}{\ignorespaces Métriques du modèle d'URL avec leur dispersion entre plis. Le rappel de l'ensemble complet est la faiblesse visible du modèle.}}{16}{figure.caption.27}%
+\contentsline {figure}{\numberline {5.2}{\ignorespaces Probabilité d'arnaque du modèle d'URL après l'ajout de 3\,000 domaines populaires comme négatifs difficiles. Avant cet ajout, \texttt {example.com} ressortait à 0,65 ; les adresses frauduleuses gardent un score élevé.}}{17}{figure.caption.28}%
+\contentsline {figure}{\numberline {5.3}{\ignorespaces Captures réelles de l'application : page d'accueil publique, verdict d'une image réutilisée, historique.}}{19}{figure.caption.32}%
+\contentsline {figure}{\numberline {5.4}{\ignorespaces Le dépôt d'une offre et le détail d'un verdict, y compris le signal d'adresse.}}{19}{figure.caption.33}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
