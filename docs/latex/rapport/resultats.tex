@@ -77,6 +77,16 @@ commercial, l'exactitude tombe à 0,762 mais le rappel monte à 0,797, et l'éca
 (0,041) trahit la petite taille des plis. Ces deux tableaux ne racontent donc pas la même histoire,
 et c'est précisément pourquoi les deux sont publiés.
 
+\subsection{Seuil de décision}
+
+Le seuil livré est 0,40, et non 0,50. Le balayage des scores prédits hors pli montre pourquoi : à
+0,50, le modèle atteint une précision de 0,847 pour un rappel de 0,703 et un F1 de 0,768 ; à 0,40,
+la précision descend à 0,812 mais le rappel monte à 0,743 pour un F1 de 0,776. Pour un système
+d'alerte, signaler une adresse de trop coûte moins cher que laisser passer une arnaque, et 0,40
+offre le même F1 que 0,35 avec une meilleure précision. Le tableau \ref{tab:cv} et la figure
+\ref{fig:cv} rapportent les moyennes par pli au seuil de 0,50 : ce sont les chiffres de la
+comparaison entre variantes, pas le point de fonctionnement livré.
+
 \subsection{Effet des négatifs difficiles et calibration}
 
 La première version du jeu de données, avec 4\,949 lignes de 4\,600 domaines, atteignait 0,833
@@ -126,31 +136,38 @@ C'est un choix de seuil, réglable, et non une fatalité.
 
 \section{Le classifieur d'annonces}
 
-Le tableau \ref{tab:clf} donne les métriques du classifieur livré, sur le découpage de validation
-utilisé pendant la sélection du modèle et sur le découpage de test tenu à l'écart.
+Le tableau \ref{tab:clf} donne les métriques du classifieur livré, obtenues par validation croisée
+à cinq plis groupée par domaine enregistrable.
 
 \begin{table}[H]
 \centering
-\caption{Classifieur d'annonces : métriques sur les deux découpages.}
+\caption{Classifieur d'annonces : validation croisée à cinq plis groupée par domaine (1\,140
+boutiques, 1\,140 domaines), seuil 0,5996.}
 \label{tab:clf}
 \small
 \begin{tabular}{@{}lcc@{}}
 \toprule
-\textbf{Métrique} & \textbf{Validation (sélection)} & \textbf{Test (tenu à l'écart)} \\
+\textbf{Métrique} & \textbf{Moyenne $\pm$ écart-type} & \textbf{IC à 95 \%} \\
 \midrule
-Exactitude & 0,952 & 0,921 \\
-Précision & 0,973 & 0,945 \\
-Rappel & 0,931 & 0,897 \\
-F1 & 0,952 & 0,920 \\
-ROC-AUC & 0,984 & 0,979 \\
-Matrice de confusion (VN / FP / FN / VP) & 109 / 3 / 8 / 108 & 106 / 6 / 12 / 104 \\
+Exactitude & 0,9219 $\pm$ 0,0095 & 0,9136--0,9303 \\
+Précision & 0,9827 $\pm$ 0,0114 & 0,9727--0,9927 \\
+Rappel & 0,8618 $\pm$ 0,0119 & 0,8514--0,8723 \\
+F1 & 0,9182 $\pm$ 0,0079 & 0,9113--0,9251 \\
+ROC-AUC & 0,9842 $\pm$ 0,0062 & 0,9787--0,9897 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-La différence entre les deux colonnes est l'écart attendu entre une sélection et une mesure honnête :
-0,952 en validation, 0,921 en test. Le modèle est calibré, ce qui autorise à lire sa sortie comme une
-probabilité et non comme un simple rang.
+Les plis comptent 228 lignes chacun. La précision très haute et le rappel plus bas décrivent le
+compromis du seuil : le modèle rate environ une boutique frauduleuse sur sept et n'en accuse presque
+aucune à tort. Le modèle est calibré, ce qui autorise à lire sa sortie comme une probabilité et non
+comme un simple rang.
+
+Une précision sur ce protocole, parce qu'un jury la poserait : le jeu compte 1\,140 lignes sur
+1\,140 domaines distincts, un domaine par ligne. Regrouper par domaine ne change donc presque rien
+au découpage, et ces chiffres ne démontrent pas une résistance à une fuite entre domaines proches,
+puisqu'il n'y a pas deux lignes d'un même domaine à séparer. Le protocole groupé est le bon réflexe ;
+il n'est pas ici un test de robustesse.
 
 \section{Le modèle de prix attendu}
 
@@ -363,12 +380,12 @@ Les embeddings confondent des objets de même catégorie &
 Six paires de lunettes de soleil se ressemblent ; une correspondance visuelle reste \og proche \fg{}
 et jamais \og même image \fg{} & Réentraînement sur les produits, apprentissage métrique \\
 Le classifieur d'annonces décrit des boutiques, pas des annonces &
-Ses 0,921 portent sur des URL de boutiques étiquetées & Constituer un jeu d'annonces réelles \\
+Ses 0,922 portent sur des boutiques étiquetées, pas sur des annonces & Constituer un jeu d'annonces réelles \\
 Le modèle d'URL a un rappel de 0,703 &
 Il manque près d'un site frauduleux sur trois, par choix de seuil & Régler le seuil selon le coût
 relatif des deux erreurs \\
 Les deux classifieurs ne sont pas comparables &
-0,921 et 0,862 mesurent des méthodes et des données différentes & Ne jamais présenter l'écart comme
+0,922 et 0,862 mesurent des méthodes et des données différentes & Ne jamais présenter l'écart comme
 un progrès du modèle \\
 Le modèle de prix a appris un seul marchand de 2011 &
 La fourchette est plausible pour ce catalogue, pas pour le marché d'aujourd'hui & Réentraîner sur
@@ -424,7 +441,8 @@ Autour de ce noyau, le projet assemble une application complète : comptes avec 
 courriel et vérification humaine, historique des rapports avec instantané des preuves, panneau
 d'administration, extension de navigateur, et quatre modèles tabulaires évalués séparément. Le
 modèle d'URL, entraîné sur 7\,949 adresses de 7\,577 domaines et validé par plis groupés, atteint
-0,862 d'exactitude pour un rappel de 0,703 : un résultat utile et imparfait, publié tel quel.
+0,862 d'exactitude en validation croisée et un rappel de 0,743 au seuil livré de 0,40 : un résultat
+utile et imparfait, publié tel quel.
 
 Les perspectives se répartissent en trois groupes. Sur le plan de la recherche d'images, un index
 vectoriel remplacerait la comparaison exhaustive et permettrait un catalogue de plusieurs dizaines

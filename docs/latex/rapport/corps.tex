@@ -396,13 +396,17 @@ POST & \texttt{/api/analysis/scan-image/} & Revue d'image : où elle réapparaî
 POST & \texttt{/api/analysis/scan/} & Lire une page de boutique publique et enregistrer un rapport \\
 POST & \texttt{/api/analysis/complete/} & Revue combinée annonce, vendeur, prix, image \\
 POST & \texttt{/api/analysis/price/} & Anomalie de prix et prix attendu \\
-POST & \texttt{/api/analysis/url/} & Analyse structurelle et probabilité du modèle d'URL \\
+POST & \texttt{/api/analysis/url/} & Analyse structurelle : probabilité, seuil et drapeau \\
 GET & \texttt{/api/analysis/history/} & Rapports de l'utilisateur connecté \\
 GET & \texttt{/api/admin/summary/} & Compteurs du panneau, personnel seulement \\
 GET & \texttt{/api/health/} & État public de l'application et de la base \\
 \bottomrule
 \end{tabularx}
 \end{table}
+
+La réponse du modèle d'URL ne donne pas seulement \texttt{scam\_probability} : elle porte aussi le
+seuil de décision appliqué (\texttt{threshold}, 0,40) et un booléen \texttt{flagged} qui dit si la
+probabilité l'atteint, à côté du niveau lisible. Le client n'a donc pas à recoder la règle.
 
 Toute erreur inattendue sur un chemin \texttt{/api/} renvoie un objet JSON
 \texttt{\{"error": ..., "code": "server\_error"\}} plutôt qu'une page HTML que le client ne saurait
@@ -692,10 +696,17 @@ d'un logo, émetteur du certificat, signaux d'ancienneté, Trustpilot, Sitejabbe
 historiques (expiration du certificat, enregistrement du domaine) sont exclues, car elles
 introduiraient une information qui n'existe pas au moment d'un contrôle.
 
-Sur le découpage de test (20 \%, soit 228 lignes), le modèle livré atteint une exactitude de 0,921,
-une précision de 0,945, un rappel de 0,897, un F1 de 0,920 et un ROC-AUC de 0,979, avec un seuil de
-décision de 0,5996 choisi pour maximiser le F1. Ces chiffres décrivent ce jeu de données et ce
-découpage, rien de plus.
+Le modèle est évalué par validation croisée à cinq plis \emph{groupée par domaine enregistrable}, au
+seuil de décision de 0,5996 choisi pour maximiser le F1 : exactitude 0,9219 $\pm$ 0,0095 (IC à
+95 \% : 0,9136--0,9303), précision 0,9827 $\pm$ 0,0114, rappel 0,8618 $\pm$ 0,0119, F1 0,9182
+$\pm$ 0,0079 (0,9113--0,9251) et ROC-AUC 0,9842 $\pm$ 0,0062 (0,9787--0,9897). Une précision aussi
+haute pour un rappel plus bas dit le compromis du seuil : le modèle rate environ une boutique
+frauduleuse sur sept et n'en accuse presque aucune à tort.
+
+Il faut le dire sans détour : le jeu compte 1\,140 lignes sur 1\,140 domaines distincts, donc
+regrouper par domaine ne change presque rien au découpage. Le protocole groupé est appliqué parce
+que c'est le bon réflexe sur ce type de données, pas parce que ces chiffres auraient survécu à un
+test de fuite qu'ils ne pouvaient pas échouer. Ils décrivent ce jeu de données, rien de plus.
 
 \subsection{Prix : anomalie et attente}
 

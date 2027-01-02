@@ -233,7 +233,7 @@ reste à 2 bits au plus de son original, alors que la paire de produits distinct
 à 10 bits, ce qui justifie le seuil de 6 bits sur 64.
 
 Le second volet est un ensemble de modèles de fraude : un classifieur d'annonces en forêt
-aléatoire calibrée (exactitude 0,921 sur le test), un modèle d'anomalie de prix non supervisé et un
+aléatoire calibrée (exactitude 0,922 en validation croisée groupée), un modèle d'anomalie de prix non supervisé et un
 modèle de prix attendu par régression Ridge sur TF-IDF (R\textsuperscript{2} = 0,849), un modèle
 d'URL en gradient boosting entraîné sur 7\,949 adresses de 7\,577 domaines, et un moteur de risque
 qui renormalise les signaux disponibles. L'évaluation du modèle d'URL utilise une validation
@@ -263,8 +263,8 @@ The thresholds are measured, not guessed: on a 24-product catalogue a resized an
 stays within 2 bits of its original, while the closest pair of distinct products sits at 10 bits,
 which is what justifies the 6-of-64-bit threshold.
 
-The second part is a set of fraud models: a calibrated random-forest listing classifier (test
-accuracy 0.921), an unsupervised price-anomaly model and a Ridge expected-price model on TF-IDF
+The second part is a set of fraud models: a calibrated random-forest listing classifier (grouped
+cross-validation accuracy 0.922), an unsupervised price-anomaly model and a Ridge expected-price model on TF-IDF
 features (R\textsuperscript{2} = 0.849), a gradient-boosting URL model trained on 7,949 addresses
 from 7,577 domains, and a risk engine that renormalises the available signals. The URL model is
 evaluated with five-fold cross-validation grouped by registrable domain, so a site is never on

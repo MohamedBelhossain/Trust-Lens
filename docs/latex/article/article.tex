@@ -68,8 +68,8 @@ vraisemblance du prix annoncé, estimée par un modèle de régression entraîn�
 annonces. Un moteur de risque pondère les signaux et produit un verdict lisible, accompagné
 des preuves qui le justifient. Évalué en validation croisée groupée par domaine, le modèle
 d'URL atteint une exactitude de 0,862 (IC à 95\,\% : 0,855--0,869) et une AUC de 0,912 ; le
-classifieur d'annonces atteint 0,921 d'exactitude et 0,979 d'AUC sur un jeu de test tenu à
-l'écart ; le modèle de prix obtient un $R^2$ de 0,849. L'article documente aussi les limites
+classifieur d'annonces atteint 0,922 d'exactitude et 0,984 d'AUC en validation croisée groupée
+par domaine ; le modèle de prix obtient un $R^2$ de 0,849. L'article documente aussi les limites
 du système, en particulier sa dépendance à la couverture de l'index et la difficulté du cas
 où une boutique frauduleuse recycle des visuels légitimes sans les copier à l'identique.\par
 \vspace{0.45em}
@@ -85,8 +85,8 @@ on 7,949 addresses of which 2,593 are fraudulent; and price plausibility, estima
 regression model trained on 149,094 listings. A risk engine weights the signals and produces
 a readable verdict together with the evidence behind it. Under domain-grouped
 cross-validation the URL model reaches 0.862 accuracy (95\,\% CI: 0.855--0.869) and 0.912
-AUC; the listing classifier reaches 0.921 accuracy and 0.979 AUC on a held-out test set; the
-price model reaches an $R^2$ of 0.849. The paper also documents the system's limits, notably
+AUC; the listing classifier reaches 0.922 accuracy and 0.984 AUC under domain-grouped
+cross-validation; the price model reaches an $R^2$ of 0.849. The paper also documents the system's limits, notably
 its dependence on index coverage and the hard case of a fraudulent shop that recycles
 legitimate visuals without copying them exactly.\par
 \vspace{0.45em}
@@ -205,8 +205,9 @@ pour un temps de construction de 6,15\,s.
 \paragraph{API.} Un serveur Django expose une API JSON. Les routes couvrent l'analyse
 d'une URL (\code{POST /api/analyze}), la consultation d'un verdict
 (\code{GET /api/analyses/<id>}), l'historique, l'authentification et la vérification
-d'adresse électronique. Chaque réponse d'erreur suit une forme unique, ce qui simplifie le
-traitement côté client.
+d'adresse électronique. La réponse du modèle d'URL porte la probabilité, le seuil appliqué et
+un drapeau \code{flagged}, si bien que le client n'a pas à recoder la règle de décision.
+Chaque réponse d'erreur suit une forme unique, ce qui simplifie le traitement côté client.
 
 \paragraph{Données.} Le stockage combine une base relationnelle pour les analyses, les
 verdicts et les comptes, et un index de descripteurs pour la recherche de similarité. Le
@@ -347,6 +348,16 @@ sous-ensemble des boutiques, où la tâche est réellement difficile : distingue
 légitime d'une boutique frauduleuse, toutes deux marchandes, est bien plus dur que de
 séparer une boutique d'un site institutionnel.
 
+\subsection{Seuil de décision}
+
+Le seuil livré est 0,40, et non 0,50. Le balayage des scores hors pli montre pourquoi : à
+0,50 le modèle atteint une précision de 0,847 pour un rappel de 0,703 et un F1 de 0,768 ;
+à 0,40, la précision descend à 0,812 mais le rappel monte à 0,743 pour un F1 de 0,776. Pour
+un système d'alerte, une adresse signalée de trop coûte moins cher qu'une arnaque manquée,
+et 0,40 offre le même F1 que 0,35 avec une meilleure précision. Le tableau~\ref{tab:cv}
+rapporte les moyennes par pli au seuil de 0,50 : ce sont les chiffres de comparaison entre
+variantes, pas le point de fonctionnement livré.
+
 \subsection{Calibration}
 
 Un premier modèle entraîné sans domaines populaires produisait des scores aberrants :
@@ -363,15 +374,21 @@ désormais manquer un site douteux plutôt que d'en accuser un innocent.
 
 \subsection{Classifieur d'annonces}
 
-Un second modèle juge la fiche produit elle-même, à partir de son intitulé, de sa
-description et de son prix. Entraîné sur les annonces étiquetées, il atteint sur le jeu de
-test tenu à l'écart une exactitude de 0,921, une précision de 0,945, un rappel de 0,897,
-un F1 de 0,920 et une AUC de 0,979, pour un seuil de décision de 0,5996 et une matrice de
-confusion de 106 vrais négatifs, 6 faux positifs, 12 faux négatifs et 104 vrais positifs.
-Sur le jeu de validation, l'exactitude monte à 0,952 et l'AUC à 0,984. L'écart entre
-validation et test, environ trois points, mesure la variance d'un jeu de test de 228
-exemples : il invite à lire ces chiffres comme un ordre de grandeur et non comme une
-précision au millième.
+Un second modèle juge la boutique elle-même, à partir de signaux de forme et de
+réputation : longueur du domaine, présence de \code{www}, chiffres et tirets dans l'URL,
+moyens de paiement, type d'adresse de contact, certificat, Trustpilot, Sitejabber, Tranco.
+Il est évalué par validation croisée à cinq plis groupée par domaine enregistrable, au
+seuil de 0,5996 : exactitude 0,9219 $\pm$ 0,0095 (IC à 95\,\% : 0,9136--0,9303),
+précision 0,9827 $\pm$ 0,0114, rappel 0,8618 $\pm$ 0,0119, F1 0,9182 $\pm$ 0,0079
+(0,9113--0,9251) et AUC 0,9842 $\pm$ 0,0062 (0,9787--0,9897). La précision très haute et le
+rappel plus bas décrivent le compromis du seuil : le modèle rate environ une boutique
+frauduleuse sur sept et n'en accuse presque aucune à tort.
+
+Une précision sur ce protocole, parce qu'un lecteur attentif la demanderait : le jeu compte
+1\,140 lignes sur 1\,140 domaines distincts. Regrouper par domaine ne change donc presque
+rien au découpage, et ces chiffres ne démontrent pas une résistance à une fuite entre
+domaines proches, puisqu'il n'y a pas deux lignes d'un même domaine à séparer. Le protocole
+groupé est le bon réflexe ; il n'est pas ici un test de robustesse.
 
 \subsection{Modèle de prix}
 
@@ -440,9 +457,9 @@ Trust-Lens montre qu'un signal souvent négligé, la réutilisation d'images, su
 transformer un problème de confiance en un problème de recherche de similarité traitable
 avec des outils standards. Le système combine ce signal avec deux autres, l'URL et le prix,
 dans un verdict lisible et documenté. Les résultats obtenus en conditions honnêtes
-(validation croisée groupée par domaine, jeu de test tenu à l'écart) situent le modèle
-d'URL à 0,862 d'exactitude et 0,912 d'AUC, le classifieur d'annonces à 0,921 d'exactitude
-et 0,979 d'AUC, et le modèle de prix à un $R^2$ de 0,849.
+(validation croisée groupée par domaine, seuils réglés hors pli) situent le modèle
+d'URL à 0,862 d'exactitude et 0,912 d'AUC, le classifieur d'annonces à 0,922 d'exactitude
+et 0,984 d'AUC, et le modèle de prix à un $R^2$ de 0,849.
 
 Les prolongements naturels sont de trois ordres. Élargir l'index d'images, d'abord, car
 c'est la variable qui commande le rappel. Rendre les seuils adaptatifs ensuite, en
