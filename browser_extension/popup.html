@@ -8,13 +8,48 @@
   </head>
   <body>
     <main>
-      <div class="brand"><span class="mark">T</span><div><strong>TRUSTLENS</strong><small>Before you buy</small></div></div>
-      <h1>Check this page</h1>
-      <p>Open the current shop in TRUSTLENS and review its visible signals.</p>
-      <label for="appUrl">TRUSTLENS app address</label>
-      <input id="appUrl" type="url" placeholder="http://localhost:5173" />
-      <button id="check">Review current page <span>↗</span></button>
-      <div id="message" role="status"></div>
+      <header class="brand">
+        <span class="mark">T</span>
+        <div><strong>TRUSTLENS</strong><small>Check before you pay</small></div>
+        <button id="settings-toggle" class="ghost" title="Connection settings" aria-expanded="false">⚙</button>
+      </header>
+
+      <section id="settings" class="settings" hidden>
+        <label for="apiUrl">API address</label>
+        <input id="apiUrl" type="url" placeholder="http://127.0.0.1:8000/api" />
+        <label for="token">API token</label>
+        <input id="token" type="password" placeholder="Token from the TRUSTLENS sign-in" autocomplete="off" />
+        <label for="appUrl">App address</label>
+        <input id="appUrl" type="url" placeholder="http://localhost:5173" />
+        <button id="save" class="secondary">Save settings</button>
+        <p class="hint">Sign in to TRUSTLENS in this browser first; the token is stored only in this extension.</p>
+      </section>
+
+      <section id="page" class="card">
+        <p class="muted" id="page-status">Reading this page…</p>
+        <div class="page" id="page-detail" hidden>
+          <img id="page-image" alt="" />
+          <div>
+            <p class="title" id="page-title"></p>
+            <p class="muted" id="page-meta"></p>
+          </div>
+        </div>
+      </section>
+
+      <button id="check" class="primary" disabled>Check this product</button>
+      <p id="message" class="message" role="status"></p>
+
+      <section id="verdict" class="card verdict" hidden>
+        <div class="verdict-head">
+          <span id="level" class="level">UNKNOWN</span>
+          <span id="score" class="score"></span>
+        </div>
+        <p id="sentence" class="sentence"></p>
+        <ul id="matches" class="matches"></ul>
+        <a id="report" class="link" target="_blank" rel="noreferrer" hidden>Open the full report ↗</a>
+      </section>
+
+      <footer class="muted">Signals to review, not proof of fraud.</footer>
     </main>
     <script src="popup.js"></script>
   </body>
