@@ -51,7 +51,7 @@
   \vspace{0.25em}%
 }
 
-\newcommand{\kicker}[1]{{\footnotesize\color{brick}\textsc{#1}}\par\vspace{0.35em}}
+\newcommand{\kicker}[1]{\vspace{0.25em}{\footnotesize\color{brick}\textsc{#1}}\par\vspace{0.5em}}
 \newcommand{\bigfig}[2]{\includegraphics[width=#1\linewidth]{#2}}
 \newcommand{\plancard}[2]{%
   \begin{tikzpicture}[baseline=(n.base)]
@@ -168,16 +168,18 @@ Verdict : $<30$ probablement légitime \quad$\cdot$\quad $>60$ probablement frau
 \kicker{Architecture}
 \centering
 \begin{tikzpicture}[x=1cm,y=1cm, font=\scriptsize]
-  \foreach \i/\lab/\col in {0/{Client React + Vite}/teal, 1.55/{API Django (JSON)}/navy, 3.10/{Modèles : CBIR, URL, prix}/navy, 4.65/{PostgreSQL + index de descripteurs}/slate}{
-    \fill[\col, rounded corners=2pt] (0,-\i) rectangle (11.6,-\i+1.05);
-    \node[white, anchor=west] at (0.25,-\i+0.52) {\lab};
+  \foreach \i/\lab/\col in {0/{Client React + Vite}/teal, 1.30/{API Django (JSON)}/navy, 2.60/{Modèles : CBIR, URL, prix}/navy, 3.90/{PostgreSQL + index de descripteurs}/slate}{
+    \fill[\col, rounded corners=2pt] (0,-\i) rectangle (10.6,-\i+0.92);
+    \node[white, anchor=west] at (0.25,-\i+0.46) {\lab};
   }
-  \draw[-{Latex[length=2mm]}, thick, white] (11.2,-0.52) -- (11.2,-1.55);
-  \draw[-{Latex[length=2mm]}, thick, white] (11.2,-2.07) -- (11.2,-3.10);
-  \draw[-{Latex[length=2mm]}, thick, white] (11.2,-3.62) -- (11.2,-4.65);
-  \node[anchor=west, text=slate] at (0.25,-6.15) {4 écrans : accueil, tableau de bord, verdict, historique};
-  \node[anchor=west, text=slate] at (0.25,-6.65) {43 tests Django \quad$\cdot$\quad 12 tests modèles \quad$\cdot$\quad 5 tests client};
+  \foreach \a/\b in {0/1.30, 1.30/2.60, 2.60/3.90}{
+    \draw[-{Latex[length=2mm]}, thick, slate] (11.15,-\a-0.46) -- (11.15,-\b+0.46);
+  }
 \end{tikzpicture}
+
+\vspace{0.55em}
+{\scriptsize\color{slate}4 écrans : accueil, tableau de bord, verdict, historique \quad$\cdot$\quad
+43 tests Django \quad$\cdot$\quad 12 tests modèles \quad$\cdot$\quad 5 tests client}
 \end{frame}
 
 % ============================== 6. modèle image
@@ -313,7 +315,7 @@ Erreur relative médiane & 13,7\,\% \\
 \begin{frame}{Le verdict, avec ses preuves}
 \kicker{Démonstration}
 \centering
-\bigfig{0.86}{../commun/04-verdict.png}\\[0.4em]
+\includegraphics[height=5.25cm]{../commun/04-verdict.png}\\[0.4em]
 {\scriptsize\color{slate}Score agrégé, signaux qui l'ont produit, et les images de l'index
 qui expliquent la décision.}
 \end{frame}
