@@ -153,6 +153,17 @@ export default function Results() {
 
         <ImageReuseMatches reuse={report.image_reuse} />
 
+        {report.url_model?.available && <Panel className="p-5 sm:p-6">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <div className="text-[10px] font-semibold uppercase tracking-[.16em] text-teal-200">Address model</div>
+              <h2 className="mt-1 text-base font-semibold text-slate-100">{Math.round((report.url_model.scam_probability || 0) * 100)}% scam probability for this address</h2>
+              <p className="mt-1 text-xs text-slate-400">{report.url_model.model || "Gradient boosting on URL structure"}. A probability about the address, not a verdict about the shop.</p>
+            </div>
+            <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold ${levelTone(report.url_model.level)}`}>{report.url_model.level}</span>
+          </div>
+        </Panel>}
+
         <Panel className="p-5 sm:p-6">
           <div className="mb-3"><h2 className="text-base font-semibold text-slate-100">What we could not check</h2><p className="mt-1 text-xs text-slate-400">Unknown means TRUSTLENS had no data for that area. It is not a clean result.</p></div>
           {unknown.length ? <ul className="space-y-2.5">{unknown.map((item) => <li key={item.label} className="rounded-xl border border-slate-800 bg-[#10171e] px-3.5 py-3"><div className="flex items-center gap-2 text-xs font-semibold text-slate-300"><ShieldCheck size={13} className="text-slate-500" />{item.label}</div><p className="mt-1 text-[11px] leading-5 text-slate-400">{item.detail}</p></li>)}</ul> : <p className="rounded-xl border border-teal-300/15 bg-teal-300/[.04] px-3.5 py-3 text-xs text-teal-100">Every area in this report had enough data to be checked.</p>}

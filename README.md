@@ -175,24 +175,27 @@ Both pretrained networks are supported (`TRUSTLENS_EMBEDDING_MODEL=resnet50` swi
 
 Both are perfect at top-1 on this catalogue, so accuracy cannot separate them: MobileNetV2 stays the default (smaller, faster on CPU, vectors already stored) and ResNet50 is the documented option. Products store the model that produced their vector, and a search only compares vectors from the same model, so switching the setting requires re-embedding the catalogue (`seed_demo_catalog` or an admin re-save). The comparison is reproducible in [notebooks/compare_embedding_models.ipynb](notebooks/compare_embedding_models.ipynb) (Colab ready) and its raw output is `docs/embedding-model-comparison.json`.
 
-### Committed URL-risk model, trained on 4,949 verified sites
+### Committed URL-risk model, trained on 7,949 verified sites
 
-`person2_fraud_intelligence/models/url_risk_classifier_v1.joblib` is a gradient-boosting classifier on URL-structure features, trained on **4,949 rows from 4,600 domains**:
+`person2_fraud_intelligence/models/url_risk_classifier_v1.joblib` is a gradient-boosting classifier on URL-structure features, trained on **7,949 rows from 7,577 domains**:
 
 | Source | Licence | Rows (legit / scam) |
 | --- | --- | --- |
 | ScamFerret/artifact `expanded_dataset` (DIMVA 2025 artefact) | GPL-3.0 | 1,796 / 1,798 |
+| Majestic Million, top 200k, 3,000 sampled | CC BY 3.0 | 3,000 / 0 |
 | Mendeley Fraudulent and Legitimate Online Shops | CC BY 4.0 | 560 / 579 |
 | OpenPhish public feed (phishing links, not necessarily shops) | public feed | 0 / 216 |
 
 Evaluation uses **5-fold cross-validation grouped by registrable domain**, so a site never appears in both training and test folds:
 
-| Evaluation set | Accuracy | F1 | ROC-AUC |
-| --- | --- | --- | --- |
-| All 4,949 rows | 0.833 ± 0.012 (95% CI 0.822–0.844) | 0.846 ± 0.011 | 0.926 ± 0.009 |
-| Online-shopping subset only (1,139 rows) | 0.762 ± 0.018 (95% CI 0.746–0.778) | 0.773 ± 0.017 | 0.815 ± 0.025 |
+| Evaluation set | Accuracy | Precision | Recall | F1 | ROC-AUC |
+| --- | --- | --- | --- | --- | --- |
+| All 7,949 rows | 0.862 ± 0.008 (CI 0.855–0.869) | 0.847 ± 0.010 | 0.703 ± 0.017 | 0.768 ± 0.008 | 0.912 ± 0.010 |
+| Online-shopping subset only (1,139 rows) | 0.762 ± 0.018 (CI 0.746–0.778) | 0.751 ± 0.041 | 0.797 ± 0.023 | 0.773 ± 0.017 | 0.815 ± 0.025 |
 
-The earlier listing classifier reports higher numbers (accuracy 0.921, F1 0.920, ROC-AUC 0.979) but on a single row-level split with richer shop signals; the two are not directly comparable, and the report says why. `POST /api/analysis/url/` returns this model's probability as `url_model` next to the heuristic indicators.
+Adding the 3,000 popular domains as hard negatives raised overall accuracy from 0.833 to 0.862 and fixed a calibration problem that the earlier version had: `example.com` scored 0.65 scam probability before, 0.17 after, while an address built to look like a fake shop still scores 0.90. Recall on the mixed set is the weak point (0.70) because legitimate rows now outnumber scam rows, and the report says so rather than quoting accuracy alone.
+
+The earlier listing classifier reports higher numbers (accuracy 0.921, F1 0.920, ROC-AUC 0.979) but on a single row-level split with richer shop signals; the two are not directly comparable, and the report says why. `POST /api/analysis/url/` returns this model's probability as `url_model`, and a shop-link scan (`/api/analysis/scan/`) stores it in the report so the verdict page can show it.
 
 ## Checks and tests
 

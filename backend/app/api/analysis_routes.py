@@ -20,7 +20,7 @@ from backend.app.services.analysis_service import ModelsUnavailable, persist_ana
 from backend.app.services.shop_scanner import ScanError, scan_shop_page
 from person1_image_intelligence.src.image_hashing import perceptual_hash
 from backend.app.services.image_reuse import search_reuse
-from backend.app.services.ml_services import analyze_price, analyze_seller, analyze_url, generate_risk_report
+from backend.app.services.ml_services import analyze_price, analyze_seller, analyze_url, generate_risk_report, score_url
 
 
 def _service_error(exc: ModelsUnavailable) -> Response:
@@ -97,6 +97,8 @@ class ShopScanView(APIView):
         except (RuntimeError, ValueError) as exc:
             return Response({"error": str(exc)}, status=status.HTTP_422_UNPROCESSABLE_ENTITY)
         report_data["source_evidence"] = scanned["evidence"]
+        # The trained URL model answers about the address itself, next to the page evidence.
+        report_data["url_model"] = score_url(listing.get("url", ""))
         report = persist_analysis_report(
             user=request.user, listing_data=listing, seller_data={}, image_analysis=image_analysis, report_data=report_data
         )

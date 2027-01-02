@@ -405,3 +405,22 @@ class ImageRobustnessTests(APITestCase):
         product.image.save("late.png", SimpleUploadedFile("late.png", png_bytes((15, 15, 15), seed=13)), save=True)
         second = self.upload(png_bytes((15, 15, 15), seed=13))
         self.assertGreaterEqual(second.data["report_data"]["image_reuse"]["same_image_count"], 1)
+
+
+class ShopScanUrlModelTests(APITestCase):
+    """The address model is part of a shop-link review, not only the URL endpoint."""
+
+    def test_score_url_returns_a_probability_for_a_shop_address(self):
+        from backend.app.services.ml_services import score_url
+
+        result = score_url("http://secure-shop-verify-login.example-account.top/checkout")
+        self.assertTrue(result["available"])
+        self.assertGreaterEqual(result["scam_probability"], 0.0)
+        self.assertLessEqual(result["scam_probability"], 1.0)
+        self.assertIn(result["level"], {"LOW", "MEDIUM", "HIGH"})
+
+    def test_score_url_says_so_when_the_address_is_unusable(self):
+        from backend.app.services.ml_services import score_url
+
+        result = score_url("javascript:alert(1)")
+        self.assertFalse(result["available"])

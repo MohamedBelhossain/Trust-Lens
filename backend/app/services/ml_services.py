@@ -42,6 +42,17 @@ def analyze_seller(seller: Mapping[str, Any] | None) -> dict[str, Any]:
     return _analyze_seller(seller)
 
 
+def score_url(url: str) -> dict[str, Any]:
+    """Only the trained URL classifier's verdict about the address."""
+    classifier = get_url_classifier()
+    if classifier is None:
+        return {"available": False, "reason": "No trained URL classifier is installed."}
+    try:
+        return classifier.predict(url)
+    except (TypeError, ValueError):
+        return {"available": False, "reason": "The URL could not be scored"}
+
+
 def analyze_url(url: str, *, domain_age_days: Any = None) -> dict[str, Any]:
     """Heuristic URL indicators, plus the trained URL-risk probability when installed."""
     result = _analyze_url(url, domain_age_days=domain_age_days)
