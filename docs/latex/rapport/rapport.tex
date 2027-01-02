@@ -230,7 +230,9 @@ empreinte perceptuelle de 64 bits (DCT) et un vecteur visuel de 1\,280 dimension
 MobileNetV2, puis compare ces signatures au catalogue et aux rapports antérieurs. Les seuils ne
 sont pas choisis à vue : sur un catalogue de 24 produits, une copie redimensionnée et recompressée
 reste à 2 bits au plus de son original, alors que la paire de produits distincts la plus proche est
-à 10 bits, ce qui justifie le seuil de 6 bits sur 64.
+à 10 bits, ce qui justifie le seuil de 6 bits sur 64. À l'échelle, sur un catalogue de 288
+produits et 150 requêtes transformées, le produit d'origine reste premier dans 138 à 149 cas selon
+la transformation ; la composition sur un fond étranger reste le point faible, à 124.
 
 Le second volet est un ensemble de modèles de fraude : un classifieur d'annonces en forêt
 aléatoire calibrée (exactitude 0,922 en validation croisée groupée), un modèle d'anomalie de prix non supervisé et un
@@ -250,7 +252,7 @@ Django, 12 tests \texttt{pytest} et 5 tests unitaires du client.
 \noindent\textbf{Mots-clés :} recherche d'images par le contenu, hachage perceptuel, apprentissage
 profond, détection de fraude, validation croisée groupée, Django, React.
 
-\vspace{2em}
+\clearpage
 \tetenonnunmee{Abstract}
 
 \app{} helps a shopper review an online offer before paying. A shop link, a product photo or a
@@ -261,7 +263,9 @@ photograph. For every image the project builds a 64-bit DCT perceptual hash and 
 visual embedding from MobileNetV2, then compares both against the catalogue and earlier reports.
 The thresholds are measured, not guessed: on a 24-product catalogue a resized and recompressed copy
 stays within 2 bits of its original, while the closest pair of distinct products sits at 10 bits,
-which is what justifies the 6-of-64-bit threshold.
+which is what justifies the 6-of-64-bit threshold. At scale, on a 288-product catalogue with 150
+transformed queries, the original product still ranks first in 138 to 149 cases depending on the
+transformation; compositing onto a foreign background is the remaining weak point, at 124.
 
 The second part is a set of fraud models: a calibrated random-forest listing classifier (grouped
 cross-validation accuracy 0.922), an unsupervised price-anomaly model and a Ridge expected-price model on TF-IDF

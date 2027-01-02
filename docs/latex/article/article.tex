@@ -265,15 +265,16 @@ ResNet50 restant disponible par configuration. Les deux modèles atteignent un t
 1,00 sur cette tâche, classement par embedding seul : la difficulté du recadrage ne
 résidait donc pas dans le descripteur mais dans la règle appliquée au-dessus.
 
-Cette règle a depuis été corrigée, et la mesure avant/après sur les mêmes 24 produits le
-montre. Une photo recadrée note entre 0,69 et 0,97 contre son propre produit, tandis qu'un
-produit différent peut atteindre 0,82 : l'ancien plancher de 0,85 jetait la vraie
-correspondance avant tout classement. Le classement part désormais de 0,78 et l'empreinte
-perceptuelle ne sert plus que de confirmation. Le produit d'origine passe de 19 à 23
-ré-identifications sur 24 pour un recadrage de coin, de 8 à 21 pour un recadrage central de
-30 \%, et de 6 à 20 pour une rotation de 5\textdegree{}. Le hachage par tuiles n'apporte pas
-ce gain : seul, il ne récupère qu'une image sur 24 sur le recadrage de coin, les tuiles
-uniformes se mettant à égalité ; le gain vient du vecteur MobileNetV2.
+Cette règle a depuis été corrigée, et le banc d'essai à l'échelle le mesure : 150
+photographies du catalogue, transformées, contre 288 produits. L'ancien plancher de 0,78
+jetait la vraie correspondance avant tout classement, puisqu'une copie recadrée note entre
+0,69 et 0,97 et qu'un produit différent peut atteindre 0,90. Au plancher livré de 0,55, le
+produit d'origine reste premier 149 fois sur 150 après recompression, 146 fois après un
+recadrage de coin (139 avant), 138 fois après un recadrage central de 30 \% (83 avant) et
+146 fois après une rotation de 5\textdegree{} (143 avant). Le miroir et les niveaux de gris
+passent 149 fois sur 150 dans les deux réglages. Le hachage par tuiles n'apporte pas ce gain :
+seul, il ne récupère qu'une image sur 24 sur le recadrage de coin, les tuiles uniformes se
+mettant à égalité ; le gain vient du vecteur MobileNetV2.
 
 \subsection{Seuils et décision}
 
@@ -281,16 +282,16 @@ Deux seuils séparent trois situations. Une distance de Hamming inférieure ou �
 6 bits entre hachages perceptuels signale la \emph{même image} : la copie est probablement
 directe ; une copie recadrée reçoit le même libellé lorsque la similarité atteint 0,90 et
 que les tuiles locales concordent (distance de tuiles au plus 12 bits). Le classement
-retient ensuite tout candidat dont la similarité atteint 0,78 : l'image est présentée comme
+retient ensuite tout candidat dont la similarité atteint 0,55 : l'image est présentée comme
 \emph{visuellement proche}, avec son score. En dessous de ce plancher, aucune conclusion
 n'est tirée de l'image seule.
 
-Ces seuils ne sont pas des constantes choisies au hasard : ils ont été fixés sur la
-distribution des similarités entre produits distincts, dont la moyenne est de 0,30 et le
-95\textsuperscript{e} centile de 0,50 pour MobileNetV2, tandis qu'une copie recadrée note
-entre 0,69 et 0,97 contre son propre produit. Le plancher de 0,78 tombe donc au-dessus du
-bruit inter-produits et sous la plage d'une vraie copie, au prix d'un rappel plus faible sur
-les copies très retouchées.
+Ce plancher est calibré sur un catalogue de 288 produits réels : une photographie étrangère
+y plafonne à 0,43, pour une médiane de 0,33, tandis qu'une copie recadrée note entre 0,69 et
+0,97 contre son propre produit. Il ne peut pas être serré davantage, parce que deux produits
+différents du catalogue atteignent 0,90 de similarité entre eux : c'est le classement, et non
+le seuil, qui doit décider de l'ordre. L'ancien plancher de 0,78, calibré sur 24 produits,
+était trop haut et écartait de vraies correspondances notant entre 0,55 et 0,78.
 
 \subsection{Recherche}
 
@@ -457,15 +458,16 @@ visuelles correspondantes.}
 Une boutique qui recycle un visuel jamais indexé ne déclenchera aucun signal. C'est la
 limite structurelle du système, et elle est irréductible sans accès à un index plus vaste.
 
-\paragraph{Copies retouchées.} Le plancher de 0,78 et le seuil de 6 bits attrapent les copies
-directes et les retouches légères. Sur 24 produits, le produit d'origine est classé premier
-24 fois sur 24 après recompression, 23 fois après un recadrage de coin, 21 fois après un
-recadrage central de 30 \% et 20 fois après une rotation de 5\textdegree{}. Une image
-recolorée, mise en miroir ou recomposée sur un autre fond n'a pas encore été mesurée, et le
-plancher de 0,78 est calibré sur ce seul catalogue de 24 produits : il devra être remesuré
-sur un catalogue plus grand. Un plancher à 0,50 récupérerait les 24 cas, mais ramènerait le
-catalogue entier pour toute image étrangère, ce qui ferait passer une image inconnue pour une
-correspondance.
+\paragraph{Copies retouchées.} Le plancher de 0,55 et le seuil de 6 bits attrapent les copies
+directes et la plupart des retouches : sur 150 requêtes contre 288 produits, le produit
+d'origine est classé premier 146 fois après un recadrage de coin, 138 fois après un recadrage
+central, 146 fois après une rotation, 149 fois après un miroir ou une mise en niveaux de gris.
+La composition est le trou qui reste : une image collée à 65 \% sur une autre photographie
+n'est retrouvée que 124 fois sur 150, parce que le fond prend le dessus sur le descripteur. Le
+remède est un contrôle qui tient compte du fond avant l'extraction du vecteur, pas un autre
+réseau ; il n'est pas fait. Deux réserves accompagnent ces chiffres : le jeu d'images
+étrangères qui justifie le 0,55 ne compte que six photographies, et le catalogue est fait
+d'emballages alimentaires et de biens de consommation, ni mode ni électronique.
 
 \paragraph{Biais des sources.} Les étiquettes proviennent de listes publiques, qui
 contiennent ce qui a été signalé, pas tout ce qui existe. Un site frauduleux récent et

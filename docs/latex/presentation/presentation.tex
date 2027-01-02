@@ -219,14 +219,14 @@ Verdict : $<30$ probablement légitime \quad$\cdot$\quad $>60$ probablement frau
 \textbf{Situation} & \textbf{Seuil} & \textbf{Lecture} \\
 \midrule
 Même image & Hamming $\le 6$ & copie directe \\
-Proche visuellement & cosinus $\ge 0{,}78$ & autre produit \\
+Proche visuellement & cosinus $\ge 0{,}55$ & autre produit \\
 Rien de concluant & en dessous & aucune preuve \\
 \bottomrule
 \end{tabular}
 \vspace{0.7em}
 \begin{itemize}
   \item Copie \emph{recadrée} = \og même image \fg{} si cosinus $\ge 0{,}90$ et tuiles concordantes.
-  \item Entre produits distincts : 0,30 en moyenne ; une copie recadrée note 0,69 à 0,97.
+  \item Plancher 0,55 : une photographie étrangère plafonne à 0,43 sur 288 produits ; deux produits différents montent à 0,90, donc c'est le classement qui tranche.
 \end{itemize}
 \end{column}
 \begin{column}{0.42\linewidth}
@@ -234,13 +234,13 @@ Rien de concluant & en dessous & aucune preuve \\
 \begin{tikzpicture}
 \begin{axis}[width=5.0cm, height=4.0cm, ybar interval, ymin=0,
   xlabel={\scriptsize similarité cosinus}, ylabel={\scriptsize densité},
-  xtick={0,0.3,0.5,0.78,1}, xticklabel style={font=\tiny},
+  xtick={0,0.3,0.55,1}, xticklabel style={font=\tiny},
   yticklabel style={font=\tiny}, axis lines=left, ytick=\empty,
   bar width=1, xmajorgrids=false, grid style=rulegray]
 \addplot[fill=teal, draw=none] coordinates {(0,2.2)(0.1,1.4)(0.2,0.9)(0.3,0.6)(0.4,0.4)(0.5,0.3)(0.6,0.18)(0.7,0.1)(0.8,0.06)(0.9,0.04)(1,0.02)};
 \end{axis}
 \end{tikzpicture}\\
-{\scriptsize\color{slate}Le plancher de 0,78 tombe loin dans la queue.}
+{\scriptsize\color{slate}Le plancher de 0,55 sépare l'étranger (0,43) de la copie.}
 \end{column}
 \end{columns}
 \end{frame}
@@ -275,33 +275,31 @@ Top-1 = 1,00 pour les deux, classement par embedding seul.}
 \end{frame}
 
 % ============================== 8b. recadrage
-\begin{frame}{Le recadrage : le classement n'était pas le problème}
+\begin{frame}{À l'échelle : 288 produits, 150 requêtes}
 \kicker{Correction mesurée}
 \begin{columns}[T]
-\begin{column}{0.44\linewidth}
+\begin{column}{0.46\linewidth}
 \footnotesize
 \begin{tabular}{@{}lcc@{}}
 \toprule
-\textbf{Variante (24 produits)} & \textbf{Avant} & \textbf{Après} \\
+\textbf{Transformation} & \textbf{0,78} & \textbf{0,55} \\
 \midrule
-Redimensionnement + JPEG & 24 & 24 \\
-Recadrage 20 \% (coin) & 19 & \textbf{23} \\
-Recadrage 30 \% (centre) & 8 & \textbf{21} \\
-Rotation 5\textdegree{} & 6 & \textbf{20} \\
+Redimensionnement + JPEG & 149 & 149 \\
+Recadrage 20 \% (coin) & 139 & \textbf{146} \\
+Recadrage 30 \% (centre) & 83 & \textbf{138} \\
+Rotation 5\textdegree{} & 143 & \textbf{146} \\
+Miroir / niveaux de gris & 149 & 149 \\
+Collée sur une autre photo & 22 & \textbf{124} \\
 \bottomrule
-\end{tabular}
-\vspace{0.7em}
-
-{\scriptsize Produit d'origine classé premier, même protocole avant et après ; mesures dans
-\texttt{docs/crop-robustness.json}.}
+\end{tabular}\par\vspace{0.5em}
+{\scriptsize Top-1 sur 150 requêtes, avant et après le plancher livré.}
 \end{column}
-\begin{column}{0.52\linewidth}
+\begin{column}{0.50\linewidth}
 \footnotesize
 \begin{itemize}
-  \item L'ancienne règle jetait tout candidat sous 0,85 : une copie recadrée note 0,69--0,97, un autre produit jusqu'à 0,82.
-  \item Le vecteur classe désormais dès 0,78 ; l'empreinte ne sert plus que de confirmation.
-  \item Les tuiles seules ne récupèrent qu'\textbf{1 image sur 24} : le gain vient de MobileNetV2, pas du hachage local.
-  \item À 0,50, les 24 cas passent, mais toute image étrangère ramène le catalogue entier.
+  \item Le classement n'a jamais été le problème : l'ancien plancher de 0,78 jetait les vraies copies qui notent 0,55--0,78.
+  \item Le plancher de 0,55 est calibré : une photographie étrangère plafonne à 0,43.
+  \item La composition reste le trou : le fond prend le dessus sur le descripteur, d'où un contrôle du fond à venir, pas un autre réseau.
 \end{itemize}
 \end{column}
 \end{columns}
@@ -424,7 +422,7 @@ Plafond librement obtenable : environ 180\,000 domaines ; les millions cités da
 \textbf{\color{brick}Limites}
 \begin{itemize}
   \item L'index borne le rappel : une image jamais indexée ne déclenche rien.
-  \item Une copie très retouchée reste fragile : 21/24 sur un recadrage de 30 \%, 20/24 sur une rotation.
+  \item Une copie sur un fond étranger reste fragile : 124/150, le fond prend le dessus sur le descripteur.
   \item Les étiquettes viennent de listes publiques : ce qui est signalé, pas tout ce qui existe.
   \item Un faux positif accuse un commerçant honnête.
 \end{itemize}

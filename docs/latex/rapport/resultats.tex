@@ -257,13 +257,15 @@ Marge disponible sur le catalogue & paire distincte la plus proche à 10 bits \\
 Copie redimensionnée et recompressée & médiane 0 bit, maximum 2 bits \\
 Recadrage de 20 \% (empreinte) & médiane 28 bits \\
 Vecteur visuel & 1\,280-D (MobileNetV2) ou 2\,048-D (ResNet50), normé L2 \\
-Plancher de recherche & cosinus 0,78 \\
+Plancher de recherche & cosinus 0,55 (calibré sur 288 produits) \\
 Même image recadrée & cosinus 0,90 et tuiles $\leq$ 12 bits \\
-Similarité entre produits différents & moyenne 0,30 ; 95\textsuperscript{e} centile 0,50 \\
-Ré-identification, recompression & 24 sur 24 (24 avant correction) \\
-Ré-identification, recadrage de 20 \% & 23 sur 24 (19 avant) \\
-Ré-identification, recadrage de 30 \% & 21 sur 24 (8 avant) \\
-Ré-identification, rotation de 5\textdegree{} & 20 sur 24 (6 avant) \\
+Meilleur autre produit (288 produits) & médiane 0,63 ; maximum 0,90 \\
+Photographie étrangère & médiane 0,33 ; maximum 0,43 \\
+Ré-identification, 150 requêtes : recompression & 149 sur 150 \\
+\quad recadrage de 20 \% (coin) & 146 sur 150 (139 avant) \\
+\quad recadrage de 30 \% (centre) & 138 sur 150 (83 avant) \\
+\quad rotation de 5\textdegree{} & 146 sur 150 (143 avant) \\
+\quad collée sur une autre photographie & 124 sur 150 (22 avant) \\
 Temps de recherche, 5\,000 produits & 0,96 ms (contre 4,37 ms en boucle) \\
 \bottomrule
 \end{tabularx}
@@ -415,12 +417,14 @@ correspondante.
 \toprule
 \textbf{Limite} & \textbf{Conséquence} & \textbf{Piste} \\
 \midrule
-Le catalogue compte 24 produits de démonstration &
-Les chiffres de recherche valent pour ce catalogue ; ils ne disent rien d'un catalogue de plusieurs
-dizaines de milliers d'articles & Index vectoriel (FAISS), produit quantifié \cite{jegou2011} \\
-L'empreinte perceptuelle n'est pas invariante au cadrage &
-21 sur 24 après un recadrage de 30 \% (8 avant correction) ; le plancher de 0,78 est calibré sur 24
-produits & Index multi-échelles, points d'intérêt \cite{monga2006} \\
+Le catalogue compte 288 produits, emballages alimentaires et biens de consommation &
+Les chiffres de recherche valent pour ce catalogue ; ni la mode ni l'électronique n'y sont
+représentés & Index vectoriel (FAISS), produit quantifié \cite{jegou2011} \\
+La composition sur un fond étranger reste le point faible &
+124 requêtes sur 150 seulement : le fond prend le dessus sur le descripteur & Contrôle tenant compte
+du fond avant l'extraction du vecteur \\
+Le plancher est calibré sur six photographies étrangères &
+0,43 est indicatif, pas une distribution & Jeu d'images étrangères plus large \\
 Les embeddings confondent des objets de même catégorie &
 Six paires de lunettes de soleil se ressemblent ; une correspondance visuelle reste \og proche \fg{}
 et jamais \og même image \fg{} & Réentraînement sur les produits, apprentissage métrique \\
@@ -480,9 +484,10 @@ Le projet part d'une question simple, posée par un acheteur devant une offre : 
 apparaît-elle ailleurs ? Il y répond par deux signatures complémentaires, une empreinte perceptuelle
 de 64 bits pour la copie quasi identique et un vecteur de réseau profond pour la ressemblance, avec
 des seuils justifiés par la mesure : 6 bits sur 64 parce que la paire de produits distincts la plus
-proche est à 10 bits, et un plancher de 0,78 parce que la similarité entre produits différents se
-situe autour de 0,30 et qu'une copie recadrée note de 0,69 à 0,97. Ce plancher, corrigé après
-mesure, fait passer la ré-identification d'une copie recadrée de 8 à 21 cas sur 24.
+proche est à 10 bits, et un plancher de 0,55, calibré sur 288 produits où une photographie
+étrangère plafonne à 0,43. Ce plancher, corrigé après mesure, fait passer la ré-identification d'un
+recadrage central de 83 à 138 requêtes sur 150 ; la composition sur un fond étranger reste le point
+faible, à 124.
 
 Autour de ce noyau, le projet assemble une application complète : comptes avec activation par
 courriel et vérification humaine, historique des rapports avec instantané des preuves, panneau

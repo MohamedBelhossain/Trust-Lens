@@ -37,7 +37,7 @@
 \contentsline {subsection}{\numberline {4.1.4}Décision et seuils}{11}{subsection.4.1.4}%
 \contentsline {subsection}{\numberline {4.1.5}Comparaison des deux extracteurs}{11}{subsection.4.1.5}%
 \contentsline {subsection}{\numberline {4.1.6}Coût de la recherche}{12}{subsection.4.1.6}%
-\contentsline {subsection}{\numberline {4.1.7}Robustesse au recadrage}{12}{subsection.4.1.7}%
+\contentsline {subsection}{\numberline {4.1.7}Robustesse à sept transformations}{12}{subsection.4.1.7}%
 \contentsline {section}{\numberline {4.2}Détection de fraude}{13}{section.4.2}%
 \contentsline {subsection}{\numberline {4.2.1}Classifieur d'annonces}{13}{subsection.4.2.1}%
 \contentsline {subsection}{\numberline {4.2.2}Prix : anomalie et attente}{14}{subsection.4.2.2}%

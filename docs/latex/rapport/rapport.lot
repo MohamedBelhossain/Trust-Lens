@@ -10,7 +10,7 @@
 \addvspace {10\p@ }
 \contentsline {table}{\numberline {4.1}{\ignorespaces Comparaison des deux extracteurs sur les 24 produits du catalogue de démonstration.}}{11}{table.caption.19}%
 \contentsline {table}{\numberline {4.2}{\ignorespaces Coût d'une recherche selon la taille du catalogue, par requête.}}{12}{table.caption.20}%
-\contentsline {table}{\numberline {4.3}{\ignorespaces Ré-identification avant et après la correction du classement, sur les 24 produits du catalogue.}}{13}{table.caption.22}%
+\contentsline {table}{\numberline {4.3}{\ignorespaces Ré-identification à l'échelle : 150 requêtes contre 288 produits, au plancher précédent (0,78) et au plancher livré (0,55).}}{13}{table.caption.22}%
 \contentsline {table}{\numberline {4.4}{\ignorespaces Composition du jeu de données du modèle d'URL.}}{14}{table.caption.23}%
 \contentsline {table}{\numberline {4.5}{\ignorespaces Poids du moteur de risque et seuils de priorité.}}{15}{table.caption.25}%
 \addvspace {10\p@ }
