@@ -136,6 +136,8 @@ Complete-analysis request shape:
 }
 ```
 
+Every complete-analysis response carries `explanations`, ordered from the most concrete evidence: the price-versus-market deviation in words, seller and URL indicators, image-reuse findings, then the strongest model contributions. The price deviation is computed from `price` and `average_market_price` even when no trained price reference exists, so an obviously underpriced listing is explained without a model. For example, an iPhone 18 Pro listed at 100 USD against a 780 USD market average, from a six-day-old seller whose image is reused, returns `MEDIUM` with "Listed at 100 USD, 87% below the 780 USD market average" first.
+
 Person 1 and Person 2 share the four image fields in this request. Django validates them and passes them through the ML integration adapter. The API returns `400` for invalid input, `401` for missing/invalid auth, `404` for inaccessible report IDs, and `503` for missing trained artifacts. `/api/analysis/scan-image/` uses saved flagged-image references and does not require the fraud classifier. A screenshot with no known match is inconclusive; add the shop URL for the broader model-backed review.
 
 The optional `product.shop_signals` object can carry observed payment methods, contact-email type, SSL issuer details, domain-age category, review presence and score, and Tranco listing signals. The shop scanner automatically extracts a smaller subset from page HTML and JSON-LD. Domain age, independent review scores, seller history, market-price comparisons, and broad image-reuse results are not available from a single page scan and are shown as missing when not supplied.

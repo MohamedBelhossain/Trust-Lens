@@ -96,6 +96,11 @@ class RiskEngine:
         score = None if active_weight == 0 else round(100 * sum(self.weights[name] * value for name, value in signals.items()) / active_weight)
         level = "UNKNOWN" if score is None else "HIGH" if score >= self.high_threshold else "MEDIUM" if score >= self.medium_threshold else "LOW"
         explanations: list[str] = []
+        price_reason, market_signal = _price_vs_market(listing)
+        if price_reason:
+            explanations.append(price_reason)
+        if "price" not in signals and market_signal is not None:
+            signals["price"] = market_signal
         if price_result and price_result["is_anomaly"]:
             explanations.append("The listing price is unusual relative to the fitted price reference.")
         explanations.extend(seller_result["risk_indicators"])
@@ -191,6 +196,39 @@ def _boolean(value: Any) -> bool | None:
         return bool(value)
     return None
 
+
+
+def _price_vs_market(listing: Mapping[str, Any]) -> tuple[str | None, float | None]:
+    """Readable price-versus-market sentence plus a deterministic signal.
+
+    This works without any trained artifact: it only compares the supplied
+    listing price with the supplied market average. The signal is used only
+    when no trained price reference is available.
+    """
+    try:
+        price = float(listing.get("price"))
+        market = float(listing.get("average_market_price"))
+    except (TypeError, ValueError):
+        return None, None
+    if not (math.isfinite(price) and math.isfinite(market)) or price <= 0 or market <= 0:
+        return None, None
+    difference = (price - market) / market * 100
+    currency = str(listing.get("currency") or "").strip().upper()
+    unit = f" {currency}" if currency else ""
+    if abs(difference) < 1:
+        reason = f"Listed at {price:,.0f}{unit}, in line with the {market:,.0f}{unit} market average"
+    else:
+        direction = "below" if difference < 0 else "above"
+        reason = f"Listed at {price:,.0f}{unit}, {abs(difference):.0f}% {direction} the {market:,.0f}{unit} market average"
+    if difference <= -60:
+        signal = 0.9
+    elif difference <= -40:
+        signal = 0.7
+    elif difference <= -20:
+        signal = 0.4
+    else:
+        signal = None
+    return reason, signal
 
 def _missing_price_result(product_id: Any = None) -> dict[str, Any]:
     return {
