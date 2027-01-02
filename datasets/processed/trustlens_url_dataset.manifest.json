@@ -1,0 +1,47 @@
+{
+  "generated_at": "2026-01-02",
+  "dedupe": "by registrable domain; conflicting labels dropped",
+  "rows": 180268,
+  "domains": 180268,
+  "class_balance": {
+    "1": 157968,
+    "0": 22300
+  },
+  "sources": [
+    {
+      "source": "ScamFerret/artifact expanded_dataset (DIMVA 2025)",
+      "licence": "GPL-3.0",
+      "provenance": "https://github.com/ScamFerret/artifact",
+      "rows_used": 4000,
+      "categories": "online shopping (7 languages), cryptocurrency, investment, technical support"
+    },
+    {
+      "source": "Mendeley Fraudulent and Legitimate Online Shops",
+      "licence": "CC BY 4.0",
+      "provenance": "DOI 10.17632/m7xtkx7g5m.1",
+      "rows_used": 1140,
+      "categories": "online shopping"
+    },
+    {
+      "source": "OpenPhish public feed",
+      "licence": "public feed, no explicit licence",
+      "provenance": "https://openphish.com/feed.txt",
+      "rows_used": 236,
+      "categories": "phishing"
+    },
+    {
+      "source": "Phishing.Database active domains",
+      "licence": "MIT",
+      "provenance": "https://github.com/Phishing-Database/Phishing.Database",
+      "rows_used": 370711,
+      "categories": "phishing"
+    },
+    {
+      "source": "Majestic Million, top 500k, 20,000 sampled",
+      "licence": "CC BY 3.0",
+      "provenance": "https://downloads.majestic.com/majestic_million.csv",
+      "rows_used": 20000,
+      "categories": "popular domains"
+    }
+  ]
+}

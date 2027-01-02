@@ -96,6 +96,9 @@ class UrlRiskClassifier:
     #: decision threshold sits below 0.5. Measured out-of-fold on the merged set:
     #: 0.50 gives precision 0.847 / recall 0.703 / F1 0.768, 0.40 gives 0.812 / 0.743 / 0.776.
     decision_threshold: float = 0.40
+    #: Weight classes inversely to their frequency. Off by default: the curated set
+    #: is close to balanced, and weighting it only moves precision against recall.
+    balanced: bool = False
     folds: int = 5
     model: GradientBoostingClassifier | None = None
     metrics: dict[str, Any] = field(default_factory=dict)
@@ -109,8 +112,11 @@ class UrlRiskClassifier:
         splitter = GroupKFold(n_splits=self.folds)
         per_fold = []
         for fold, (train_idx, test_idx) in enumerate(splitter.split(X, y, groups), start=1):
-            model = GradientBoostingClassifier(random_state=seed + fold, n_estimators=200, max_depth=3, learning_rate=0.08)
-            model.fit(X[train_idx], y[train_idx])
+            model = GradientBoostingClassifier(random_state=seed + fold, n_estimators=150, max_depth=3, learning_rate=0.1)
+            if self.balanced:
+                model.fit(X[train_idx], y[train_idx], sample_weight=_balanced_weights(y[train_idx]))
+            else:
+                model.fit(X[train_idx], y[train_idx])
             probabilities = model.predict_proba(X[test_idx])[:, 1]
             predictions = (probabilities >= 0.5).astype(int)
             per_fold.append({
@@ -128,8 +134,11 @@ class UrlRiskClassifier:
     def fit(self, frame: pd.DataFrame, *, seed: int = 42) -> "UrlRiskClassifier":
         X = frame[FEATURE_KEYS].to_numpy(dtype=float)
         y = frame["label"].to_numpy()
-        self.model = GradientBoostingClassifier(random_state=seed, n_estimators=200, max_depth=3, learning_rate=0.08)
-        self.model.fit(X, y)
+        self.model = GradientBoostingClassifier(random_state=seed, n_estimators=150, max_depth=3, learning_rate=0.1)
+        if self.balanced:
+            self.model.fit(X, y, sample_weight=_balanced_weights(y))
+        else:
+            self.model.fit(X, y)
         self.metrics = self.cross_validate(frame, seed=seed)
         self.metrics["decision_threshold"] = self.decision_threshold
         self.metrics["rows"] = int(len(frame))
@@ -174,6 +183,13 @@ class UrlRiskClassifier:
         if not isinstance(model, cls) or not model.fitted:
             raise ValueError("The file is not a fitted UrlRiskClassifier")
         return model
+
+
+def _balanced_weights(labels: np.ndarray) -> np.ndarray:
+    """Class weights so a 7:1 scam-to-legitimate mix does not drown the smaller class."""
+    counts = np.bincount(labels.astype(int), minlength=2)
+    weights = np.where(counts > 0, len(labels) / (2.0 * np.maximum(counts, 1)), 0.0)
+    return weights[labels.astype(int)]
 
 
 def _summarise(per_fold: list[dict[str, Any]]) -> dict[str, Any]:
