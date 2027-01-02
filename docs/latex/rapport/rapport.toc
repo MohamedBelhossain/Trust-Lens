@@ -9,58 +9,58 @@
 \contentsline {section}{\numberline {1.3}La recherche d'images par le contenu}{2}{section.1.3}%
 \contentsline {section}{\numberline {1.4}Le cahier des charges du module et la réponse du projet}{2}{section.1.4}%
 \contentsline {section}{\numberline {1.5}Besoins fonctionnels}{3}{section.1.5}%
-\contentsline {section}{\numberline {1.6}Besoins non fonctionnels}{4}{section.1.6}%
-\contentsline {section}{\numberline {1.7}Environnement technique}{5}{section.1.7}%
-\contentsline {chapter}{\numberline {2}État de l'art}{6}{chapter.2}%
-\contentsline {section}{\numberline {2.1}Recherche d'images : des descripteurs globaux aux réseaux profonds}{6}{section.2.1}%
-\contentsline {section}{\numberline {2.2}Empreintes perceptuelles}{6}{section.2.2}%
-\contentsline {section}{\numberline {2.3}Détection de sites frauduleux}{6}{section.2.3}%
-\contentsline {section}{\numberline {2.4}Modèles tabulaires et non supervisés}{7}{section.2.4}%
-\contentsline {section}{\numberline {2.5}Évaluer honnêtement}{7}{section.2.5}%
-\contentsline {section}{\numberline {2.6}Positionnement du projet}{7}{section.2.6}%
-\contentsline {chapter}{\numberline {3}Architecture et conception}{8}{chapter.3}%
-\contentsline {section}{\numberline {3.1}Vue d'ensemble}{8}{section.3.1}%
-\contentsline {section}{\numberline {3.2}Le client}{8}{section.3.2}%
-\contentsline {section}{\numberline {3.3}L'API}{9}{section.3.3}%
-\contentsline {section}{\numberline {3.4}Modèle de données}{9}{section.3.4}%
-\contentsline {section}{\numberline {3.5}Sécurité et comptes}{10}{section.3.5}%
-\contentsline {paragraph}{Vérification humaine.}{10}{paragraph*.14}%
-\contentsline {paragraph}{Activation par courriel.}{10}{paragraph*.15}%
-\contentsline {paragraph}{Limitation de débit.}{10}{paragraph*.16}%
-\contentsline {paragraph}{Fichiers et réseau.}{10}{paragraph*.17}%
-\contentsline {section}{\numberline {3.6}Déploiement et reproductibilité}{10}{section.3.6}%
-\contentsline {chapter}{\numberline {4}Les deux modèles}{11}{chapter.4}%
-\contentsline {section}{\numberline {4.1}Recherche d'images par le contenu}{11}{section.4.1}%
-\contentsline {subsection}{\numberline {4.1.1}Chaîne de traitement}{11}{subsection.4.1.1}%
-\contentsline {subsection}{\numberline {4.1.2}Empreinte perceptuelle}{11}{subsection.4.1.2}%
-\contentsline {subsection}{\numberline {4.1.3}Vecteur visuel}{11}{subsection.4.1.3}%
-\contentsline {subsection}{\numberline {4.1.4}Décision et seuils}{12}{subsection.4.1.4}%
-\contentsline {subsection}{\numberline {4.1.5}Comparaison des deux extracteurs}{12}{subsection.4.1.5}%
-\contentsline {subsection}{\numberline {4.1.6}Coût de la recherche}{13}{subsection.4.1.6}%
-\contentsline {subsection}{\numberline {4.1.7}Ré-identification}{13}{subsection.4.1.7}%
-\contentsline {section}{\numberline {4.2}Détection de fraude}{14}{section.4.2}%
-\contentsline {subsection}{\numberline {4.2.1}Classifieur d'annonces}{14}{subsection.4.2.1}%
-\contentsline {subsection}{\numberline {4.2.2}Prix : anomalie et attente}{14}{subsection.4.2.2}%
-\contentsline {subsection}{\numberline {4.2.3}URL : données et validation groupée}{14}{subsection.4.2.3}%
-\contentsline {subsection}{\numberline {4.2.4}Vendeur}{15}{subsection.4.2.4}%
-\contentsline {subsection}{\numberline {4.2.5}Moteur de risque}{15}{subsection.4.2.5}%
-\contentsline {chapter}{\numberline {5}Résultats}{16}{chapter.5}%
-\contentsline {section}{\numberline {5.1}Le modèle d'URL}{16}{section.5.1}%
-\contentsline {subsection}{\numberline {5.1.1}Validation croisée groupée par domaine}{16}{subsection.5.1.1}%
-\contentsline {subsection}{\numberline {5.1.2}Effet des négatifs difficiles et calibration}{17}{subsection.5.1.2}%
-\contentsline {section}{\numberline {5.2}Le classifieur d'annonces}{17}{section.5.2}%
-\contentsline {section}{\numberline {5.3}Le modèle de prix attendu}{18}{section.5.3}%
-\contentsline {section}{\numberline {5.4}La recherche d'images}{18}{section.5.4}%
-\contentsline {section}{\numberline {5.5}Le verdict en pratique}{18}{section.5.5}%
-\contentsline {chapter}{\numberline {6}Tests et qualité}{20}{chapter.6}%
-\contentsline {section}{\numberline {6.1}Stratégie}{20}{section.6.1}%
-\contentsline {section}{\numberline {6.2}Tests Django}{20}{section.6.2}%
-\contentsline {section}{\numberline {6.3}Tests des modules de fraude et du client}{20}{section.6.3}%
-\contentsline {section}{\numberline {6.4}Robustesse}{21}{section.6.4}%
-\contentsline {section}{\numberline {6.5}Vérification de bout en bout et build}{21}{section.6.5}%
-\contentsline {chapter}{\numberline {7}Limites et discussion}{22}{chapter.7}%
-\contentsline {section}{\numberline {7.1}Deux lectures d'un même score}{22}{section.7.1}%
-\contentsline {section}{\numberline {7.2}Ce que le projet démontre}{23}{section.7.2}%
-\contentsline {chapter}{Conclusion et perspectives}{24}{chapter*.36}%
-\contentsline {chapter}{Bibliographie}{25}{chapter*.36}%
-\contentsline {chapter}{\numberline {A}Reproduire le projet}{27}{appendix.A}%
+\contentsline {section}{\numberline {1.6}Besoins non fonctionnels}{3}{section.1.6}%
+\contentsline {section}{\numberline {1.7}Environnement technique}{4}{section.1.7}%
+\contentsline {chapter}{\numberline {2}État de l'art}{5}{chapter.2}%
+\contentsline {section}{\numberline {2.1}Recherche d'images : des descripteurs globaux aux réseaux profonds}{5}{section.2.1}%
+\contentsline {section}{\numberline {2.2}Empreintes perceptuelles}{5}{section.2.2}%
+\contentsline {section}{\numberline {2.3}Détection de sites frauduleux}{5}{section.2.3}%
+\contentsline {section}{\numberline {2.4}Modèles tabulaires et non supervisés}{6}{section.2.4}%
+\contentsline {section}{\numberline {2.5}Évaluer honnêtement}{6}{section.2.5}%
+\contentsline {section}{\numberline {2.6}Positionnement du projet}{6}{section.2.6}%
+\contentsline {chapter}{\numberline {3}Architecture et conception}{7}{chapter.3}%
+\contentsline {section}{\numberline {3.1}Vue d'ensemble}{7}{section.3.1}%
+\contentsline {section}{\numberline {3.2}Le client}{7}{section.3.2}%
+\contentsline {section}{\numberline {3.3}L'API}{8}{section.3.3}%
+\contentsline {section}{\numberline {3.4}Modèle de données}{8}{section.3.4}%
+\contentsline {section}{\numberline {3.5}Sécurité et comptes}{9}{section.3.5}%
+\contentsline {paragraph}{Vérification humaine.}{9}{paragraph*.14}%
+\contentsline {paragraph}{Activation par courriel.}{9}{paragraph*.15}%
+\contentsline {paragraph}{Limitation de débit.}{9}{paragraph*.16}%
+\contentsline {paragraph}{Fichiers et réseau.}{9}{paragraph*.17}%
+\contentsline {section}{\numberline {3.6}Déploiement et reproductibilité}{9}{section.3.6}%
+\contentsline {chapter}{\numberline {4}Les deux modèles}{10}{chapter.4}%
+\contentsline {section}{\numberline {4.1}Recherche d'images par le contenu}{10}{section.4.1}%
+\contentsline {subsection}{\numberline {4.1.1}Chaîne de traitement}{10}{subsection.4.1.1}%
+\contentsline {subsection}{\numberline {4.1.2}Empreinte perceptuelle}{10}{subsection.4.1.2}%
+\contentsline {subsection}{\numberline {4.1.3}Vecteur visuel}{10}{subsection.4.1.3}%
+\contentsline {subsection}{\numberline {4.1.4}Décision et seuils}{11}{subsection.4.1.4}%
+\contentsline {subsection}{\numberline {4.1.5}Comparaison des deux extracteurs}{11}{subsection.4.1.5}%
+\contentsline {subsection}{\numberline {4.1.6}Coût de la recherche}{12}{subsection.4.1.6}%
+\contentsline {subsection}{\numberline {4.1.7}Ré-identification}{12}{subsection.4.1.7}%
+\contentsline {section}{\numberline {4.2}Détection de fraude}{13}{section.4.2}%
+\contentsline {subsection}{\numberline {4.2.1}Classifieur d'annonces}{13}{subsection.4.2.1}%
+\contentsline {subsection}{\numberline {4.2.2}Prix : anomalie et attente}{13}{subsection.4.2.2}%
+\contentsline {subsection}{\numberline {4.2.3}URL : données et validation groupée}{13}{subsection.4.2.3}%
+\contentsline {subsection}{\numberline {4.2.4}Vendeur}{14}{subsection.4.2.4}%
+\contentsline {subsection}{\numberline {4.2.5}Moteur de risque}{14}{subsection.4.2.5}%
+\contentsline {chapter}{\numberline {5}Résultats}{15}{chapter.5}%
+\contentsline {section}{\numberline {5.1}Le modèle d'URL}{15}{section.5.1}%
+\contentsline {subsection}{\numberline {5.1.1}Validation croisée groupée par domaine}{15}{subsection.5.1.1}%
+\contentsline {subsection}{\numberline {5.1.2}Effet des négatifs difficiles et calibration}{16}{subsection.5.1.2}%
+\contentsline {section}{\numberline {5.2}Le classifieur d'annonces}{16}{section.5.2}%
+\contentsline {section}{\numberline {5.3}Le modèle de prix attendu}{17}{section.5.3}%
+\contentsline {section}{\numberline {5.4}La recherche d'images}{17}{section.5.4}%
+\contentsline {section}{\numberline {5.5}Le verdict en pratique}{17}{section.5.5}%
+\contentsline {chapter}{\numberline {6}Tests et qualité}{19}{chapter.6}%
+\contentsline {section}{\numberline {6.1}Stratégie}{19}{section.6.1}%
+\contentsline {section}{\numberline {6.2}Tests Django}{19}{section.6.2}%
+\contentsline {section}{\numberline {6.3}Tests des modules de fraude et du client}{19}{section.6.3}%
+\contentsline {section}{\numberline {6.4}Robustesse}{20}{section.6.4}%
+\contentsline {section}{\numberline {6.5}Vérification de bout en bout et build}{20}{section.6.5}%
+\contentsline {chapter}{\numberline {7}Limites et discussion}{21}{chapter.7}%
+\contentsline {section}{\numberline {7.1}Deux lectures d'un même score}{21}{section.7.1}%
+\contentsline {section}{\numberline {7.2}Ce que le projet démontre}{22}{section.7.2}%
+\contentsline {chapter}{Conclusion et perspectives}{23}{chapter*.36}%
+\contentsline {chapter}{Bibliographie}{24}{chapter*.36}%
+\contentsline {chapter}{\numberline {A}Reproduire le projet}{26}{appendix.A}%

@@ -141,7 +141,7 @@ modèles tabulaires utilise une validation groupée par domaine plutôt qu'un d�
 Le tableau \ref{tab:ecrans} résume les écrans et leur rôle. La règle commune est qu'aucune analyse
 n'est possible avant connexion : la page d'accueil explique, elle ne calcule pas.
 
-\begin{table}[H]
+\begin{table}[t]
 \centering
 \caption{Écrans de l'application et rôle de chacun.}
 \label{tab:ecrans}
@@ -391,7 +391,7 @@ Framework : un jeton par appareil, révoqué au changement de mot de passe. Le t
 POST & \texttt{/api/auth/register/} & Créer un compte, envoyer le lien d'activation \\
 POST & \texttt{/api/auth/login/} & Connexion par jeton, refusée avant activation \\
 GET & \texttt{/api/auth/verify/\{token\}/} & Consommer le lien d'activation \\
-GET/PATCH & \texttt{/api/auth/profile/} & Nom et courriel \\
+GET, PATCH & \texttt{/api/auth/profile/} & Nom et courriel \\
 POST & \texttt{/api/analysis/scan-image/} & Revue d'image : où elle réapparaît, priorité \\
 POST & \texttt{/api/analysis/scan/} & Lire une page de boutique publique et enregistrer un rapport \\
 POST & \texttt{/api/analysis/complete/} & Revue combinée annonce, vendeur, prix, image \\
@@ -512,10 +512,9 @@ comparées : aucune image du catalogue n'est relue.
 \draw[arr] (s2) -- (s3);
 \draw[arr] (s3) -- (s4);
 \draw[arr] (s4) -- (s5);
-\node[below=0.55cm of s3, text width=4.6cm, align=center, text=slate]
-  {copie quasi identique : redimensionnement, recompression};
-\node[below=0.55cm of s4, text width=5.0cm, align=center, text=slate]
-  {même produit : recadrage, changement de teinte};
+\node[below=0.5cm of s3, anchor=north, text width=11cm, align=center, text=slate]
+  {empreinte DCT : copie quasi identique (redimensionnement, recompression)\\
+   vecteur visuel : même produit (recadrage, changement de teinte)};
 \end{tikzpicture}
 \caption{Chaîne de traitement d'une image. Deux signatures complémentaires répondent à deux
 questions différentes.}
@@ -530,7 +529,7 @@ le bloc 8$\times$8 des basses fréquences, soit 64 coefficients, et chaque bit v
 coefficient dépasse la médiane des 63 coefficients non nuls du bloc :
 
 \[
-h_{ij} = \mathbb{1}\!\left[\, C_{ij} > \operatorname{médiane}\{C_{kl} : (k,l) \neq (0,0)\}\,\right],
+h_{ij} = \mathbb{1}\!\left[\, C_{ij} > \text{médiane}\{C_{kl} : (k,l) \neq (0,0)\}\,\right],
 \qquad 0 \le i,j \le 7 .
 \]
 

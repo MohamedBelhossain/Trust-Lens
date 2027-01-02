@@ -3,7 +3,7 @@
 \bibitem{smeulders2000}
 Arnold W.~M. Smeulders, Marcel Worring, Simone Santini, Amarnath Gupta, and Ramesh Jain.
 \newblock Content-based image retrieval at the end of the early years.
-\newblock {\em IEEE Transactions on Pattern Analysis and Machine Intelligence}, 22(12):1349--1380, 2000.
+\newblock {\em IEEE Trans. Pattern Anal. Mach. Intell.}, 22(12):1349--1380, 2000.
 
 \bibitem{deng2009}
 Jia Deng, Wei Dong, Richard Socher, Li-Jia Li, Kai Li, and Li~Fei-Fei.
@@ -114,6 +114,6 @@ Daqing Chen, Sai~Liang Sain, and Kun Guo.
 \bibitem{jegou2011}
 Herv{\'e} J{\'e}gou, Matthijs Douze, and Cordelia Schmid.
 \newblock Product quantization for nearest neighbor search.
-\newblock {\em IEEE Transactions on Pattern Analysis and Machine Intelligence}, 33(1):117--128, 2011.
+\newblock {\em IEEE Trans. Pattern Anal. Mach. Intell.}, 33(1):117--128, 2011.
 
 \end{thebibliography}
