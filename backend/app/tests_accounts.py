@@ -356,3 +356,52 @@ class UrlClassifierTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertTrue(response.data["url_model"]["available"])
         self.assertGreater(response.data["url_model"]["scam_probability"], 0.5)
+
+
+class ImageRobustnessTests(APITestCase):
+    """Bad input is refused with a readable message, never a server error."""
+
+    def setUp(self):
+        self.media = tempfile.TemporaryDirectory()
+        self.addCleanup(self.media.cleanup)
+        self.override = override_settings(MEDIA_ROOT=self.media.name)
+        self.override.enable()
+        self.addCleanup(self.override.disable)
+        self.user = User.objects.create_user(username="robust", password="SafePassword123!")
+        UserProfile.objects.create(user=self.user, email_verified=True)
+        token = Token.objects.create(user=self.user)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {token.key}")
+
+    def upload(self, payload, name="query.png", content_type="image/png"):
+        return self.client.post(
+            reverse("analysis-scan-image"),
+            {"image": SimpleUploadedFile(name, payload, content_type=content_type)},
+            format="multipart",
+        )
+
+    def test_a_file_that_is_not_an_image_is_refused(self):
+        response = self.upload(b"this is not a picture", name="notes.png")
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("error", response.data)
+
+    def test_a_truncated_png_is_refused(self):
+        whole = png_bytes((10, 120, 200), seed=5)
+        response = self.upload(whole[: len(whole) // 3])
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_an_empty_catalogue_reports_no_match_instead_of_failing(self):
+        response = self.upload(png_bytes((120, 20, 200), seed=9))
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        reuse = response.data["report_data"]["image_reuse"]
+        self.assertEqual(reuse["same_image_count"], 0)
+        self.assertEqual(reuse["products_compared"], 0)
+        self.assertIn("not found", reuse["sentence"])
+        self.assertEqual(response.data["risk_level"], "UNKNOWN")
+
+    def test_a_second_search_reflects_a_new_product_without_restart(self):
+        first = self.upload(png_bytes((15, 15, 15), seed=13))
+        self.assertEqual(first.data["report_data"]["image_reuse"]["same_image_count"], 0)
+        product = Product.objects.create(external_id="late-1", title="Late arrival", category="Maison", price="9.90")
+        product.image.save("late.png", SimpleUploadedFile("late.png", png_bytes((15, 15, 15), seed=13)), save=True)
+        second = self.upload(png_bytes((15, 15, 15), seed=13))
+        self.assertGreaterEqual(second.data["report_data"]["image_reuse"]["same_image_count"], 1)

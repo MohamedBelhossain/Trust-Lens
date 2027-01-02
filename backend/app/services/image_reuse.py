@@ -14,7 +14,11 @@ which is worth a shopper's attention.
 from __future__ import annotations
 
 import logging
+
+import numpy as np
 from typing import Any
+
+from django.db.models import Count, Max
 
 from backend.app.models import AnalysisReport, Product
 from backend.app.services.visual_search import VisualModelUnavailable, cosine_similarity, embedding_model_name, extract_feature_vector
@@ -26,6 +30,7 @@ MAX_MATCHES = 12
 SAME_IMAGE_MAX_DISTANCE = 6          # bits, out of 64
 CLOSE_VISUAL_SIMILARITY = 0.85       # cosine similarity of the embeddings
 HASH_LENGTH = 16
+MISSING_HASH = 0xFFFFFFFFFFFFFFFF
 
 
 def _bits_from_hex(value: str):
@@ -70,43 +75,40 @@ def search_reuse(image, *, user, request=None, limit: int = MAX_MATCHES) -> dict
     embedding = signature["embedding"]
 
     catalog_matches: list[dict[str, Any]] = []
-    compared_products = 0
     active_model = embedding_model_name()
-    for product in Product.objects.filter(is_active=True).only(
-        "id", "external_id", "title", "category", "price", "currency", "image", "image_hash", "image_embedding", "embedding_model"
-    ):
-        if not product.image:
-            continue
-        compared_products += 1
-        distance = None
-        if product.image_hash and len(product.image_hash) == HASH_LENGTH:
-            distance = hamming_distance(bits, _bits_from_hex(product.image_hash))
-        # Only compare vectors produced by the same model: dimensions and spaces differ.
-        similarity = _similarity(embedding, product.image_embedding) if product.embedding_model == active_model else None
-        same_image = distance is not None and distance <= SAME_IMAGE_MAX_DISTANCE
-        close_visual = similarity is not None and similarity >= CLOSE_VISUAL_SIMILARITY
-        if not (same_image or close_visual):
-            continue
-        catalog_matches.append(
-            {
-                "kind": "catalog",
-                "product_id": product.external_id,
-                "title": product.title or product.external_id,
-                "category": product.category,
-                "price": float(product.price) if product.price is not None else None,
-                "currency": product.currency,
-                "image_url": (
-                    request.build_absolute_uri(product.image.url)
-                    if request is not None and product.image
-                    else (product.image.url if product.image else None)
-                ),
-                "similarity": similarity,
-                "hash_distance": distance,
-                "same_image": same_image,
-            }
-        )
+    rows, matrix, hashes = _catalogue_vectors(active_model)
 
-    catalog_matches.sort(key=lambda row: (not row["same_image"], -(row["similarity"] or 0), row["hash_distance"] or 99))
+    catalog_matches: list[dict[str, Any]] = []
+    if rows and embedding is not None:
+        query = np.asarray(embedding, dtype=np.float32)
+        # One BLAS call for the whole catalogue instead of a Python loop per product.
+        scores = matrix @ query
+        if hashes is not None:
+            distances = _hash_distances(bits, hashes)
+        else:
+            distances = np.full(len(rows), 64, dtype=np.int16)
+        same = distances <= SAME_IMAGE_MAX_DISTANCE
+        close = scores >= CLOSE_VISUAL_SIMILARITY
+        candidates = np.flatnonzero(same | close)
+        for index in candidates:
+            row = rows[index]
+            distance = int(distances[index]) if row["image_hash"] else None
+            catalog_matches.append(
+                {
+                    "kind": "catalog",
+                    "product_id": row["external_id"],
+                    "title": row["title"] or row["external_id"],
+                    "category": row["category"],
+                    "price": row["price"],
+                    "currency": row["currency"],
+                    "image_url": row["image_url"],
+                    "similarity": round(float(scores[index]), 4),
+                    "hash_distance": distance,
+                    "same_image": bool(same[index]),
+                }
+            )
+
+    catalog_matches.sort(key=lambda item: (not item["same_image"], -(item["similarity"] or 0), item["hash_distance"] or 99))
 
     report_matches: list[dict[str, Any]] = []
     earlier = AnalysisReport.objects.filter(performed_by=user).only("id", "report_data", "created_at", "unified_level").order_by("-created_at")[:500]
@@ -150,7 +152,7 @@ def search_reuse(image, *, user, request=None, limit: int = MAX_MATCHES) -> dict
     return {
         "fingerprint": signature["hash"],
         "embedding_used": embedding is not None,
-        "products_compared": compared_products,
+        "products_compared": len(rows),
         "reports_compared": min(len(earlier), 500),
         "matches": (catalog_matches + report_matches)[:limit],
         "match_count": reuse_count,
@@ -159,3 +161,72 @@ def search_reuse(image, *, user, request=None, limit: int = MAX_MATCHES) -> dict
         "sentence": sentence,
         "thresholds": {"same_image_max_hash_distance": SAME_IMAGE_MAX_DISTANCE, "close_visual_similarity": CLOSE_VISUAL_SIMILARITY},
     }
+
+_CACHE: dict[tuple[str, int, str], tuple[list[dict[str, Any]], np.ndarray, np.ndarray | None]] = {}
+
+
+def _catalogue_vectors(model_name: str):
+    """Return (rows, L2-normalised matrix, 64-bit hashes) for one embedding model.
+
+    The matrix is rebuilt only when the catalogue changes (count or last update),
+    so a search costs one matrix multiply instead of one Python iteration per product.
+    """
+    latest = Product.objects.filter(is_active=True).aggregate(count=Count("id"), updated=Max("updated_at"))
+    key = (model_name, int(latest["count"] or 0), str(latest["updated"] or ""))
+    cached = _CACHE.get(key)
+    if cached is not None:
+        return cached
+
+    rows: list[dict[str, Any]] = []
+    vectors: list[list[float]] = []
+    hash_values: list[int] = []
+    for product in Product.objects.filter(is_active=True, embedding_model=model_name).exclude(image_embedding=None).only(
+        "external_id", "title", "category", "price", "currency", "image", "image_hash", "image_embedding"
+    ).iterator(chunk_size=500):
+        if not product.image_embedding:
+            continue
+        rows.append({
+            "external_id": product.external_id,
+            "title": product.title,
+            "category": product.category,
+            "price": float(product.price) if product.price is not None else None,
+            "currency": product.currency,
+            "image_url": product.image.url if product.image else None,
+            "image_hash": product.image_hash,
+        })
+        vectors.append(product.image_embedding)
+        hash_values.append(
+            int(product.image_hash, 16)
+            if product.image_hash and len(product.image_hash) == HASH_LENGTH
+            else MISSING_HASH
+        )
+
+    if not rows:
+        result = ([], np.zeros((0, 0), dtype=np.float32), None)
+        _CACHE.clear()
+        _CACHE[key] = result
+        return result
+
+    matrix = np.asarray(vectors, dtype=np.float32)
+    norms = np.linalg.norm(matrix, axis=1, keepdims=True)
+    matrix = matrix / np.where(norms == 0, 1, norms)
+    hashes = np.asarray(hash_values, dtype=np.uint64)
+    result = (rows, matrix, hashes)
+    _CACHE.clear()
+    _CACHE[key] = result
+    return result
+
+
+def _hash_distances(bits, hashes: np.ndarray) -> np.ndarray:
+    """Hamming distance between one 64-bit query hash and a vector of stored hashes."""
+    packed = np.packbits(np.asarray(bits, dtype=bool).astype("uint8")).tobytes()
+    query = np.uint64(int.from_bytes(packed, "big"))
+    stored = hashes.astype(np.uint64)
+    xor = np.bitwise_xor(stored, np.uint64(query))
+    if hasattr(np, "bitwise_count"):
+        distances = np.bitwise_count(xor)
+    else:  # numpy < 2.0
+        distances = np.unpackbits(xor.view(np.uint8).reshape(-1, 8), axis=1).sum(axis=1)
+    distances = np.asarray(distances, dtype=np.int16)
+    distances[hashes == np.uint64(MISSING_HASH)] = 64  # no hash stored: never "the same image"
+    return distances

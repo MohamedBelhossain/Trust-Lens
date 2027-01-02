@@ -131,7 +131,8 @@ Every complete-analysis response carries `explanations`, ordered from the most c
    - a **1,280-D embedding** from pretrained MobileNetV2 with the classifier head removed, for visually close products.
 3. The hash is compared with every catalogue product's stored hash (Hamming distance) and the embedding by cosine similarity. Catalogue signatures are computed once, when a product image is added, so a search never re-reads the catalogue.
 4. A match is labelled **same image** when the hash distance is at most 6 of 64 bits, and **visually similar** at a cosine similarity of at least 0.85. Results are ranked with same-image matches first, then by similarity.
-5. The count of same-image matches enters the verdict, and the report says it in one sentence. No match is reported as *not found*, never as *safe*.
+5. The catalogue is compared with **one matrix multiply**, not one Python iteration per product: the vectors are cached and rebuilt only when a product is added or changed. Measured on the same machine: 1,000 products 0.73 ms → 0.07 ms per query (10×), 5,000 products 4.37 ms → 0.96 ms (4.6×).
+6. The count of same-image matches enters the verdict, and the report says it in one sentence. No match is reported as *not found*, never as *safe*.
 
 The thresholds are measured, not guessed. On the 24-product demo catalogue no two distinct products are within 6 bits (closest pair: 10 bits), and a resized, recompressed copy of a catalogue image stays within 2 bits of its original. A 20% crop moves the hash by 28 bits on average, which is why the embedding is also used. The evaluation and its limits are in [docs/REPORT.md](docs/REPORT.md).
 
@@ -201,7 +202,7 @@ python manage.py test backend.app --settings=backend.config.test_settings
 python -m pytest person2_fraud_intelligence/tests -q
 ```
 
-34 Django tests cover the account flow (activation required before login, invalid and expired links, Turnstile refusal and fail-closed behaviour), the profile (name, email change resetting verification, password change), admin permissions (regular accounts are refused, staff can manage products), image reuse (a catalogue image is found again and raises the priority; an unknown image is not reported as a match), the expected-price model, plus the existing endpoint and persistence tests.
+38 Django tests cover the account flow (activation required before login, invalid and expired links, Turnstile refusal and fail-closed behaviour), the profile (name, email change resetting verification, password change), admin permissions (regular accounts are refused, staff can manage products), image reuse (a catalogue image is found again and raises the priority; an unknown image is not reported as a match), the expected-price model, the URL classifier, image robustness (a file that is not an image, a truncated PNG, an empty catalogue, a product added mid-session), plus the existing endpoint and persistence tests.
 
 Build the frontend:
 

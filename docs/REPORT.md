@@ -90,7 +90,19 @@ Le sujet cite MobileNetV2 et ResNet50 ; les deux sont implémentés et mesurés 
 
 Les deux réseaux retrouvent parfaitement la copie transformée sur ce catalogue : l'exactitude ne les sépare pas. **MobileNetV2 reste le modèle par défaut** (plus léger, plus rapide sur CPU, vecteurs déjà stockés), ResNet50 est disponible par `TRUSTLENS_EMBEDDING_MODEL=resnet50`. Chaque produit mémorise le modèle qui a produit son vecteur, et une recherche ne compare que des vecteurs issus du même modèle. Un catalogue de plusieurs milliers d'articles serait l'expérience qui trancherait.
 
-### 5.5 Limites mesurées de la recherche
+### 5.5 Performance de la recherche
+
+La comparaison se fait par un **produit matriciel unique** sur des vecteurs normalisés, mis en cache et reconstruits seulement quand le catalogue change. Mesuré sur la même machine, par requête :
+
+| Taille du catalogue | Boucle Python (par produit) | Produit matriciel | Gain |
+| --- | --- | --- | --- |
+| 24 produits | 0,02 ms | 0,02 ms | — |
+| 1 000 produits | 0,73 ms | 0,07 ms | 10× |
+| 5 000 produits | 4,37 ms | 0,96 ms | 4,6× |
+
+Le gain réel est plus grand que ces chiffres : l'ancienne boucle relisait aussi les attributs Django et le JSON de chaque vecteur.
+
+### 5.6 Limites mesurées de la recherche
 
 Test de ré-identification : chaque image du catalogue est envoyée à l'API après transformation, et on regarde si le produit d'origine est classé premier.
 
@@ -142,7 +154,7 @@ Les sorties sont des signaux de tri, pas des preuves. Le rapport le dit à chaqu
 
 ## 9. Tests
 
-- **34 tests Django** (`backend.app`) : parcours de compte complet (inscription → refus avant activation → activation → connexion), jeton d'activation invalide, refus Turnstile et comportement *fail-closed*, profil (nom, changement de courriel qui réinitialise la vérification, mot de passe), permissions d'administration, modèle de prix attendu, classifieur d'URL, et **réutilisation d'image** : une image du catalogue est retrouvée et fait monter la priorité, une image inconnue n'est pas présentée comme une correspondance, un fichier trop volumineux est refusé.
+- **38 tests Django** (`backend.app`) : parcours de compte complet (inscription → refus avant activation → activation → connexion), jeton d'activation invalide, refus Turnstile et comportement *fail-closed*, profil (nom, changement de courriel qui réinitialise la vérification, mot de passe), permissions d'administration, modèle de prix attendu, classifieur d'URL, robustesse des images (fichier qui n'est pas une image, PNG tronqué, catalogue vide, produit ajouté en cours de session), et **réutilisation d'image** : une image du catalogue est retrouvée et fait monter la priorité, une image inconnue n'est pas présentée comme une correspondance, un fichier trop volumineux est refusé.
 - Tests unitaires des modules de la couche fraude (`pytest person2_fraud_intelligence/tests`).
 - Vérification de bout en bout : application lancée, compte créé, image déposée, verdict et historique capturés en images dans `docs/screenshots/`.
 - Build frontend vérifié.
