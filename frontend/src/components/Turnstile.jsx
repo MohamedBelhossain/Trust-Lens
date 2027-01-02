@@ -61,5 +61,5 @@ export default function Turnstile({ siteKey, onToken, onError }) {
   }, [siteKey]);
 
   if (!siteKey) return null;
-  return <div ref={container} className="flex min-h-[65px] justify-center" data-testid="turnstile-widget" />;
+  return <div ref={container} className="flex min-h-[68px] justify-center overflow-hidden py-1" data-testid="turnstile-widget" />;
 }

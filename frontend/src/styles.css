@@ -216,7 +216,10 @@
 
   .btn:disabled, .btn[aria-disabled="true"] {
     cursor: not-allowed;
-    opacity: .45;
+    background: var(--color-paper-deep);
+    border-color: var(--color-line);
+    color: var(--color-ink-mute);
+    box-shadow: none;
   }
 
   .btn-primary {
