@@ -235,10 +235,10 @@ reste à 2 bits au plus de son original, alors que la paire de produits distinct
 Le second volet est un ensemble de modèles de fraude : un classifieur d'annonces en forêt
 aléatoire calibrée (exactitude 0,922 en validation croisée groupée), un modèle d'anomalie de prix non supervisé et un
 modèle de prix attendu par régression Ridge sur TF-IDF (R\textsuperscript{2} = 0,849), un modèle
-d'URL en gradient boosting entraîné sur 7\,949 adresses de 7\,577 domaines, et un moteur de risque
+d'URL en gradient boosting entraîné sur 7\,577 domaines, et un moteur de risque
 qui renormalise les signaux disponibles. L'évaluation du modèle d'URL utilise une validation
 croisée à cinq plis groupée par domaine, afin qu'un site ne soit jamais des deux côtés de la
-frontière : exactitude 0,862 $\pm$ 0,008, F1 0,768, ROC-AUC 0,912, pour un rappel de 0,703, plus
+frontière : exactitude 0,860 $\pm$ 0,004, F1 0,741, ROC-AUC 0,904, pour un rappel de 0,673, plus
 faible et assumé.
 
 L'application est une chaîne complète : React et Vite côté client, Django et Django REST Framework
@@ -265,11 +265,10 @@ which is what justifies the 6-of-64-bit threshold.
 
 The second part is a set of fraud models: a calibrated random-forest listing classifier (grouped
 cross-validation accuracy 0.922), an unsupervised price-anomaly model and a Ridge expected-price model on TF-IDF
-features (R\textsuperscript{2} = 0.849), a gradient-boosting URL model trained on 7,949 addresses
-from 7,577 domains, and a risk engine that renormalises the available signals. The URL model is
-evaluated with five-fold cross-validation grouped by registrable domain, so a site is never on
-both sides of the split: accuracy 0.862 $\pm$ 0.008, F1 0.768, ROC-AUC 0.912, with a lower and
-acknowledged recall of 0.703.
+features (R\textsuperscript{2} = 0.849), a gradient-boosting URL model trained on 7,577 domains, and a risk engine that renormalises the
+available signals. The URL model is evaluated with five-fold cross-validation grouped by
+registrable domain, so a site is never on both sides of the split: accuracy 0.860 $\pm$ 0.004,
+F1 0.741, ROC-AUC 0.904, with a lower and acknowledged recall of 0.673.
 
 The application is an end-to-end system: React and Vite on the client, Django and Django REST
 Framework on the server, PostgreSQL in deployment, accounts with email activation and Cloudflare

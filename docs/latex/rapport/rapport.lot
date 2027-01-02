@@ -15,11 +15,12 @@
 \contentsline {table}{\numberline {4.5}{\ignorespaces Poids du moteur de risque et seuils de priorité.}}{15}{table.caption.25}%
 \addvspace {10\p@ }
 \contentsline {table}{\numberline {5.1}{\ignorespaces Validation croisée à cinq plis groupée par domaine. Moyenne $\pm $ écart-type sur les plis.}}{16}{table.caption.26}%
-\contentsline {table}{\numberline {5.2}{\ignorespaces Classifieur d'annonces : validation croisée à cinq plis groupée par domaine (1\,140 boutiques, 1\,140 domaines), seuil 0,5996.}}{18}{table.caption.29}%
-\contentsline {table}{\numberline {5.3}{\ignorespaces Modèle de prix attendu : métriques sur 20 \% de test.}}{18}{table.caption.30}%
-\contentsline {table}{\numberline {5.4}{\ignorespaces Synthèse des mesures de la chaîne visuelle.}}{19}{table.caption.31}%
+\contentsline {table}{\numberline {5.2}{\ignorespaces Expérience de volume : résultat hors pli par source au sein de l'agrégat de 180\,268 domaines.}}{18}{table.caption.29}%
+\contentsline {table}{\numberline {5.3}{\ignorespaces Classifieur d'annonces : validation croisée à cinq plis groupée par domaine (1\,140 boutiques, 1\,140 domaines), seuil 0,5996.}}{18}{table.caption.30}%
+\contentsline {table}{\numberline {5.4}{\ignorespaces Modèle de prix attendu : métriques sur 20 \% de test.}}{19}{table.caption.31}%
+\contentsline {table}{\numberline {5.5}{\ignorespaces Synthèse des mesures de la chaîne visuelle.}}{19}{table.caption.32}%
 \addvspace {10\p@ }
-\contentsline {table}{\numberline {6.1}{\ignorespaces Répartition des 43 tests Django par domaine.}}{21}{table.caption.34}%
+\contentsline {table}{\numberline {6.1}{\ignorespaces Répartition des 43 tests Django par domaine.}}{21}{table.caption.35}%
 \addvspace {10\p@ }
-\contentsline {table}{\numberline {7.1}{\ignorespaces Limites du projet, conséquence et piste.}}{23}{table.caption.35}%
+\contentsline {table}{\numberline {7.1}{\ignorespaces Limites du projet, conséquence et piste.}}{23}{table.caption.36}%
 \addvspace {10\p@ }

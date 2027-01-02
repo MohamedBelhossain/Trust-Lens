@@ -4,9 +4,9 @@ Sources LaTeX et PDF compilés des trois livrables du projet.
 
 | Dossier | Livrable | Fichier |
 | --- | --- | --- |
-| `rapport/` | Rapport de projet (35 p.) | `rapport/rapport.pdf` |
+| `rapport/` | Rapport de projet (36 p.) | `rapport/rapport.pdf` |
 | `article/` | Article scientifique 2 colonnes (5 p.) | `article/article.pdf` |
-| `presentation/` | Support de soutenance Beamer (13 diapositives) | `presentation/presentation.pdf` |
+| `presentation/` | Support de soutenance Beamer (14 diapositives) | `presentation/presentation.pdf` |
 
 Les ressources communes (logos de l'université et de la FST, captures d'écran de
 l'application, bibliographie) sont dans `commun/`.

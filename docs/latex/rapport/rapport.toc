@@ -49,9 +49,10 @@
 \contentsline {subsection}{\numberline {5.1.1}Validation croisée groupée par domaine}{16}{subsection.5.1.1}%
 \contentsline {subsection}{\numberline {5.1.2}Seuil de décision}{17}{subsection.5.1.2}%
 \contentsline {subsection}{\numberline {5.1.3}Effet des négatifs difficiles et calibration}{17}{subsection.5.1.3}%
-\contentsline {section}{\numberline {5.2}Le classifieur d'annonces}{17}{section.5.2}%
-\contentsline {section}{\numberline {5.3}Le modèle de prix attendu}{18}{section.5.3}%
-\contentsline {section}{\numberline {5.4}La recherche d'images}{18}{section.5.4}%
+\contentsline {subsection}{\numberline {5.1.4}Expérience de volume : ce que plus de données ne règle pas}{17}{subsection.5.1.4}%
+\contentsline {section}{\numberline {5.2}Le classifieur d'annonces}{18}{section.5.2}%
+\contentsline {section}{\numberline {5.3}Le modèle de prix attendu}{19}{section.5.3}%
+\contentsline {section}{\numberline {5.4}La recherche d'images}{19}{section.5.4}%
 \contentsline {section}{\numberline {5.5}Le verdict en pratique}{19}{section.5.5}%
 \contentsline {chapter}{\numberline {6}Tests et qualité}{21}{chapter.6}%
 \contentsline {section}{\numberline {6.1}Stratégie}{21}{section.6.1}%
@@ -62,6 +63,6 @@
 \contentsline {chapter}{\numberline {7}Limites et discussion}{23}{chapter.7}%
 \contentsline {section}{\numberline {7.1}Deux lectures d'un même score}{23}{section.7.1}%
 \contentsline {section}{\numberline {7.2}Ce que le projet démontre}{24}{section.7.2}%
-\contentsline {chapter}{Conclusion et perspectives}{25}{chapter*.36}%
-\contentsline {chapter}{Bibliographie}{26}{chapter*.36}%
+\contentsline {chapter}{Conclusion et perspectives}{25}{chapter*.37}%
+\contentsline {chapter}{Bibliographie}{26}{chapter*.37}%
 \contentsline {chapter}{\numberline {A}Reproduire le projet}{28}{appendix.A}%

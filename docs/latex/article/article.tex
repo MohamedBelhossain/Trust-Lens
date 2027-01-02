@@ -63,11 +63,11 @@ confiance que celui-ci a construite. Trust-Lens est une application web qui rép
 question opérationnelle simple : \emph{ce lien mène-t-il à une boutique frauduleuse ?} Le
 système combine trois signaux : la réutilisation d'images, mesurée par un descripteur CBIR
 fondé sur MobileNetV2 et une recherche par similarité sur l'ensemble des fiches déjà
-indexées ; la nature de l'URL, apprise sur 7\,949 adresses dont 2\,593 frauduleuses ; et la
+indexées ; la nature de l'URL, apprise sur 7\,577 domaines dont 2\,264 frauduleux ; et la
 vraisemblance du prix annoncé, estimée par un modèle de régression entraîné sur 149\,094
 annonces. Un moteur de risque pondère les signaux et produit un verdict lisible, accompagné
 des preuves qui le justifient. Évalué en validation croisée groupée par domaine, le modèle
-d'URL atteint une exactitude de 0,862 (IC à 95\,\% : 0,855--0,869) et une AUC de 0,912 ; le
+d'URL atteint une exactitude de 0,860 (IC à 95\,\% : 0,856--0,864) et une AUC de 0,904 ; le
 classifieur d'annonces atteint 0,922 d'exactitude et 0,984 d'AUC en validation croisée groupée
 par domaine ; le modèle de prix obtient un $R^2$ de 0,849. L'article documente aussi les limites
 du système, en particulier sa dépendance à la couverture de l'index et la difficulté du cas
@@ -81,10 +81,10 @@ legitimate seller's product listings, hijacking the trust that seller has built.
 is a web application that answers one operational question: \emph{does this link lead to a
 fraudulent shop?} It combines three signals: image reuse, measured with a MobileNetV2-based
 CBIR descriptor and a similarity search over every indexed listing; URL character, learned
-on 7,949 addresses of which 2,593 are fraudulent; and price plausibility, estimated by a
+on 7,577 domains of which 2,264 are fraudulent; and price plausibility, estimated by a
 regression model trained on 149,094 listings. A risk engine weights the signals and produces
 a readable verdict together with the evidence behind it. Under domain-grouped
-cross-validation the URL model reaches 0.862 accuracy (95\,\% CI: 0.855--0.869) and 0.912
+cross-validation the URL model reaches 0.860 accuracy (95\,\% CI: 0.856--0.864) and 0.904
 AUC; the listing classifier reaches 0.922 accuracy and 0.984 AUC under domain-grouped
 cross-validation; the price model reaches an $R^2$ of 0.849. The paper also documents the system's limits, notably
 its dependence on index coverage and the hard case of a fraudulent shop that recycles
@@ -292,13 +292,12 @@ s'explique par le coût constant du pré-filtre, amorti sur un ensemble plus gra
 
 \subsection{Jeu de données}
 
-Le jeu d'entraînement rassemble 7\,949 adresses correspondant à 7\,577 domaines, dont
-2\,593 sont étiquetées frauduleuses et 5\,356 légitimes. Quatre sources le composent : la
-liste ScamFerret (1\,796 adresses, 1\,798 domaines, licence GPL-3.0), un échantillon de
-3\,000 domaines populaires issus de Majestic (licence CC BY 3.0), 560 annonces de
-Mendeley (579 domaines, CC BY 4.0) et 216 adresses d'OpenPhish. Les catégories se
-répartissent en 3\,000 domaines populaires, 2\,795 boutiques en ligne, 400 sites
-d'investissement, 399 sites de cryptomonnaie et 216 pages d'hameçonnage.
+Un script du dépôt reconstruit le jeu : déduplication par URL, une ligne par domaine
+enregistrable, et rejet des domaines portant les deux étiquettes. Il en sort 7\,577 lignes
+sur 7\,577 domaines, 5\,313 légitimes et 2\,264 frauduleuses, après 374 doublons retirés.
+Quatre sources le composent : ScamFerret (1\,779 légitimes et 1\,585 frauduleuses, GPL-3.0),
+2\,977 domaines populaires de Majestic (CC BY 3.0), 1\,136 boutiques de Mendeley (557 et
+579, CC BY 4.0) et 100 adresses d'OpenPhish.
 
 L'hétérogénéité des sources est un choix assumé : elle évite qu'un modèle n'apprenne
 qu'un seul type de fraude. Elle impose en revanche de raisonner par domaine et non par
@@ -310,8 +309,9 @@ Chaque URL est décrite par une trentaine de variables : longueur totale, longue
 domaine, nombre de points et de tirets, présence d'une adresse IP littérale, profondeur du
 chemin, présence de mots-clés de connexion ou de paiement, entropie des caractères,
 utilisation d'un service de raccourcissement, présence d'un sous-domaine générique. Le
-modèle est une forêt aléatoire \cite{breiman2001} de 300 arbres, choisie pour sa robustesse
-aux variables corrélées et pour la lisibilité de ses importances.
+modèle est un gradient boosting \cite{friedman2001} de 150 arbres peu profonds (profondeur 3,
+taux d'apprentissage 0,1), choisi pour sa robustesse aux variables corrélées et pour la
+lisibilité de ses importances.
 
 \subsection{Résultats}
 
@@ -329,19 +329,19 @@ les plis ; IC à 95\,\% entre parenthèses.}
 \begin{tabular}{lcc}
 \toprule
 \textbf{Métrique} & \textbf{Toutes classes} & \textbf{Sous-ensemble} \\
- & \textbf{(7\,949)} & \textbf{boutiques (1\,139)} \\
+ & \textbf{(7\,577)} & \textbf{boutiques (1\,136)} \\
 \midrule
-Exactitude & 0,862 $\pm$ 0,008 & 0,762 $\pm$ 0,018 \\
-           & (0,855--0,869) & (0,746--0,778) \\
-Précision  & 0,847 $\pm$ 0,010 & 0,751 $\pm$ 0,041 \\
-Rappel     & 0,703 $\pm$ 0,017 & 0,797 $\pm$ 0,023 \\
-F1         & 0,768 $\pm$ 0,008 & 0,773 $\pm$ 0,017 \\
-AUC        & 0,912 $\pm$ 0,010 & 0,815 $\pm$ 0,025 \\
+Exactitude & 0,860 $\pm$ 0,004 & 0,760 $\pm$ 0,008 \\
+           & (0,856--0,864) & (0,752--0,767) \\
+Précision  & 0,826 $\pm$ 0,029 & 0,747 $\pm$ 0,015 \\
+Rappel     & 0,673 $\pm$ 0,018 & 0,799 $\pm$ 0,034 \\
+F1         & 0,741 $\pm$ 0,012 & 0,771 $\pm$ 0,018 \\
+AUC        & 0,904 $\pm$ 0,009 & 0,818 $\pm$ 0,021 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Deux lectures se dégagent. D'abord, la précision (0,847) dépasse le rappel (0,703) : le
+Deux lectures se dégagent. D'abord, la précision (0,826) dépasse le rappel (0,673) : le
 modèle préfère manquer un site douteux plutôt que d'accuser un site honnête, ce qui est le
 bon compromis pour un outil d'aide à la décision. Ensuite, la performance chute sur le
 sous-ensemble des boutiques, où la tâche est réellement difficile : distinguer une boutique
@@ -350,24 +350,41 @@ séparer une boutique d'un site institutionnel.
 
 \subsection{Seuil de décision}
 
-Le seuil livré est 0,40, et non 0,50. Le balayage des scores hors pli montre pourquoi : à
-0,50 le modèle atteint une précision de 0,847 pour un rappel de 0,703 et un F1 de 0,768 ;
-à 0,40, la précision descend à 0,812 mais le rappel monte à 0,743 pour un F1 de 0,776. Pour
-un système d'alerte, une adresse signalée de trop coûte moins cher qu'une arnaque manquée,
-et 0,40 offre le même F1 que 0,35 avec une meilleure précision. Le tableau~\ref{tab:cv}
-rapporte les moyennes par pli au seuil de 0,50 : ce sont les chiffres de comparaison entre
-variantes, pas le point de fonctionnement livré.
+Le seuil livré est 0,35, et non 0,50. Le balayage des scores hors pli montre pourquoi : à
+0,50 le modèle atteint une précision de 0,826 pour un rappel de 0,673 et un F1 de 0,742 ;
+à 0,35, la précision descend à 0,774 mais le rappel monte à 0,728 pour un F1 de 0,750. Pour
+un système d'alerte, une arnaque manquée coûte plus cher qu'une adresse signalée de trop.
+Le tableau~\ref{tab:cv} rapporte les moyennes par pli au seuil de 0,50 : ce sont les
+chiffres de comparaison entre variantes, pas le point de fonctionnement livré.
 
 \subsection{Calibration}
 
-Un premier modèle entraîné sans domaines populaires produisait des scores aberrants :
-\code{example.com} ressortait à 0,65, c'est-à-dire plus suspect qu'un vrai site frauduleux.
-L'ajout de 3\,000 domaines populaires comme négatifs difficiles a corrigé ce défaut. Le
-score de \code{example.com} tombe à 0,17, celui de \code{google.com} à 0,14 et celui
-d'\code{amazon.fr} à 0,06, tandis qu'une adresse construite comme une fausse boutique reste
-à 0,90 et qu'une adresse IP suivie de \code{/login} atteint 0,996. L'exactitude globale
-passe de 0,833 à 0,862. Le prix de cette correction est le rappel : le modèle préfère
-désormais manquer un site douteux plutôt que d'en accuser un innocent.
+La composition du jeu décide de la calibration. Tant que le côté légitime n'était fait que
+de boutiques, un domaine court et neutre y paraissait atypique et ressortait suspect.
+L'ajout de 2\,977 domaines populaires comme négatifs difficiles a corrigé ce défaut :
+\code{example.com} ressort à 0,17 et \code{google.com} à 0,16, tous deux au niveau bas,
+tandis qu'une adresse construite comme une fausse boutique atteint 0,75, au niveau moyen.
+Le prix de cette correction est le rappel : le modèle préfère désormais manquer un site
+douteux plutôt que d'en accuser un innocent.
+
+\subsection{Le volume ne remplace pas la pertinence}
+
+L'étape suivante évidente est un jeu beaucoup plus grand. Il a été construit : toutes les
+sources étiquetées librement téléchargeables, sans échantillonnage, dédupliquées par
+domaine enregistrable, soit 180\,268 domaines dont 157\,968 frauduleux et 22\,300
+légitimes. Le même pipeline et le même protocole donnent un résultat \emph{moins bon} :
+exactitude 0,632, précision 0,966, rappel 0,601, F1 0,741 et AUC 0,809, contre 0,904 sur le
+jeu curé. Le détail par source explique l'écart : le modèle agrégé n'atteint que 0,583
+d'AUC sur les 1\,134 boutiques Mendeley, soit le hasard, et signale 45\,\% des 19\,792
+domaines Majestic comme frauduleux, tandis que 155\,700 hôtes d'hameçonnage générés par
+machine sont détectés à 81\,\%, ce qui porte la précision de l'agrégat. Plafonner cette
+liste à 30\,000 lignes ne corrige rien (0,805).
+
+La précaution de lecture compte : 0,583 est la performance du modèle agrégé sur les
+boutiques, pas celle du modèle livré, qui y atteint 0,818. Le plafond honnête est donc
+d'environ 180\,000 domaines étiquetés librement obtenables, et l'essentiel de ce volume est
+une autre sorte de données ; les millions d'enregistrements cités dans la littérature sont
+des données internes de plateforme, non publiées.
 
 \section{Classification d'annonces et modèle de prix}
 \label{sec:eval}
@@ -458,8 +475,10 @@ transformer un problème de confiance en un problème de recherche de similarit�
 avec des outils standards. Le système combine ce signal avec deux autres, l'URL et le prix,
 dans un verdict lisible et documenté. Les résultats obtenus en conditions honnêtes
 (validation croisée groupée par domaine, seuils réglés hors pli) situent le modèle
-d'URL à 0,862 d'exactitude et 0,912 d'AUC, le classifieur d'annonces à 0,922 d'exactitude
-et 0,984 d'AUC, et le modèle de prix à un $R^2$ de 0,849.
+d'URL à 0,860 d'exactitude et 0,904 d'AUC, le classifieur d'annonces à 0,922 d'exactitude
+et 0,984 d'AUC, et le modèle de prix à un $R^2$ de 0,849. Une expérience de volume sur
+180\,268 domaines montre que la taille ne remplace pas la pertinence : le modèle agrégé
+tombe au hasard sur les boutiques là où le modèle curé atteint 0,818 d'AUC.
 
 Les prolongements naturels sont de trois ordres. Élargir l'index d'images, d'abord, car
 c'est la variable qui commande le rappel. Rendre les seuils adaptatifs ensuite, en
@@ -512,6 +531,9 @@ and Communications Security (CCS), p.~1245--1257, 2009.
 
 \bibitem{breiman2001} L.~Breiman, \emph{Random forests}, Machine Learning, vol.~45,
 n\textsuperscript{o}~1, p.~5--32, 2001.
+
+\bibitem{friedman2001} J.~H. Friedman, \emph{Greedy function approximation: a gradient boosting
+machine}, Annals of Statistics, vol.~29, n\textsuperscript{o}~5, p.~1189--1232, 2001.
 
 \bibitem{pedregosa2011} F.~Pedregosa \emph{et al.}, \emph{Scikit-learn: machine learning in
 Python}, Journal of Machine Learning Research, vol.~12, p.~2825--2830, 2011.

@@ -13,8 +13,8 @@ projet. Aucune valeur n'est estimée.
 
 \subsection{Validation croisée groupée par domaine}
 
-Le tableau \ref{tab:cv} donne les cinq métriques sur l'ensemble des 7\,949 lignes et sur le
-sous-ensemble \og commerce en ligne \fg{} de 1\,139 lignes, avec les intervalles de confiance à
+Le tableau \ref{tab:cv} donne les cinq métriques sur l'ensemble des 7\,577 lignes et sur le
+sous-ensemble \og boutiques en ligne \fg{} de 1\,136 lignes, avec les intervalles de confiance à
 95 \% calculés sur les cinq plis.
 
 \begin{table}[H]
@@ -24,13 +24,13 @@ sous-ensemble \og commerce en ligne \fg{} de 1\,139 lignes, avec les intervalles
 \small
 \begin{tabular}{@{}lcc@{}}
 \toprule
-\textbf{Métrique} & \textbf{Ensemble (7\,949 lignes)} & \textbf{Sous-ensemble commerce (1\,139)} \\
+\textbf{Métrique} & \textbf{Ensemble (7\,577 lignes)} & \textbf{Boutiques (1\,136 lignes)} \\
 \midrule
-Exactitude & 0,862 $\pm$ 0,008 \ (IC 0,855--0,869) & 0,762 $\pm$ 0,018 \ (IC 0,746--0,778) \\
-Précision & 0,847 $\pm$ 0,010 & 0,751 $\pm$ 0,041 \\
-Rappel & 0,703 $\pm$ 0,017 & 0,797 $\pm$ 0,023 \\
-F1 & 0,768 $\pm$ 0,008 & 0,773 $\pm$ 0,017 \\
-ROC-AUC & 0,912 $\pm$ 0,010 & 0,815 $\pm$ 0,025 \\
+Exactitude & 0,860 $\pm$ 0,004 \ (IC 0,856--0,864) & 0,760 $\pm$ 0,008 \ (IC 0,752--0,767) \\
+Précision & 0,826 $\pm$ 0,029 \ (IC 0,800--0,852) & 0,747 $\pm$ 0,015 \ (IC 0,733--0,760) \\
+Rappel & 0,673 $\pm$ 0,018 \ (IC 0,658--0,689) & 0,799 $\pm$ 0,034 \ (IC 0,769--0,828) \\
+F1 & 0,741 $\pm$ 0,012 \ (IC 0,731--0,752) & 0,771 $\pm$ 0,018 \ (IC 0,756--0,787) \\
+ROC-AUC & 0,904 $\pm$ 0,009 \ (IC 0,896--0,912) & 0,818 $\pm$ 0,021 \ (IC 0,800--0,837) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -50,20 +50,20 @@ ROC-AUC & 0,912 $\pm$ 0,010 & 0,815 $\pm$ 0,025 \\
   error bars/error bar style={draw=navy, line width=0.6pt},
 ]
 \addplot[fill=navy!80, draw=none] coordinates {
-  (Exactitude,0.862) +- (0,0.008)
-  (Précision,0.847) +- (0,0.010)
-  (Rappel,0.703) +- (0,0.017)
-  (F1,0.768) +- (0,0.008)
-  (ROC-AUC,0.912) +- (0,0.010)
+  (Exactitude,0.860) +- (0,0.004)
+  (Précision,0.826) +- (0,0.029)
+  (Rappel,0.673) +- (0,0.018)
+  (F1,0.741) +- (0,0.012)
+  (ROC-AUC,0.904) +- (0,0.009)
 };
 \addplot[fill=teal, draw=none] coordinates {
-  (Exactitude,0.762) +- (0,0.018)
-  (Précision,0.751) +- (0,0.041)
-  (Rappel,0.797) +- (0,0.023)
-  (F1,0.773) +- (0,0.017)
-  (ROC-AUC,0.815) +- (0,0.025)
+  (Exactitude,0.760) +- (0,0.008)
+  (Précision,0.747) +- (0,0.015)
+  (Rappel,0.799) +- (0,0.034)
+  (F1,0.771) +- (0,0.018)
+  (ROC-AUC,0.818) +- (0,0.021)
 };
-\legend{Ensemble (7\,949 lignes), Commerce en ligne (1\,139 lignes)}
+\legend{Ensemble (7\,577 lignes), Boutiques en ligne (1\,136 lignes)}
 \end{axis}
 \end{tikzpicture}
 \caption{Métriques du modèle d'URL avec leur dispersion entre plis. Le rappel de l'ensemble complet
@@ -71,30 +71,30 @@ est la faiblesse visible du modèle.}
 \label{fig:cv}
 \end{figure}
 
-Trois lectures se dégagent. Sur l'ensemble complet, l'exactitude est bonne (0,862) mais le rappel
-faible (0,703) : le modèle manque près d'un site frauduleux sur trois. Sur le sous-ensemble
-commercial, l'exactitude tombe à 0,762 mais le rappel monte à 0,797, et l'écart-type de la précision
-(0,041) trahit la petite taille des plis. Ces deux tableaux ne racontent donc pas la même histoire,
+Trois lectures se dégagent. Sur l'ensemble complet, l'exactitude est bonne (0,860) mais le rappel
+faible (0,673) : au seuil de 0,50, le modèle manque près d'un site frauduleux sur trois. Sur le
+sous-ensemble des boutiques, l'exactitude tombe à 0,760 mais le rappel monte à 0,799 ; les
+écarts-types (0,029 sur l'ensemble, 0,015 sur le sous-ensemble pour la précision) disent la
+petite taille des plis. Ces deux tableaux ne racontent donc pas la même histoire,
 et c'est précisément pourquoi les deux sont publiés.
 
 \subsection{Seuil de décision}
 
-Le seuil livré est 0,40, et non 0,50. Le balayage des scores prédits hors pli montre pourquoi : à
-0,50, le modèle atteint une précision de 0,847 pour un rappel de 0,703 et un F1 de 0,768 ; à 0,40,
-la précision descend à 0,812 mais le rappel monte à 0,743 pour un F1 de 0,776. Pour un système
-d'alerte, signaler une adresse de trop coûte moins cher que laisser passer une arnaque, et 0,40
-offre le même F1 que 0,35 avec une meilleure précision. Le tableau \ref{tab:cv} et la figure
-\ref{fig:cv} rapportent les moyennes par pli au seuil de 0,50 : ce sont les chiffres de la
-comparaison entre variantes, pas le point de fonctionnement livré.
+Le seuil livré est 0,35, et non 0,50. Le balayage des scores prédits hors pli montre pourquoi : à
+0,50, le modèle atteint une précision de 0,826 pour un rappel de 0,673 et un F1 de 0,742 ; à 0,35,
+la précision descend à 0,774 mais le rappel monte à 0,728 pour un F1 de 0,750. Pour un système
+d'alerte, manquer une arnaque coûte plus cher que signaler une adresse de trop : le seuil descend,
+et l'on accepte cinq points de précision en moins pour cinq points et demi de rappel en plus. Le
+tableau \ref{tab:cv} et la figure \ref{fig:cv} rapportent les moyennes par pli au seuil de 0,50 :
+ce sont les chiffres de la comparaison entre variantes, pas le point de fonctionnement livré.
 
 \subsection{Effet des négatifs difficiles et calibration}
 
-La première version du jeu de données, avec 4\,949 lignes de 4\,600 domaines, atteignait 0,833
-d'exactitude $\pm$ 0,012, mais elle avait un défaut de calibration visible sur les domaines
-ordinaires : \texttt{example.com} ressortait à 65 \% de probabilité d'arnaque, parce que le côté
-légitime était presque entièrement composé de boutiques, et qu'un domaine court et neutre y
-paraissait donc atypique. L'ajout de 3\,000 domaines populaires de la liste Majestic Million
-\cite{majestic} comme négatifs difficiles a corrigé ce défaut (figure \ref{fig:calibration}).
+La composition du jeu décide de la calibration. Tant que le côté légitime n'était fait que de
+boutiques, un domaine court et neutre y paraissait atypique et ressortait suspect. L'ajout de
+2\,977 domaines populaires de la liste Majestic Million \cite{majestic} comme négatifs difficiles a
+corrigé ce défaut (figure \ref{fig:calibration}) : un domaine ordinaire reçoit désormais une
+probabilité basse, et une adresse construite comme une fausse boutique reste au-dessus du seuil.
 
 \begin{figure}[H]
 \centering
@@ -106,33 +106,75 @@ paraissait donc atypique. L'ajout de 3\,000 domaines populaires de la liste Maje
   nodes near coords={\pgfmathprintnumber[fixed,fixed zerofill,precision=2,use comma]{\pgfplotspointmeta}},
   nodes near coords align={west},
   xlabel={Probabilité d'arnaque produite par le modèle},
-  symbolic y coords={amazon.fr,google.com,example.com,fausse boutique,IP avec login},
+  symbolic y coords={example.com,google.com,fausse boutique},
   ytick=data, y tick label style={font=\small},
   axis lines=left, xmajorgrids, grid style={rulegray!60},
   enlarge y limits=0.14,
   every node near coord/.append style={font=\scriptsize, color=slate},
 ]
 \addplot[fill=teal, draw=none] coordinates {
-  (0.06,amazon.fr)
-  (0.14,google.com)
+  (0.16,google.com)
   (0.17,example.com)
-  (0.90,fausse boutique)
-  (0.996,IP avec login)
+  (0.75,fausse boutique)
 };
 \end{axis}
 \end{tikzpicture}
-\caption{Probabilité d'arnaque du modèle d'URL après l'ajout de 3\,000 domaines populaires comme
-négatifs difficiles. Avant cet ajout, \texttt{example.com} ressortait à 0,65 ; les adresses
-frauduleuses gardent un score élevé.}
+\caption{Probabilité d'arnaque du modèle d'URL après l'ajout de 2\,977 domaines populaires comme
+négatifs difficiles. Les deux domaines ordinaires restent au niveau bas ; une adresse construite
+comme une fausse boutique passe le seuil de 0,35.}
 \label{fig:calibration}
 \end{figure}
 
-L'exactitude globale monte de 0,833 à 0,862, et la calibration des domaines ordinaires devient
-crédible : \texttt{example.com} passe de 0,65 à 0,17, \texttt{google.com} est à 0,14,
-\texttt{amazon.fr} à 0,06 (figure \ref{fig:calibration}), tandis qu'une adresse construite comme
-une fausse boutique reste à 0,90 et qu'une adresse IP suivie de \texttt{/login} atteint 0,996. Le prix de cette correction est le
-rappel : le modèle préfère désormais manquer un site douteux plutôt que d'en accuser un innocent.
-C'est un choix de seuil, réglable, et non une fatalité.
+La calibration devient lisible : \texttt{example.com} ressort à 0,17 et \texttt{google.com} à
+0,16, tous deux au niveau bas, tandis qu'une adresse construite comme une fausse boutique atteint
+0,75, au niveau moyen (figure \ref{fig:calibration}). Le prix de cette correction est le rappel :
+le modèle préfère manquer un site douteux plutôt que d'en accuser un innocent. C'est un choix de
+seuil, réglable, et non une fatalité.
+
+\subsection{Expérience de volume : ce que plus de données ne règle pas}
+
+L'étape suivante évidente est un jeu de données beaucoup plus grand. Il a été construit : toutes
+les sources étiquetées librement téléchargeables, sans échantillonnage, dédupliquées par domaine
+enregistrable, soit 180\,268 domaines dont 157\,968 frauduleux et 22\,300 légitimes, après
+suppression de 66 domaines portant les deux étiquettes. Le même pipeline, le même protocole groupé
+à cinq plis, donne un résultat \emph{moins bon} : exactitude 0,632, précision 0,966, rappel 0,601,
+F1 0,741 et ROC-AUC 0,809, contre 0,904 sur le jeu curé.
+
+\begin{table}[H]
+\centering
+\caption{Expérience de volume : résultat hors pli par source au sein de l'agrégat de 180\,268
+domaines.}
+\label{tab:volume}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.30\linewidth}r>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Source dans l'agrégat} & \textbf{Lignes} & \textbf{Résultat hors pli} \\
+\midrule
+Mendeley, boutiques en ligne & 1\,134 & ROC-AUC 0,583, soit le hasard \\
+ScamFerret & 3\,545 & ROC-AUC 0,946 \\
+Majestic Million, domaines légitimes & 19\,792 & 45 \% signalés frauduleux au seuil retenu \\
+Phishing.Database, domaines actifs & 155\,700 & 81 \% détectés, ce qui porte la précision de
+l'agrégat \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Le tableau \ref{tab:volume} explique l'écart. La source dominante est une liste de 155\,700 hôtes
+d'hameçonnage générés par machine : sous-domaines d'hébergeurs gratuits et libellés aléatoires.
+S'entraîner dessus apprend \og un hôte au nom aléatoire est une arnaque \fg{}, ce qui ne se
+transfère pas à des domaines en forme de boutique et pousse activement de vraies boutiques vers le
+frauduleux. Plafonner cette liste à 30\,000 lignes ne corrige rien (ROC-AUC 0,805).
+
+Une précaution de lecture s'impose ici, et elle est écrite dans le rapport plutôt que laissée au
+lecteur : 0,583 est la performance du \emph{modèle agrégé} sur les lignes Mendeley, pas celle du
+modèle livré sur les boutiques. Le modèle de volume tombe au hasard sur les boutiques ; le modèle
+livré, lui, y atteint 0,818 de ROC-AUC (tableau \ref{tab:cv}). Les deux phrases ne disent pas la
+même chose et il serait malhonnête de les confondre.
+
+Le plafond honnête est donc d'environ 180\,000 domaines étiquetés librement obtenables, et
+l'essentiel de ce volume est une autre sorte de données. Les millions d'enregistrements cités dans
+la littérature sont des données internes de plateforme, achats et avis simulés, qui ne sont pas
+publiées.
 
 \section{Le classifieur d'annonces}
 
@@ -381,11 +423,11 @@ Six paires de lunettes de soleil se ressemblent ; une correspondance visuelle re
 et jamais \og même image \fg{} & Réentraînement sur les produits, apprentissage métrique \\
 Le classifieur d'annonces décrit des boutiques, pas des annonces &
 Ses 0,922 portent sur des boutiques étiquetées, pas sur des annonces & Constituer un jeu d'annonces réelles \\
-Le modèle d'URL a un rappel de 0,703 &
+Le modèle d'URL a un rappel de 0,673 au seuil de 0,50, 0,728 au seuil livré &
 Il manque près d'un site frauduleux sur trois, par choix de seuil & Régler le seuil selon le coût
 relatif des deux erreurs \\
 Les deux classifieurs ne sont pas comparables &
-0,922 et 0,862 mesurent des méthodes et des données différentes & Ne jamais présenter l'écart comme
+0,922 et 0,860 mesurent des méthodes et des données différentes & Ne jamais présenter l'écart comme
 un progrès du modèle \\
 Le modèle de prix a appris un seul marchand de 2011 &
 La fourchette est plausible pour ce catalogue, pas pour le marché d'aujourd'hui & Réentraîner sur
@@ -440,9 +482,11 @@ situe autour de 0,30.
 Autour de ce noyau, le projet assemble une application complète : comptes avec activation par
 courriel et vérification humaine, historique des rapports avec instantané des preuves, panneau
 d'administration, extension de navigateur, et quatre modèles tabulaires évalués séparément. Le
-modèle d'URL, entraîné sur 7\,949 adresses de 7\,577 domaines et validé par plis groupés, atteint
-0,862 d'exactitude en validation croisée et un rappel de 0,743 au seuil livré de 0,40 : un résultat
-utile et imparfait, publié tel quel.
+modèle d'URL, entraîné sur 7\,577 domaines et validé par plis groupés, atteint 0,860 d'exactitude
+en validation croisée et un rappel de 0,728 au seuil livré de 0,35 : un résultat utile et imparfait,
+publié tel quel. Une expérience de volume, menée sur 180\,268 domaines librement téléchargeables,
+montre que la taille ne remplace pas la pertinence : le modèle agrégé tombe au hasard sur les
+boutiques là où le modèle curé atteint 0,818 de ROC-AUC.
 
 Les perspectives se répartissent en trois groupes. Sur le plan de la recherche d'images, un index
 vectoriel remplacerait la comparaison exhaustive et permettrait un catalogue de plusieurs dizaines

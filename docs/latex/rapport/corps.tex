@@ -31,7 +31,7 @@ Le projet apporte quatre contributions :
         ResNet50, menée sur les mêmes transformations, qui montre que l'exactitude ne les sépare
         pas et que le choix se joue ailleurs ;
   \item un ensemble de modèles de fraude évalués honnêtement, dont un modèle d'URL entraîné sur
-        7\,949 adresses et validé par plis groupés par domaine, et un modèle de prix attendu
+        7\,577 domaines et validé par plis groupés par domaine, et un modèle de prix attendu
         entraîné sur des prix de détail réels ;
   \item une application complète : comptes vérifiés, historique des rapports, panneau
         d'administration, extension de navigateur, et des tests qui couvrent les cas d'erreur.
@@ -405,7 +405,7 @@ GET & \texttt{/api/health/} & État public de l'application et de la base \\
 \end{table}
 
 La réponse du modèle d'URL ne donne pas seulement \texttt{scam\_probability} : elle porte aussi le
-seuil de décision appliqué (\texttt{threshold}, 0,40) et un booléen \texttt{flagged} qui dit si la
+seuil de décision appliqué (\texttt{threshold}, 0,35) et un booléen \texttt{flagged} qui dit si la
 probabilité l'atteint, à côté du niveau lisible. Le client n'a donc pas à recoder la règle.
 
 Toute erreur inattendue sur un chemin \texttt{/api/} renvoie un objet JSON
@@ -733,8 +733,10 @@ HTTPS, caractères et motifs suspects, adresse IP littérale, présence d'identi
 de la table Mendeley. Aucune requête réseau n'est faite : l'analyse est purement lexicale, ce qui la
 rend utilisable hors ligne et sans risque.
 
-Le jeu d'entraînement a été construit en fusionnant quatre sources (tableau \ref{tab:datasets}), pour
-un total de 7\,949 adresses provenant de 7\,577 domaines.
+Le jeu d'entraînement est reconstruit par un script du dépôt, qui déduplique par URL, ne garde
+qu'une ligne par domaine enregistrable et écarte les domaines étiquetés à la fois légitime et
+frauduleux. Il en sort 7\,577 lignes sur 7\,577 domaines : 5\,313 légitimes et 2\,264
+frauduleuses, après 374 doublons retirés. Quatre sources le composent (tableau \ref{tab:datasets}).
 
 \begin{table}[H]
 \centering
@@ -745,12 +747,12 @@ un total de 7\,949 adresses provenant de 7\,577 domaines.
 \toprule
 \textbf{Source} & \textbf{Lignes} & \textbf{Légitimes / frauduleuses} & \textbf{Licence} \\
 \midrule
-ScamFerret, artefact DIMVA 2025 & 3\,594 & 1\,796 / 1\,798 & GPL-3.0 \\
-Majestic Million, 3\,000 domaines échantillonnés & 3\,000 & 3\,000 / 0 & CC BY 3.0 \\
-Mendeley, boutiques étiquetées & 1\,139 & 560 / 579 & CC BY 4.0 \\
-OpenPhish, flux public & 216 & 0 / 216 & flux public \\
+ScamFerret, artefact DIMVA 2025 & 3\,364 & 1\,779 / 1\,585 & GPL-3.0 \\
+Majestic Million, 3\,000 domaines échantillonnés & 2\,977 & 2\,977 / 0 & CC BY 3.0 \\
+Mendeley, boutiques étiquetées & 1\,136 & 557 / 579 & CC BY 4.0 \\
+OpenPhish, flux public & 100 & 0 / 100 & flux public \\
 \midrule
-\textbf{Total} & \textbf{7\,949} & \textbf{5\,356 / 2\,593} & \\
+\textbf{Total} & \textbf{7\,577} & \textbf{5\,313 / 2\,264} & \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -770,10 +772,10 @@ OpenPhish, flux public & 216 & 0 / 216 & flux public \\
   enlarge y limits=0.16,
 ]
 \addplot[fill=teal, draw=none] coordinates {
-  (0,OpenPhish) (560,Mendeley) (3000,Majestic) (1796,ScamFerret)
+  (0,OpenPhish) (557,Mendeley) (2977,Majestic) (1779,ScamFerret)
 };
 \addplot[fill=brick!85, draw=none] coordinates {
-  (216,OpenPhish) (579,Mendeley) (0,Majestic) (1798,ScamFerret)
+  (100,OpenPhish) (579,Mendeley) (0,Majestic) (1585,ScamFerret)
 };
 \legend{Légitimes, Frauduleuses}
 \end{axis}
@@ -786,7 +788,7 @@ L'évaluation utilise une validation croisée à cinq plis \emph{groupée par do
 figure jamais à la fois dans l'apprentissage et dans le test, ce qui évite la fuite de données
 décrite par Kaufman et ses coauteurs \cite{kaufman2012}. Les résultats figurent au chapitre 5. Le
 rappel est le point faible, et il est publié comme tel : avec 3\,000 domaines populaires ajoutés
-comme négatifs difficiles, les lignes légitimes sont deux fois plus nombreuses que les frauduleuses,
+comme négatifs difficiles, les lignes légitimes sont plus de deux fois plus nombreuses que les frauduleuses,
 et le modèle préfère manquer un site douteux plutôt que d'en accuser un innocent.
 
 \subsection{Vendeur}

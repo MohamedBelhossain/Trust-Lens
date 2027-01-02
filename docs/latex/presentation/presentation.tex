@@ -45,7 +45,7 @@
     \hspace*{0.9cm}%
     {\footnotesize\color{slate}M.~Belhossain \& M.~Essaddiki \quad$\cdot$\quad TRUST-LENS \quad$\cdot$\quad FST d'Al Hoceima}%
     \hfill
-    {\footnotesize\color{navy}\insertframenumber\,/\,13}%
+    {\footnotesize\color{navy}\insertframenumber\,/\,14}%
     \hspace*{0.9cm}%
   }%
   \vspace{0.25em}%
@@ -100,12 +100,13 @@
   \plancard{2}{Cahier des charges}
   \plancard{3}{Architecture du système}
   \plancard{4}{Le modèle d'image (CBIR)}
+  \plancard{5}{Seuils et décision}
 \end{column}
 \begin{column}{0.47\linewidth}
-  \plancard{5}{Seuils et décision}
   \plancard{6}{Performances mesurées}
   \plancard{7}{Modèle d'URL}
-  \plancard{8}{Tests et limites}
+  \plancard{8}{Ce que le volume change}
+  \plancard{9}{Tests et limites}
 \end{column}
 \end{columns}
 \end{frame}
@@ -284,13 +285,13 @@ ResNet50 & 0,846 & 0,898 & 0,307 \\
 \toprule
 & \textbf{Toutes} & \textbf{Boutiques} \\
 \midrule
-Exactitude & 0,862 & 0,762 \\
-F1 & 0,768 & 0,773 \\
-AUC & 0,912 & 0,815 \\
+Exactitude & 0,860 & 0,760 \\
+F1 & 0,741 & 0,771 \\
+AUC & 0,904 & 0,818 \\
 \bottomrule
 \end{tabular}\\[0.4em]
-{\scriptsize 7\,949 adresses, 7\,577 domaines, IC 95\,\% : 0,855--0,869.\\
-Seuil livré 0,40 : précision 0,812, rappel 0,743, F1 0,776.}
+{\scriptsize 7\,577 domaines, IC 95\,\% : 0,856--0,864.\\
+Seuil livré 0,35 : précision 0,774, rappel 0,728, F1 0,750.}
 \end{column}
 \begin{column}{0.49\linewidth}
 \footnotesize
@@ -328,31 +329,52 @@ Erreur relative médiane & 13,7\,\% \\
 \begin{columns}[T]
 \begin{column}{0.50\linewidth}
 \begin{itemize}
-  \item Une trentaine de variables : longueur, points, tirets, IP littérale, profondeur, entropie, mots-clés de connexion ou de paiement.
-  \item Forêt aléatoire, 300 arbres.
-  \item Sans négatifs difficiles : \texttt{example.com} ressortait à \textbf{0,65}.
-  \item Après ajout de 3\,000 domaines populaires : \textbf{0,17}.
-  \item Seuil livré \textbf{0,40} : une alerte de trop coûte moins qu'une arnaque manquée.
+  \item Une trentaine de variables : longueur, points, tirets, IP littérale, entropie, mots-clés de paiement.
+  \item Gradient boosting, 150 arbres peu profonds, 2\,977 domaines populaires en négatifs difficiles.
+  \item Calibration : \texttt{example.com} \textbf{0,17}, \texttt{google.com} \textbf{0,16}, fausse boutique \textbf{0,75}.
+  \item Seuil livré \textbf{0,35} : une arnaque manquée coûte plus qu'une alerte de trop.
 \end{itemize}
 \end{column}
 \begin{column}{0.46\linewidth}
 \centering
 \begin{tikzpicture}
-\begin{axis}[width=6.0cm, height=4.2cm, xbar, xmin=0, xmax=1.22,
-  symbolic y coords={amazon.fr,google.com,example.com,fausse boutique,IP + /login},
+\begin{axis}[width=5.6cm, height=3.9cm, xbar, xmin=0, xmax=1.22,
+  symbolic y coords={example.com,google.com,fausse boutique},
   ytick=data, y tick label style={font=\tiny}, x tick label style={font=\tiny},
   nodes near coords, nodes near coords style={font=\tiny, color=slate},
   /pgf/number format/fixed, /pgf/number format/use comma,
   axis lines=left, xmajorgrids, grid style=rulegray!60, bar width=7pt]
 \addplot[fill=teal, draw=none] coordinates {
-  (0.06,amazon.fr)(0.14,google.com)(0.17,example.com)(0.90,fausse boutique)(0.996,IP + /login)};
+  (0.16,google.com)(0.17,example.com)(0.75,fausse boutique)};
 \end{axis}
 \end{tikzpicture}
 \end{column}
 \end{columns}
 \end{frame}
 
-% ============================== 12. tests et limites
+% ============================== 12. volume
+\begin{frame}{Le volume ne remplace pas la pertinence}
+\kicker{Expérience de volume}
+\begin{columns}[T]
+\begin{column}{0.50\linewidth}
+\footnotesize
+\begin{itemize}
+  \item Toutes les sources étiquetées librement téléchargeables : \textbf{180\,268 domaines}, 157\,968 frauduleux, 22\,300 légitimes.
+  \item Même pipeline, même protocole groupé : AUC \textbf{0,809} contre \textbf{0,904} sur le jeu curé.
+  \item Par source : boutiques Mendeley 0,583 (hasard), ScamFerret 0,946, 45\,\% des domaines Majestic signalés, 81\,\% des 155\,700 hôtes d'hameçonnage détectés.
+\end{itemize}
+\end{column}
+\begin{column}{0.46\linewidth}
+\begin{block}{La lecture honnête}
+\scriptsize
+0,583 est le modèle \emph{agrégé} sur les boutiques, pas le modèle livré, qui y atteint 0,818.\par\vspace{0.45em}
+Plafond librement obtenable : environ 180\,000 domaines ; les millions cités dans la littérature sont des données internes de plateforme, non publiées.
+\end{block}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ============================== 13. tests et limites
 \begin{frame}{Tests, et ce que le système ne sait pas faire}
 \kicker{Vérification et limites}
 \begin{columns}[T]
