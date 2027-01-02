@@ -96,6 +96,10 @@ class RiskEngine:
         score = None if active_weight == 0 else round(100 * sum(self.weights[name] * value for name, value in signals.items()) / active_weight)
         level = "UNKNOWN" if score is None else "HIGH" if score >= self.high_threshold else "MEDIUM" if score >= self.medium_threshold else "LOW"
         explanations: list[str] = []
+        escalation = _severe_underpricing_escalation(listing, image_result, seller_result)
+        if escalation:
+            level = "HIGH"
+            explanations.append(escalation)
         price_reason, market_signal = _price_vs_market(listing)
         if price_reason:
             explanations.append(price_reason)
@@ -134,6 +138,12 @@ class RiskEngine:
                 "methodology": "weighted mean of available signals, renormalized to 100",
                 "weights": {key: self.weights[key] for key in signals},
                 "active_signals": list(signals),
+                "escalation_applied": bool(escalation),
+                "escalation_rule": (
+                    "Price 70% or more below the supplied market average, together with a reused image "
+                    "or a seller account younger than 30 days, forces HIGH regardless of the model score."
+                    if escalation else None
+                ),
                 "score_note": "Review-priority heuristic; not a fraud probability or proof of fraud",
             },
             "explanations": _deduplicate(explanations),
@@ -197,6 +207,43 @@ def _boolean(value: Any) -> bool | None:
     return None
 
 
+
+
+def _severe_underpricing_escalation(
+    listing: Mapping[str, Any],
+    image_result: Mapping[str, Any] | None,
+    seller_result: Mapping[str, Any],
+) -> str | None:
+    """Force HIGH for extreme underpricing corroborated by a second signal.
+
+    Deliberately explicit: price at most 30% of the supplied market average
+    (70% or more below) plus a reused image or a seller account younger than
+    30 days. Nothing else triggers it, and the report says it happened.
+    """
+    try:
+        price = float(listing.get("price"))
+        market = float(listing.get("average_market_price"))
+    except (TypeError, ValueError):
+        return None
+    if not (math.isfinite(price) and math.isfinite(market)) or price <= 0 or market <= 0:
+        return None
+    if price / market > 0.30:
+        return None
+    reused = bool(image_result and image_result.get("image_reuse_detected"))
+    age = (seller_result.get("observed_facts") or {}).get("seller_account_age")
+    new_seller = isinstance(age, (int, float)) and math.isfinite(age) and age < 30
+    if not (reused or new_seller):
+        return None
+    percentage = (1 - price / market) * 100
+    evidence = []
+    if reused:
+        evidence.append("a reused product image")
+    if new_seller:
+        evidence.append(f"a seller account {age:.0f} days old")
+    return (
+        f"Raised to HIGH: the price is {percentage:.0f}% below the market average "
+        f"and the listing also shows {' and '.join(evidence)}"
+    )
 
 def _price_vs_market(listing: Mapping[str, Any]) -> tuple[str | None, float | None]:
     """Readable price-versus-market sentence plus a deterministic signal.
