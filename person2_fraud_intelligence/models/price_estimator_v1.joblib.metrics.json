@@ -1,17 +1,38 @@
 {
+  "rows_train": 431488,
+  "rows_test": 107873,
+  "mae_log_price": 0.1693,
+  "median_relative_error": 0.1162,
+  "r2_test": 0.8522,
+  "residual_quantiles": {
+    "p05": -0.23619458131125248,
+    "p50": -0.06855460485349307,
+    "p95": 0.482931207034678
+  },
+  "random_row_split": {
+    "rows_train": 431488,
+    "rows_test": 107873,
+    "r2": 0.8522
+  },
+  "unseen_products": {
+    "rows_train": 426900,
+    "rows_test": 112461,
+    "r2": 0.5814
+  },
+  "unseen_categories": {
+    "rows": 4022,
+    "folds": 5,
+    "r2": 0.1819,
+    "r2_without_novelty_handling": 0.1613,
+    "note": "grouped by product category; the model never sees the category it is scored on"
+  },
   "dataset": "UCI Online Retail (Online Retail.xlsx), real sales of a UK online gift retailer",
   "licence": "CC BY 4.0",
-  "doi": "10.17632/... (UCI ML Repository, dataset 352)",
-  "rows_used": 149094,
-  "rows_train": 119275,
-  "rows_test": 29819,
-  "mae_log_price": 0.1826,
-  "median_relative_error": 0.1367,
-  "r2_test": 0.8494,
-  "residual_quantiles": {
-    "p05": -0.2510085780010265,
-    "p50": -0.07396282845858382,
-    "p95": 0.49472805068045894
-  },
-  "note": "Ridge regression on TF-IDF of the product description, target log(1+unit price)."
+  "rows_prepared": 539361,
+  "distinct_descriptions": 4022,
+  "novelty": {
+    "shrinkage": 0.5,
+    "band_widening": 2.0,
+    "note": "unfamiliar descriptions are pulled toward the average price and get a wider band"
+  }
 }

@@ -333,6 +333,18 @@ class PriceExpectationTests(APITestCase):
         self.assertTrue(result["below_expectation"])
         self.assertLess(result["relative_deviation"], -0.5)
 
+    def test_an_unfamiliar_description_gets_a_wider_band_and_a_pulled_expectation(self):
+        from person2_fraud_intelligence.src.price_model import PriceEstimator
+
+        model = PriceEstimator.load("person2_fraud_intelligence/models/price_estimator_v1.joblib")
+        familiar = model.estimate("white hanging heart t-light holder", price=1.0)
+        unfamiliar = model.estimate("zorbulon quantum flux calibrator", price=1.0)
+        familiar_width = familiar["expected_range"][1] - familiar["expected_range"][0]
+        unfamiliar_width = unfamiliar["expected_range"][1] - unfamiliar["expected_range"][0]
+        self.assertGreater(unfamiliar["novelty"]["unseen_word_fraction"], familiar["novelty"]["unseen_word_fraction"])
+        self.assertGreater(unfamiliar_width, familiar_width)
+        self.assertLess(unfamiliar["novelty"]["weight_on_model"], familiar["novelty"]["weight_on_model"])
+
     def test_price_endpoint_includes_the_model_expectation(self):
         from unittest.mock import patch
 

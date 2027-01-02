@@ -138,7 +138,7 @@ Le rapport conserve la trace des images comparées et le nombre de correspondanc
 | Annonce (URL + signaux) | Random Forest calibré, 1 140 boutiques étiquetées (CC BY 4.0) | probabilité, seuil 0,5996, accuracy 0,921 / F1 0,920 / ROC-AUC 0,979 sur un découpage aléatoire |
 | URL seule (nouveau) | Gradient boosting sur la structure d'URL, 7 949 sites de 7 577 domaines (ScamFerret GPL-3.0, Majestic Million CC BY 3.0, Mendeley CC BY 4.0, OpenPhish) | probabilité ; validation croisée 5 plis groupée par domaine : accuracy 0,862 ± 0,008 (IC 95 % 0,855–0,869), précision 0,847, rappel 0,703, F1 0,768, ROC-AUC 0,912 ± 0,010 ; sous-ensemble « e-commerce » seul (1 139 lignes) : accuracy 0,762 ± 0,018, ROC-AUC 0,815 ± 0,025 |
 | Prix (anomalie) | Isolation Forest non supervisé, groupes par devise et catégorie | score d'anomalie, comparaison au prix de marché fourni |
-| Prix (attente) | Ridge sur TF-IDF de la description, entraîné sur des prix réels (UCI *Online Retail*, CC BY 4.0, 149 094 lignes) | prix attendu, fourchette plausible, écart du prix observé |
+| Prix (attente) | Ridge sur TF-IDF de la description, entraîné sur des prix réels (UCI *Online Retail*, CC BY 4.0, 539 361 lignes de vente, 4 022 descriptions distinctes) | prix attendu, fourchette plausible qui s'élargit quand la description est inconnue, écart du prix observé |
 | Vendeur | Règles transparentes (âge du compte, nombre d'annonces, signalements) | niveau + faits observés |
 | URL | Analyse structurelle hors ligne (IP littérale, identifiants, TLD, longueur) | niveau + indicateurs |
 | Image | Hash perceptif + embedding | correspondances + priorité |
@@ -184,7 +184,15 @@ Les sorties sont des signaux de tri, pas des preuves. Le rapport le dit à chaqu
 3. **Le classifieur décrit des boutiques, pas des annonces.** Ses 0,921 d'accuracy portent sur des URL de boutiques étiquetées, pas sur des annonces isolées.
 4. **Le classifieur d'URL est sensible au déséquilibre des classes.** Avec 3 000 domaines populaires ajoutés comme négatifs difficiles, l'exactitude monte (0,833 → 0,862) et la calibration s'améliore nettement (`example.com` passe de 0,65 à 0,17 de probabilité d'arnaque), mais le rappel tombe à 0,70 : le modèle rate une partie des sites frauduleux plutôt que d'accuser à tort. C'est un choix de seuil, pas une fatalité, et il est réglable.
 5. **Les chiffres ne sont pas comparables entre les deux classifieurs.** L'ancien (0,921) utilise des signaux de boutique et un découpage aléatoire par ligne, où un même domaine peut se retrouver des deux côtés ; le nouveau (0,833) n'utilise que l'URL et sépare par domaine, ce qui est plus dur et plus honnête. La comparaison « avant/après » porte donc sur la méthode autant que sur les données.
-6. **Le signal de prix dépend encore d'un prix de marché fourni pour l'escalade.** Le modèle d'attente comble une partie du manque : entraîné sur des prix réels (R² 0,849 sur 20 % de test, erreur relative médiane 13,7 %), il donne un prix attendu et une fourchette pour un produit décrit. Mais il a appris les prix d'un seul marchand britannique de 2011, pas le marché d'aujourd'hui, et le rapport l'indique au lieu de le masquer.
+6. **Le modèle de prix ne généralise pas aux familles de produits qu'il n'a jamais vues.** Trois protocoles, mesurés sur la même table UCI *Online Retail* (CC BY 4.0) :
+
+| Protocole | R² |
+| --- | --- |
+| Découpage aléatoire des lignes (protocole publié jusqu'ici) | 0,852 |
+| Produits jamais vus, familles déjà vues | 0,581 |
+| Familles jamais vues (validation croisée groupée par catégorie, 5 plis) | 0,182 |
+
+Le premier chiffre est flatteur : la même description apparaît dans l'apprentissage et dans le test, et le modèle la mémorise. Le troisième est le seul honnête pour un outil anti-arnaque, qui rencontre chaque jour des familles nouvelles. C'est pourquoi la sortie du modèle est désormais **tempérée par la nouveauté** : la fraction de mots jamais vus rapproche l'attente du prix moyen et **élargit la fourchette** (R² sur familles inconnues : 0,161 sans ce tempérage, 0,182 avec). Le modèle a par ailleurs appris les prix d'un seul marchand britannique de 2011, pas le marché d'aujourd'hui, et le rapport l'indique au lieu de le masquer.
 5. **Aucun test d'utilisabilité** n'a été mené ; la lisibilité du verdict est une conception, pas un résultat mesuré.
 
 ## 13. Conclusion
