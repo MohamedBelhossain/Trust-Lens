@@ -130,14 +130,14 @@ Les sorties sont des signaux de tri, pas des preuves. Le rapport le dit à chaqu
 
 ## 9. Tests
 
-- **28 tests Django** (`backend.app`) : parcours de compte complet (inscription → refus avant activation → activation → connexion), jeton d'activation invalide, refus Turnstile et comportement *fail-closed*, profil (nom, changement de courriel qui réinitialise la vérification, mot de passe), permissions d'administration, et **réutilisation d'image** : une image du catalogue est retrouvée et fait monter la priorité, une image inconnue n'est pas présentée comme une correspondance, un fichier trop volumineux est refusé.
+- **30 tests Django** (`backend.app`) : parcours de compte complet (inscription → refus avant activation → activation → connexion), jeton d'activation invalide, refus Turnstile et comportement *fail-closed*, profil (nom, changement de courriel qui réinitialise la vérification, mot de passe), permissions d'administration, modèle de prix attendu, et **réutilisation d'image** : une image du catalogue est retrouvée et fait monter la priorité, une image inconnue n'est pas présentée comme une correspondance, un fichier trop volumineux est refusé.
 - Tests unitaires des modules de la couche fraude (`pytest person2_fraud_intelligence/tests`).
 - Vérification de bout en bout : application lancée, compte créé, image déposée, verdict et historique capturés en images dans `docs/screenshots/`.
 - Build frontend vérifié.
 
 ## 10. Reproductibilité
 
-`docs/INSTALL.md` décrit deux installations : SQLite (aucun serveur de base de données) et PostgreSQL. Le catalogue de démonstration s'obtient par `python manage.py seed_demo_catalog`, qui télécharge 24 photos depuis l'API publique DummyJSON et calcule leurs signatures. Le classifieur est livré entraîné, avec ses métriques ; les commandes d'entraînement sont documentées.
+`docs/INSTALL.md` décrit deux installations : SQLite (aucun serveur de base de données) et PostgreSQL. Le catalogue de démonstration s'obtient par `python manage.py seed_demo_catalog`, qui télécharge 24 photos depuis l'API publique DummyJSON et calcule leurs signatures. Le classifieur et le modèle de prix attendu sont livrés entraînés, avec leurs métriques ; les commandes d'entraînement sont documentées.
 
 ## 11. Ressources externes
 
