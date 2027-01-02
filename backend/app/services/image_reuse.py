@@ -34,11 +34,11 @@ CLOSE_VISUAL_SIMILARITY = 0.85       # cosine similarity of the embeddings
 #: this close and the local tiles agree, the picture is the same photo, cropped.
 CROPPED_COPY_SIMILARITY = 0.90
 CROPPED_COPY_MAX_TILE_DISTANCE = 12
-#: A cropped copy of a catalogue photo scores 0.69-0.97 against its own product, and
-#: a different product of the catalogue can reach 0.82, so no cut separates them
-#: perfectly. This floor sits below the crop range and above what an unrelated image
-#: reaches here (0.76), and the ranking, not the cut, decides the order.
-RETRIEVAL_FLOOR = 0.78
+#: Measured on a 288-product catalogue of real photographs: an unrelated photograph
+#: peaks at 0.43 against it, so 0.55 keeps unrelated uploads out of the results while
+#: leaving room for a cropped or recompressed copy of a catalogue photo (0.69-0.97).
+#: The ranking, not the cut, decides the order.
+RETRIEVAL_FLOOR = 0.55
 HASH_LENGTH = 16
 MISSING_HASH = 0xFFFFFFFFFFFFFFFF
 

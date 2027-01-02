@@ -1,0 +1,88 @@
+{
+  "protocol": {
+    "catalogue": "288 distinct products, real photographs, licence recorded per image in the manifest",
+    "sources": "Open Food Facts (CC BY-SA 3.0 photographs) and Wikimedia Commons (per-file licence recorded)",
+    "query_sample": 150,
+    "metric": "top-1: the product the image came from is ranked first",
+    "seed": 7,
+    "embedding": "MobileNetV2, 1280 dimensions, cosine similarity"
+  },
+  "floor": {
+    "catalogue_size": 288,
+    "unrelated_images": 6,
+    "unrelated_best_similarity": {
+      "max": 0.4293,
+      "p99": 0.4269,
+      "median": 0.3318
+    },
+    "different_product_best_similarity": {
+      "max": 0.9018,
+      "p99": 0.8638,
+      "median": 0.6292
+    }
+  },
+  "shipped_floor": 0.55,
+  "transforms": {
+    "resize": {
+      "description": "half size, then JPEG quality 70",
+      "top1": 149,
+      "labelled_same_image": 150,
+      "queries": 150,
+      "median_ms": 29.2,
+      "p95_ms": 34.5
+    },
+    "corner_crop": {
+      "description": "keep the top-left 80% x 80%",
+      "top1": 146,
+      "labelled_same_image": 0,
+      "queries": 150,
+      "median_ms": 35.1,
+      "p95_ms": 48.4
+    },
+    "centre_crop": {
+      "description": "keep the middle 70% x 70%",
+      "top1": 138,
+      "labelled_same_image": 0,
+      "queries": 150,
+      "median_ms": 33.3,
+      "p95_ms": 44.3
+    },
+    "rotate": {
+      "description": "rotate 5 degrees, white fill",
+      "top1": 146,
+      "labelled_same_image": 35,
+      "queries": 150,
+      "median_ms": 42.3,
+      "p95_ms": 65.7
+    },
+    "mirror": {
+      "description": "horizontal mirror",
+      "top1": 149,
+      "labelled_same_image": 10,
+      "queries": 150,
+      "median_ms": 39.9,
+      "p95_ms": 60.5
+    },
+    "grayscale": {
+      "description": "desaturated to luminance, three channels",
+      "top1": 149,
+      "labelled_same_image": 150,
+      "queries": 150,
+      "median_ms": 38.0,
+      "p95_ms": 56.3
+    },
+    "composite": {
+      "description": "pasted at 65% onto a different photograph",
+      "top1": 124,
+      "labelled_same_image": 0,
+      "queries": 150,
+      "median_ms": 41.5,
+      "p95_ms": 64.4
+    }
+  },
+  "cost": {
+    "catalogue_embedding_matrix_mb": 1.41,
+    "process_peak_rss_mb": 382.6,
+    "budget_mb": 500
+  }
+}

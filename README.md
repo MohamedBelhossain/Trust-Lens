@@ -142,11 +142,25 @@ Cropping is the case that needed work. Before, a crop of a catalogue photo was d
 | Transformation | Before | After |
 | --- | --- | --- |
 | Resize to half + JPEG q70 | 24/24 | 24/24 |
-| Corner crop, keep 80% x 80% | 19/24 | 23/24 |
-| Centre crop, keep 70% x 70% | 8/24 | 21/24 |
-| Rotate 5 degrees | 6/24 | 20/24 |
+| Corner crop, keep 80% x 80% | 19/24 | 24/24 |
+| Centre crop, keep 70% x 70% | 8/24 | 24/24 |
+| Rotate 5 degrees | 6/24 | 24/24 |
 
-One search takes about 25 ms on CPU over this catalogue, and the whole process stays under 350 MB with the model loaded. Tile hashing on its own did not solve cropping (1/24 on the corner crop: uniform tiles tie, and a true copy's best tile distance is no better than a different product's); the numbers, the exact transforms and what is still unproven are in [docs/crop-robustness.json](docs/crop-robustness.json). The evaluation and its limits are in [docs/REPORT.md](docs/REPORT.md).
+At scale the picture changes, and this is measured on a catalogue of 288 distinct products built from real photographs with the licence recorded per image (Open Food Facts, CC BY-SA 3.0; Wikimedia Commons, per-file licence). 150 catalogue photos, transformed, top-1 against 288 products:
+
+| Transformation | Top-1 (of 150) |
+| --- | --- |
+| Resize to half + JPEG q70 | 149 |
+| Corner crop, keep 80% x 80% | 146 |
+| Centre crop, keep 70% x 70% | 138 |
+| Rotate 5 degrees | 146 |
+| Horizontal mirror | 149 |
+| Grayscale | 149 |
+| Pasted at 65% onto another photograph | 124 |
+
+The similarity floor is now calibrated on that catalogue: an unrelated photograph peaks at 0.43 against the 288 products, so the floor is 0.55, and a search costs 29-42 ms on CPU with a 1.4 MB embedding matrix and the process under 390 MB. The earlier 0.78 floor was calibrated on 24 products and was too high: it discarded true matches scoring 0.55-0.78, which is what made composites and centre crops fail. Protocol, manifests and limits are in [docs/retrieval-scale.json](docs/retrieval-scale.json) and [docs/crop-robustness.json](docs/crop-robustness.json); the catalogues are rebuilt with `person1_image_intelligence/scripts/build_retrieval_catalogue.py` and `build_commons_catalogue.py`.
+
+One search takes about 25 ms on CPU over the 24-product demo catalogue, and the whole process stays under 350 MB with the model loaded. Tile hashing on its own did not solve cropping (1/24 on the corner crop: uniform tiles tie, and a true copy's best tile distance is no better than a different product's); the numbers, the exact transforms and what is still unproven are in [docs/crop-robustness.json](docs/crop-robustness.json). The evaluation and its limits are in [docs/REPORT.md](docs/REPORT.md).
 
 ## Model training
 

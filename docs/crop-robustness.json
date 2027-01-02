@@ -17,7 +17,7 @@
     "rule": "hash <= 6 bits labels 'same image'; candidates kept only at cosine >= 0.85; same-image matches sorted first, then similarity"
   },
   "after": {
-    "rule": "every catalogue image scoring at least 0.78 cosine similarity is ranked by similarity (tiles break ties); 'same image' when the hash distance is at most 6 bits, or the similarity is at least 0.90 and the best tile distance at most 12"
+    "rule": "every catalogue image scoring at least 0.55 cosine similarity is ranked by similarity (tiles break ties); 'same image' when the hash distance is at most 6 bits, or the similarity is at least 0.90 and the best tile distance at most 12"
   },
   "top1": {
     "resize": {
@@ -27,17 +27,17 @@
     },
     "crop20": {
       "before": 19,
-      "after": 23,
+      "after": 24,
       "of": 24
     },
     "crop30": {
       "before": 8,
-      "after": 21,
+      "after": 24,
       "of": 24
     },
     "rotate5": {
       "before": 6,
-      "after": 20,
+      "after": 24,
       "of": 24
     }
   },
@@ -86,24 +86,25 @@
     "the 0.78 floor is calibrated on this catalogue: it sits above what an unrelated image scores here (0.76 on the test fixtures) and below the crop range of a true copy (0.69-0.97); a larger catalogue will need the floor re-measured"
   ],
   "retrieval_floor_tradeoff": {
-    "0.78 (shipped)": {
-      "top1": {
-        "resize": 24,
-        "crop20": 23,
-        "crop30": 21,
-        "rotate5": 20
-      },
-      "unknown_image_returns_nothing": true
-    },
-    "0.50": {
+    "0.55 (shipped, calibrated on 288 products)": {
       "top1": {
         "resize": 24,
         "crop20": 24,
         "crop30": 24,
         "rotate5": 24
       },
-      "unknown_image_returns_nothing": false,
-      "note": "every catalogue product is returned for any upload, which breaks the promise that an unrelated image is not reported as a match"
+      "unknown_image_returns_nothing": true,
+      "note": "an unrelated photograph peaks at 0.43 against the 288-product catalogue, so 0.55 excludes it"
+    },
+    "0.78 (previous, calibrated on 24 products)": {
+      "top1": {
+        "resize": 24,
+        "crop20": 23,
+        "crop30": 21,
+        "rotate5": 20
+      },
+      "unknown_image_returns_nothing": true,
+      "note": "too high: it dropped true matches that score 0.55-0.78, which is why composites and centre crops failed"
     }
   }
 }

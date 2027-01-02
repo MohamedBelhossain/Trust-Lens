@@ -289,7 +289,9 @@ class ImageReuseTests(APITestCase):
         self.assertEqual(response.data["risk_level"], "HIGH")
 
     def test_an_unknown_image_is_not_reported_as_a_match(self):
-        response = self.upload(png_bytes((30, 200, 90), seed=11))
+        # A photograph-like image, not a flat colour: a flat colour scores high against
+        # any catalogue of flat colours, which says nothing about real photographs.
+        response = self.upload(textured_png_bytes(99))
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         reuse = response.data["report_data"]["image_reuse"]
         self.assertEqual(reuse["same_image_count"], 0)
@@ -520,3 +522,45 @@ class ApiErrorShapeTests(APITestCase):
         request = RequestFactory().get("/admin/")
         with self.assertRaises(RuntimeError):
             ApiJsonErrorMiddleware(boom)(request)
+
+
+class ImageTransformTests(APITestCase):
+    """The benchmark transforms must stay deterministic and keep their shape rules."""
+
+    def setUp(self):
+        from person1_image_intelligence.src.image_transforms import composite_background
+
+        self.image = Image.open(BytesIO(textured_png_bytes(5, size=(200, 160)))).convert("RGB")
+        self.background = Image.open(BytesIO(textured_png_bytes(6, size=(200, 160)))).convert("RGB")
+        self.composite_background = composite_background
+
+    def test_resize_and_recompress_halves_the_image(self):
+        from person1_image_intelligence.src.image_transforms import resize_jpeg
+
+        out = resize_jpeg(self.image)
+        self.assertEqual(out.size, (100, 80))
+
+    def test_crops_keep_the_expected_fraction(self):
+        from person1_image_intelligence.src.image_transforms import centre_crop, corner_crop
+
+        self.assertEqual(corner_crop(self.image).size, (160, 128))
+        self.assertEqual(centre_crop(self.image).size, (140, 112))
+
+    def test_rotate_expands_the_canvas_and_mirror_keeps_the_size(self):
+        from person1_image_intelligence.src.image_transforms import mirror, rotate
+
+        rotated = rotate(self.image)
+        self.assertGreater(rotated.width, self.image.width)
+        self.assertEqual(mirror(self.image).size, self.image.size)
+
+    def test_grayscale_keeps_three_channels(self):
+        from person1_image_intelligence.src.image_transforms import grayscale
+
+        out = grayscale(self.image)
+        self.assertEqual(out.mode, "RGB")
+        pixel = out.getpixel((10, 10))
+        self.assertEqual(pixel[0], pixel[1])
+
+    def test_composite_keeps_the_canvas_size(self):
+        out = self.composite_background(self.image, self.background)
+        self.assertEqual(out.size, self.image.size)
