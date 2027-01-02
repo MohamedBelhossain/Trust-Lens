@@ -22,9 +22,9 @@ function ProtectedLayout() {
   if (!user) return <Navigate to="/login" replace />;
   const isHome = pathname === "/dashboard";
   return (
-    <div className="relative min-h-screen bg-[#05080d] text-slate-200">
+    <div className="min-h-screen bg-[var(--color-paper)] text-[var(--color-ink)]">
       <Navbar />
-      <main className={isHome ? "w-full" : "workspace-main mx-auto w-full max-w-[1440px] px-4 pb-14 pt-7 sm:px-6 lg:px-10 lg:pt-10"}>
+      <main className={isHome ? "w-full" : "page pb-20 pt-8 sm:pt-12"}>
         <Outlet />
       </main>
     </div>

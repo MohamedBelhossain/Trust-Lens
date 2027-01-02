@@ -1,83 +1,167 @@
-import { AlertCircle, LoaderCircle, ShieldAlert } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 
+/* ── Loading ───────────────────────────────────────────────── */
+
+export function Skeleton({ className = "", style }) {
+  return <div className={`skeleton ${className}`} style={style} aria-hidden="true" />;
+}
+
+/** A quiet skeleton of the page that is arriving, so nothing jumps. */
 export function PageLoader({ label = "Loading" }) {
   return (
-    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 text-sm text-slate-400">
-      <LoaderCircle className="animate-spin text-[#f49a66]" size={28} />
-      <span>{label}</span>
+    <div className="page py-10 sm:py-14" role="status" aria-live="polite" aria-label={label}>
+      <Skeleton className="h-3 w-24" />
+      <Skeleton className="mt-5 h-10 w-[min(420px,72%)]" />
+      <Skeleton className="mt-3 h-4 w-[min(520px,86%)]" />
+      <div className="mt-10 grid gap-4 sm:grid-cols-2">
+        <Skeleton className="h-44" />
+        <Skeleton className="h-44" />
+      </div>
+      <span className="sr-only">{label}</span>
     </div>
   );
 }
+
+/* ── Feedback ──────────────────────────────────────────────── */
 
 export function ErrorBanner({ children, onDismiss }) {
   if (!children) return null;
   return (
-    <div role="alert" className="flex items-start gap-3 rounded-xl border border-rose-400/20 bg-rose-400/10 px-4 py-3 text-sm text-rose-200">
-      <AlertCircle size={18} className="mt-0.5 shrink-0 text-rose-200" />
+    <div
+      role="alert"
+      className="rise flex items-start gap-3 rounded-[12px] border border-[color-mix(in_srgb,var(--color-high)_22%,transparent)] bg-[var(--color-high-soft)] px-4 py-3 text-[0.9375rem] leading-6 text-[var(--color-high)]"
+    >
+      <AlertCircle size={18} className="mt-0.5 shrink-0" strokeWidth={1.8} />
       <div className="flex-1">{children}</div>
-      {onDismiss && <button onClick={onDismiss} className="text-rose-200 hover:text-slate-100">Dismiss</button>}
+      {onDismiss && (
+        <button type="button" onClick={onDismiss} className="text-[0.8125rem] font-medium underline underline-offset-2">
+          Dismiss
+        </button>
+      )}
     </div>
   );
 }
 
+export function Notice({ children }) {
+  if (!children) return null;
+  return (
+    <div className="rounded-[12px] border border-[var(--color-line)] bg-[var(--color-accent-soft)] px-4 py-3 text-[0.9375rem] leading-6 text-[var(--color-accent-ink)]">
+      {children}
+    </div>
+  );
+}
+
+/* ── Structure ─────────────────────────────────────────────── */
+
 export function PageHeading({ eyebrow, title, description, action }) {
   return (
-    <div className="mb-8 flex flex-col justify-between gap-5 border-b border-white/[.07] pb-6 sm:mb-9 sm:flex-row sm:items-end sm:pb-7">
-      <div>
-        {eyebrow && <div className="mb-2.5 text-[9px] font-semibold uppercase tracking-[.24em] text-[#f49a66]">{eyebrow}</div>}
-        <h1 className="text-[clamp(2rem,4vw,3.25rem)] font-medium leading-[1.02] tracking-[-.055em] text-white">{title}</h1>
-        {description && <p className="mt-3 max-w-2xl text-[13px] leading-6 text-slate-400 sm:text-sm">{description}</p>}
+    <header className="mb-8 border-b border-[var(--color-line)] pb-6 sm:mb-10 sm:pb-8">
+      <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          {eyebrow && <div className="eyebrow mb-3">{eyebrow}</div>}
+          <h1 className="h1">{title}</h1>
+          {description && <p className="small measure mt-3">{description}</p>}
+        </div>
+        {action && <div className="shrink-0">{action}</div>}
+      </div>
+    </header>
+  );
+}
+
+export function Panel({ children, className = "", as: Tag = "section", ...props }) {
+  return <Tag className={`card ${className}`} {...props}>{children}</Tag>;
+}
+
+export function SectionTitle({ icon: Icon, title, description, action }) {
+  return (
+    <div className="mb-6 flex items-start justify-between gap-4">
+      <div className="flex items-start gap-3">
+        {Icon && <Icon size={18} strokeWidth={1.7} className="mt-0.5 shrink-0 text-[var(--color-ink-faint)]" />}
+        <div>
+          <h2 className="h3">{title}</h2>
+          {description && <p className="small mt-1.5 measure">{description}</p>}
+        </div>
       </div>
       {action}
     </div>
   );
 }
 
-export function Panel({ children, className = "", ...props }) {
-  return <section className={`panel ${className}`} {...props}>{children}</section>;
-}
-
-export function Field({ label, hint, className = "", ...props }) {
+export function Field({ label, hint, className = "", id, ...props }) {
+  const inputId = id || (label ? `f-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}` : undefined);
   return (
-    <label className={`block ${className}`}>
-      <span className="mb-2 block text-xs font-medium text-slate-300">{label}</span>
-      <input className="field" {...props} />
-      {hint && <span className="mt-1.5 block text-xs text-slate-400">{hint}</span>}
-    </label>
+    <div className={`block ${className}`}>
+      <label className="field-label" htmlFor={inputId}>{label}</label>
+      <input id={inputId} className="field" {...props} />
+      {hint && <span className="field-hint block">{hint}</span>}
+    </div>
   );
 }
 
-export function SectionTitle({ icon: Icon, title, description }) {
+export function SelectField({ label, hint, className = "", children, ...props }) {
   return (
-    <div className="mb-5 flex items-start gap-3">
-      {Icon && <div className="rounded-xl border border-[#f49a66]/15 bg-[#f49a66]/[.07] p-2.5 text-[#f49a66]"><Icon size={18} /></div>}
-      <div>
-        <h2 className="font-semibold text-slate-100">{title}</h2>
-        {description && <p className="mt-1 text-xs leading-5 text-slate-400">{description}</p>}
+    <div className={`block ${className}`}>
+      <label className="field-label" htmlFor={props.id}>{label}</label>
+      <select className="field" {...props}>{children}</select>
+      {hint && <span className="field-hint block">{hint}</span>}
+    </div>
+  );
+}
+
+export function EmptyState({ title = "No analysis yet", description = "Run an analysis to see your listing signals here.", action }) {
+  return (
+    <div className="flex flex-col items-center px-6 py-14 text-center">
+      <div className="mb-4 grid size-11 place-items-center rounded-full border border-[var(--color-line)] bg-[var(--color-paper)]">
+        <span className="size-1.5 rounded-full bg-[var(--color-ink-faint)]" />
       </div>
+      <h3 className="h3">{title}</h3>
+      <p className="small measure-tight mt-2">{description}</p>
+      {action && <div className="mt-6">{action}</div>}
     </div>
   );
 }
 
-export function EmptyState({ title = "No analysis yet", description = "Run an analysis to see your listing signals here." }) {
-  return (
-    <div className="flex flex-col items-center justify-center px-5 py-14 text-center">
-      <div className="mb-4 rounded-2xl border border-white/10 bg-white/[.035] p-4 text-[#f49a66]"><ShieldAlert size={24} /></div>
-      <h3 className="font-semibold text-slate-200">{title}</h3>
-      <p className="mt-2 max-w-sm text-sm leading-6 text-slate-400">{description}</p>
-    </div>
-  );
-}
+/* ── Buttons ───────────────────────────────────────────────── */
 
 export function SubmitButton({ children, loading, disabled = false, className = "", ...props }) {
   return (
     <button
-      className={`inline-flex items-center justify-center gap-2 rounded-xl bg-[#f49a66] px-5 py-3 text-sm font-semibold text-[#21130e] shadow-lg shadow-black/20 transition hover:bg-[#ffb17e] disabled:cursor-not-allowed disabled:opacity-60 ${className}`}
+      type="submit"
+      className={`btn btn-primary ${className}`}
       disabled={loading || disabled}
+      aria-busy={loading || undefined}
       {...props}
     >
-      {loading && <LoaderCircle size={16} className="animate-spin" />}
+      {loading && <span className="size-3.5 animate-spin rounded-full border-[1.5px] border-current border-t-transparent" />}
       {children}
     </button>
   );
+}
+
+/* ── Risk levels ───────────────────────────────────────────── */
+
+const levelClass = {
+  HIGH: "level level-high",
+  MEDIUM: "level level-mid",
+  LOW: "level level-low",
+  UNKNOWN: "level level-unknown",
+};
+
+export function LevelChip({ level = "UNKNOWN", className = "" }) {
+  const key = String(level || "UNKNOWN").toUpperCase();
+  return (
+    <span className={`chip ${levelClass[key] || levelClass.UNKNOWN} ${className}`}>
+      <span className="size-1.5 rounded-full bg-current opacity-80" />
+      {key}
+    </span>
+  );
+}
+
+export function levelTone(level) {
+  return {
+    HIGH: "text-[var(--color-high)]",
+    MEDIUM: "text-[var(--color-mid)]",
+    LOW: "text-[var(--color-low)]",
+    UNKNOWN: "text-[var(--color-ink-mute)]",
+  }[level] || "text-[var(--color-ink-mute)]";
 }

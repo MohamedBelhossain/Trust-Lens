@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
-import { Clock3, LogOut, Menu, ScanEye, X } from "lucide-react";
+import { LogOut, Menu, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 
 const links = [
@@ -10,32 +10,128 @@ const links = [
   { to: "/profile", label: "Profile" },
 ];
 
+export function Wordmark({ className = "" }) {
+  return (
+    <span className={`flex items-center gap-2.5 ${className}`}>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="shrink-0">
+        <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.5" />
+        <circle cx="12" cy="12" r="3.2" fill="currentColor" />
+        <path d="M12 3v3.2M12 17.8V21M3 12h3.2M17.8 12H21" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      </svg>
+      <span className="text-[0.8125rem] font-semibold tracking-[0.22em] text-[var(--color-ink)]">TRUSTLENS</span>
+    </span>
+  );
+}
+
 export default function Navbar() {
   const [open, setOpen] = useState(false);
   const { user, logout } = useAuth();
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const isHome = pathname === "/dashboard";
+
+  useEffect(() => { setOpen(false); }, [pathname]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (event) => { if (event.key === "Escape") setOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => { document.body.style.overflow = previous; window.removeEventListener("keydown", onKey); };
+  }, [open]);
 
   async function handleLogout() {
     await logout();
     navigate("/login", { replace: true });
   }
 
+  const allLinks = [...links, ...(user?.is_staff ? [{ to: "/admin", label: "Admin" }] : [])];
+
   return (
-    <header className={`z-40 ${isHome ? "absolute inset-x-0 top-0" : "sticky top-0 border-b border-slate-800 bg-[#05080d]/90 backdrop-blur-xl"}`}>
-      <div className={`mx-auto flex max-w-[1440px] items-center justify-between px-4 py-4 sm:px-6 lg:px-10 ${isHome ? "lg:py-5" : ""}`}>
-        <NavLink to="/dashboard" className="flex items-center gap-3" onClick={() => setOpen(false)}>
-          <div className={`grid size-10 place-items-center rounded-full border ${isHome ? "border-white/20 bg-white/[.07] text-white" : "border-teal-200/20 bg-teal-300/10 text-teal-200"}`}><ScanEye size={19} strokeWidth={1.7} /></div>
-          <div><div className="text-[13px] font-semibold tracking-[.23em] text-slate-100">TRUSTLENS</div><div className={`hidden text-[9px] uppercase tracking-[.2em] sm:block ${isHome ? "text-slate-400" : "text-slate-500"}`}>See the signals</div></div>
+    <header className="sticky top-0 z-40 border-b border-[var(--color-line)] bg-[color-mix(in_srgb,var(--color-paper)_88%,transparent)] backdrop-blur-md">
+      <div className="page flex h-16 items-center justify-between gap-4">
+        <NavLink to="/dashboard" className="rounded-md py-1 text-[var(--color-ink)]" aria-label="TRUSTLENS home">
+          <Wordmark />
         </NavLink>
-        <button aria-label="Toggle navigation" onClick={() => setOpen((value) => !value)} className={`rounded-full border p-2.5 lg:hidden ${isHome ? "border-white/15 text-slate-200" : "border-slate-700 text-slate-300"}`}>{open ? <X size={18} /> : <Menu size={18} />}</button>
-        <nav className={`${open ? `absolute left-4 right-4 top-full flex rounded-2xl border p-3 shadow-2xl ${isHome ? "border-white/10 bg-[#0a111b]/95 backdrop-blur-xl" : "border-slate-800 bg-[#10171e]"}` : "hidden"} flex-col gap-1 lg:static lg:flex lg:flex-row lg:items-center lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none`}>
-          {[...links, ...(user?.is_staff ? [{ to: "/admin", label: "Admin" }] : [])].map(({ to, label, end }) => <NavLink key={to} to={to} end={end} onClick={() => setOpen(false)}>{({ isActive }) => <span className={`flex items-center gap-2 rounded-full px-3.5 py-2 text-[11px] font-medium transition ${isHome ? (isActive ? "bg-white/[.1] text-white" : "text-slate-300 hover:bg-white/[.06] hover:text-white") : (isActive ? "bg-[#f49a66]/10 text-[#ffb17e]" : "text-slate-400 hover:bg-white/[.04] hover:text-slate-200")}`}><span className={`size-1.5 rounded-full ${isActive ? "bg-current" : "bg-current opacity-40"}`} />{label}</span>}</NavLink>)}
+
+        <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
+          {allLinks.map(({ to, label, end }) => (
+            <NavLink key={to} to={to} end={end} className="rounded-lg px-3 py-2">
+              {({ isActive }) => (
+                <span
+                  className={`relative text-[0.9375rem] transition-colors duration-150 ${
+                    isActive
+                      ? "font-medium text-[var(--color-ink)]"
+                      : "text-[var(--color-ink-mute)] hover:text-[var(--color-ink)]"
+                  }`}
+                >
+                  {label}
+                  <span
+                    className={`absolute -bottom-1 left-0 h-px w-full origin-left bg-[var(--color-accent)] transition-transform duration-200 ${
+                      isActive ? "scale-x-100" : "scale-x-0"
+                    }`}
+                  />
+                </span>
+              )}
+            </NavLink>
+          ))}
         </nav>
-        <div className="hidden items-center gap-3 lg:flex"><div className={`flex items-center gap-2 rounded-full border px-2 py-1.5 ${isHome ? "border-white/10 bg-white/[.04]" : "border-slate-800"}`}><div className="grid size-7 place-items-center rounded-full bg-slate-800 text-[10px] font-semibold text-[#f49a66]">{user?.username?.slice(0, 1).toUpperCase()}</div><div className="max-w-24 truncate pr-1 text-[11px] text-slate-300">{user?.username}</div></div><button onClick={handleLogout} title="Sign out" className="rounded-full p-2 text-slate-400 transition hover:bg-rose-400/10 hover:text-rose-200"><LogOut size={16} /></button></div>
+
+        <div className="flex items-center gap-2">
+          <div className="hidden items-center gap-3 md:flex">
+            <span className="flex items-center gap-2 text-[0.875rem] text-[var(--color-ink-soft)]">
+              <span className="grid size-7 place-items-center rounded-full bg-[var(--color-paper-deep)] text-[0.75rem] font-medium text-[var(--color-ink-soft)]">
+                {user?.username?.slice(0, 1).toUpperCase()}
+              </span>
+              <span className="max-w-[9rem] truncate">{user?.username}</span>
+            </span>
+            <button
+              onClick={handleLogout}
+              className="btn btn-ghost btn-sm !min-h-9 !px-2.5"
+              title="Sign out"
+              aria-label="Sign out"
+            >
+              <LogOut size={16} strokeWidth={1.7} />
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={() => setOpen((value) => !value)}
+            className="btn btn-secondary btn-sm !min-h-11 !w-11 !px-0 md:hidden"
+            aria-expanded={open}
+            aria-label={open ? "Close menu" : "Open menu"}
+          >
+            {open ? <X size={18} strokeWidth={1.8} /> : <Menu size={18} strokeWidth={1.8} />}
+          </button>
+        </div>
       </div>
-      {open && <div className="flex items-center justify-between border-t border-slate-800 px-5 py-3 lg:hidden"><span className="flex items-center gap-2 text-xs text-slate-400"><Clock3 size={15} />{user?.username}</span><button onClick={handleLogout} className="flex items-center gap-2 text-xs text-slate-400"><LogOut size={14} />Sign out</button></div>}
+
+      {open && (
+        <div className="rise fixed inset-x-0 top-16 bottom-0 z-40 overflow-y-auto border-t border-[var(--color-line)] bg-[var(--color-paper)] px-[clamp(20px,5vw,48px)] pb-10 pt-4 md:hidden">
+          <nav className="flex flex-col" aria-label="Mobile">
+            {allLinks.map(({ to, label, end }) => (
+              <NavLink key={to} to={to} end={end} onClick={() => setOpen(false)}>
+                {({ isActive }) => (
+                  <span
+                    className={`flex min-h-[56px] items-center justify-between border-b border-[var(--color-line)] text-[1.125rem] ${
+                      isActive ? "font-medium text-[var(--color-ink)]" : "text-[var(--color-ink-soft)]"
+                    }`}
+                  >
+                    {label}
+                    {isActive && <span className="size-1.5 rounded-full bg-[var(--color-accent)]" />}
+                  </span>
+                )}
+              </NavLink>
+            ))}
+          </nav>
+          <div className="mt-8 flex items-center justify-between">
+            <span className="small">{user?.username}</span>
+            <button onClick={handleLogout} className="btn btn-secondary btn-sm">
+              <LogOut size={15} strokeWidth={1.7} /> Sign out
+            </button>
+          </div>
+        </div>
+      )}
     </header>
   );
 }

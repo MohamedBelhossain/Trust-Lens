@@ -1,12 +1,25 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, Camera, Fingerprint, Globe2, Link2, LogIn, ScanEye, ShieldCheck, UserPlus } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { rememberPendingLink, normaliseLink } from "../services/pendingLink.js";
+import { Wordmark } from "../components/Navbar.jsx";
 
 const steps = [
-  { icon: Globe2, title: "Submit what you were sent", body: "A shop link, a product screenshot, or the full listing with price and seller details." },
-  { icon: Fingerprint, title: "TRUSTLENS gathers evidence", body: "The listing classifier, price comparison, seller and URL signals, and a visual search for reused product photos." },
-  { icon: ShieldCheck, title: "You read a priority, not a verdict", body: "Every report shows the signals behind it and says plainly what could not be checked." },
+  {
+    number: "01",
+    title: "Submit what you were sent",
+    body: "A shop link, a product screenshot, or the full listing with price and seller details.",
+  },
+  {
+    number: "02",
+    title: "TRUSTLENS gathers evidence",
+    body: "The listing classifier, price comparison, seller and URL signals, and a visual search for reused product photos.",
+  },
+  {
+    number: "03",
+    title: "You read a priority, not a verdict",
+    body: "Every report shows the signals behind it and says plainly what could not be checked.",
+  },
 ];
 
 export default function Landing() {
@@ -26,97 +39,126 @@ export default function Landing() {
   }
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#05080d] text-slate-200">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(244,154,102,.16),transparent_58%)]" />
-      <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-6 sm:px-8">
-        <div className="flex items-center gap-3">
-          <div className="grid size-10 place-items-center rounded-full border border-white/15 bg-white/[.06] text-white"><ScanEye size={19} /></div>
-          <div>
-            <div className="text-[13px] font-semibold tracking-[.23em] text-slate-100">TRUSTLENS</div>
-            <div className="text-[9px] uppercase tracking-[.2em] text-slate-500">See the signals</div>
-          </div>
-        </div>
-        <nav className="flex items-center gap-2">
-          <Link to="/login" className="inline-flex min-h-10 items-center gap-2 rounded-full border border-white/12 px-4 text-xs font-medium text-slate-200 transition hover:border-white/25 hover:text-white"><LogIn size={14} />Login</Link>
-          <Link to="/register" className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[#f49a66] px-4 text-xs font-semibold text-[#21130e] transition hover:bg-[#ffb17e]"><UserPlus size={14} />Register</Link>
+    <div className="min-h-screen bg-[var(--color-paper)]">
+      <header className="page flex h-20 items-center justify-between">
+        <Wordmark />
+        <nav className="flex items-center gap-2" aria-label="Account">
+          <Link to="/login" className="btn btn-ghost btn-sm !min-h-11">Log in</Link>
+          <Link to="/register" className="btn btn-primary btn-sm !min-h-11">Create account</Link>
         </nav>
       </header>
 
-      <main className="relative z-10 mx-auto w-full max-w-6xl px-5 pb-20 sm:px-8">
-        <section className="pt-10 sm:pt-14">
-          <div className="inline-flex items-center gap-2 rounded-full border border-white/[.13] bg-[#07101c]/60 px-3.5 py-2 text-[9px] font-medium uppercase tracking-[.22em] text-slate-300">
-            <span className="size-1.5 rounded-full bg-teal-300" />Online shop fraud screening
-          </div>
-          <h1 className="mt-6 max-w-3xl text-[clamp(2.6rem,7vw,5.2rem)] font-semibold leading-[.92] tracking-[-.06em] text-white">
-            Look closer before you pay<span className="text-[#f49a66]">.</span>
-          </h1>
-          <p className="mt-5 max-w-2xl text-sm leading-7 text-slate-300/85 sm:text-base">
-            Paste the link you were sent. TRUSTLENS keeps it, and once you confirm your email it runs the review and
-            opens the report for that link straight away.
-          </p>
-
-          <form onSubmit={startCheck} className="mt-7 max-w-2xl">
-            <div className="flex flex-col gap-2 rounded-[18px] border border-white/[.14] bg-[#0b131d]/80 p-2 backdrop-blur sm:flex-row sm:items-center">
-              <span className="hidden pl-2 text-slate-500 sm:block"><Link2 size={17} /></span>
-              <input
-                value={link}
-                onChange={(event) => { setLink(event.target.value); setError(""); }}
-                placeholder="shop.example/product or https://shop.example/product"
-                aria-label="Paste the shop or product link"
-                className="min-h-11 flex-1 bg-transparent px-3 text-sm text-white outline-none placeholder:text-slate-500"
-              />
-              <button className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[12px] bg-[#f49a66] px-5 text-sm font-semibold text-[#21130e] transition hover:bg-[#ffb17e]">
-                Check this link <ArrowRight size={15} />
-              </button>
+      <main>
+        <section className="page pb-14 pt-10 sm:pb-20 sm:pt-16">
+          <div className="rise max-w-[46rem]">
+            <div className="flex items-center gap-3">
+              <span className="size-1.5 rounded-full bg-[var(--color-accent)]" />
+              <span className="eyebrow">Online shop fraud screening</span>
             </div>
-            {error && <p className="mt-2 text-[11px] text-rose-300">{error}</p>}
-            <p className="mt-2 text-[11px] text-slate-500">An account is needed to run a check and keep the report. A domain without https:// is fine.</p>
-          </form>
-
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            <Link to="/register" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 px-5 text-sm font-medium text-slate-200 transition hover:border-white/30 hover:text-white">Create an account</Link>
-            <Link to="/login" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/10 px-5 text-sm font-medium text-slate-300 transition hover:border-white/25 hover:text-white">I already have one</Link>
-          </div>
-        </section>
-
-        <section className="mt-12 overflow-hidden rounded-[26px] border border-white/[.1] bg-[#070d17]/70 shadow-[0_30px_120px_rgba(0,0,0,.45)]">
-          <img src="/verdict.png" alt="A TRUSTLENS review showing a HIGH review priority with the evidence behind it" className="w-full" />
-        </section>
-
-        <section className="mt-14 grid gap-4 sm:grid-cols-3">
-          {steps.map(({ icon: Icon, title, body }) => (
-            <div key={title} className="rounded-[20px] border border-white/[.08] bg-white/[.025] p-5">
-              <div className="grid size-10 place-items-center rounded-xl border border-[#f49a66]/20 bg-[#f49a66]/[.08] text-[#f49a66]"><Icon size={18} /></div>
-              <h2 className="mt-4 text-sm font-semibold text-slate-100">{title}</h2>
-              <p className="mt-2 text-[12px] leading-6 text-slate-400">{body}</p>
-            </div>
-          ))}
-        </section>
-
-        <section className="mt-14 grid gap-6 rounded-[24px] border border-white/[.08] bg-white/[.02] p-6 sm:grid-cols-[1.1fr_.9fr] sm:p-8">
-          <div>
-            <h2 className="text-xl font-medium tracking-[-.03em] text-white">Image reuse is the signal people miss</h2>
-            <p className="mt-3 text-[13px] leading-6 text-slate-400">
-              Scam listings usually reuse a real product photo. TRUSTLENS builds a perceptual fingerprint and a visual
-              embedding for the image you upload, searches the catalogue and earlier reports, and shows the products
-              where the same image appears, with the similarity score and a link to each match.
+            <h1 className="serif mt-6 text-[clamp(2.75rem,7.4vw,5.25rem)] font-normal leading-[0.98] tracking-[-0.022em] text-[var(--color-ink)]">
+              Look closer
+              <br />
+              before you pay.
+            </h1>
+            <p className="body-text measure mt-6 text-[1.0625rem] sm:text-[1.125rem]">
+              Paste the link you were sent. TRUSTLENS keeps it, and once you confirm your email it runs the review and
+              opens the report for that link straight away.
             </p>
           </div>
-          <ul className="space-y-2.5 text-[12px] text-slate-300">
-            {[
-              "Perceptual hash for near-identical copies",
-              "MobileNetV2 embeddings for visually close products",
-              "Reuse count carried into the final review priority",
-              "Unknown stays unknown: no match is not a clean bill of health",
-            ].map((line) => <li key={line} className="flex items-start gap-2"><ShieldCheck size={14} className="mt-0.5 shrink-0 text-teal-300" />{line}</li>)}
-          </ul>
+
+          <form onSubmit={startCheck} className="rise rise-1 mt-9 max-w-[42rem]">
+            <label htmlFor="landing-link" className="field-label">Shop or product link</label>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <input
+                id="landing-link"
+                value={link}
+                onChange={(event) => { setLink(event.target.value); setError(""); }}
+                placeholder="shop.example/product"
+                inputMode="url"
+                autoComplete="url"
+                aria-describedby="landing-link-note"
+                className="field flex-1"
+              />
+              <button type="submit" className="btn btn-primary shrink-0">
+                Check this link <ArrowRight size={16} strokeWidth={1.8} />
+              </button>
+            </div>
+            {error && <p role="alert" className="mt-2 text-[0.875rem] text-[var(--color-high)]">{error}</p>}
+            <p id="landing-link-note" className="field-hint">
+              An account is needed to run a check and keep the report. A domain without https:// is fine.
+            </p>
+          </form>
         </section>
 
-        <footer className="mt-14 flex flex-col items-start justify-between gap-3 border-t border-white/[.07] pt-6 text-[11px] text-slate-500 sm:flex-row sm:items-center">
-          <span className="inline-flex items-center gap-2"><Camera size={13} />Screening signals, not proof of fraud.</span>
-          <span>Academic project · Python for data science</span>
-        </footer>
+        <section className="page pb-16 sm:pb-24">
+          <figure className="rise rise-2">
+            <div className="overflow-hidden rounded-[18px] border border-[var(--color-line)] bg-[var(--color-surface)]">
+              <img
+                src="/verdict.png"
+                alt="A TRUSTLENS review showing a HIGH review priority, the decision sentence, and the evidence behind it"
+                width="1600"
+                height="1100"
+                className="h-auto w-full"
+              />
+            </div>
+            <figcaption className="small mt-4 flex items-start gap-2">
+              <span className="mt-2 size-1 shrink-0 rounded-full bg-[var(--color-ink-faint)]" />
+              A real report: the decision first, the reasons in plain words, and the areas that were left unchecked.
+            </figcaption>
+          </figure>
+        </section>
+
+        <section className="border-y border-[var(--color-line)] bg-[var(--color-surface)]">
+          <div className="page py-14 sm:py-20">
+            <h2 className="eyebrow">How a check runs</h2>
+            <div className="mt-8 grid gap-10 sm:grid-cols-3 sm:gap-8">
+              {steps.map((step) => (
+                <div key={step.number} className="sm:border-l sm:border-[var(--color-line)] sm:pl-6 sm:first:border-l-0 sm:first:pl-0">
+                  <div className="num text-[0.8125rem] font-medium text-[var(--color-accent)]">{step.number}</div>
+                  <h3 className="h3 mt-3">{step.title}</h3>
+                  <p className="small mt-2">{step.body}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="page py-14 sm:py-20">
+          <div className="grid gap-10 lg:grid-cols-[1.05fr_.95fr] lg:gap-16">
+            <div>
+              <h2 className="h1 measure-tight">Image reuse is the signal people miss.</h2>
+              <p className="body-text measure mt-5">
+                Scam listings usually reuse a real product photo. TRUSTLENS builds a perceptual fingerprint and a visual
+                embedding for the image you upload, searches the catalogue and earlier reports, and shows the products
+                where the same image appears, with the similarity score and a link to each match.
+              </p>
+              <Link to="/register" className="btn btn-secondary mt-8">
+                Run your first check <ArrowRight size={16} strokeWidth={1.8} />
+              </Link>
+            </div>
+            <ul className="divide-y divide-[var(--color-line)] border-y border-[var(--color-line)]">
+              {[
+                ["Perceptual hash", "Finds near-identical copies, even after resizing."],
+                ["MobileNetV2 embeddings", "Finds visually close products, not just exact copies."],
+                ["Reuse count", "Carried into the final review priority."],
+                ["Unknown stays unknown", "No match is not a clean bill of health."],
+              ].map(([title, body]) => (
+                <li key={title} className="py-5">
+                  <div className="text-[0.9375rem] font-medium">{title}</div>
+                  <div className="small mt-1">{body}</div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
       </main>
+
+      <footer className="border-t border-[var(--color-line)]">
+        <div className="page flex flex-col gap-2 py-8 text-[0.8125rem] text-[var(--color-ink-mute)] sm:flex-row sm:items-center sm:justify-between">
+          <span>Screening signals, not proof of fraud.</span>
+          <span>Academic project · Python for data science</span>
+        </div>
+      </footer>
     </div>
   );
 }

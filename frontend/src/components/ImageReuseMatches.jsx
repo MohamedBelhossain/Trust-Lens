@@ -1,4 +1,4 @@
-import { ExternalLink, Images, Repeat2 } from "lucide-react";
+import { ExternalLink, Repeat2 } from "lucide-react";
 
 /**
  * Where the submitted image appears: catalogue products and earlier reports.
@@ -7,48 +7,55 @@ import { ExternalLink, Images, Repeat2 } from "lucide-react";
 export default function ImageReuseMatches({ reuse }) {
   if (!reuse) return null;
   const matches = reuse.matches || [];
+
   return (
-    <section className="panel p-5 sm:p-6">
-      <div className="flex items-start justify-between gap-3">
+    <section className="card card-pad">
+      <div className="flex items-start justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[.16em] text-[#f49a66]"><Images size={14} />Image reuse</div>
-          <h2 className="mt-2 text-base font-semibold text-slate-100">{reuse.sentence}</h2>
-          <p className="mt-1 text-xs text-slate-400">
+          <h2 className="eyebrow">Image reuse</h2>
+          <p className="serif mt-2 text-[1.25rem] leading-[1.4] tracking-[-0.01em] text-[var(--color-ink)]">{reuse.sentence}</p>
+          <p className="micro mt-2">
             Compared {reuse.products_compared} catalogue image(s) and {reuse.reports_compared} earlier review(s) with a perceptual hash and a MobileNetV2 embedding.
           </p>
         </div>
-        <div className="rounded-xl border border-white/10 bg-white/[.03] px-3 py-2 text-center">
-          <div className="text-lg font-semibold text-slate-100">{reuse.same_image_count}</div>
-          <div className="text-[9px] uppercase tracking-[.14em] text-slate-500">same image</div>
+        <div className="shrink-0 border-l border-[var(--color-line)] pl-4 text-right">
+          <div className="num text-[1.5rem] font-medium leading-none">{reuse.same_image_count}</div>
+          <div className="mt-1 text-[0.75rem] leading-tight text-[var(--color-ink-mute)]">same<br />image</div>
         </div>
       </div>
 
       {matches.length ? (
-        <ul className="mt-4 divide-y divide-white/[.06]">
+        <ul className="mt-6 divide-y divide-[var(--color-line)] border-t border-[var(--color-line)]">
           {matches.map((match, index) => (
-            <li key={`${match.kind}-${match.product_id || match.report_id}-${index}`} className="flex items-center gap-3 py-2.5">
+            <li key={`${match.kind}-${match.product_id || match.report_id}-${index}`} className="flex items-center gap-3 py-3">
               {match.image_url ? (
-                <img src={match.image_url} alt="" className="size-11 rounded-lg border border-white/10 object-cover" />
+                <img src={match.image_url} alt="" width="44" height="44" loading="lazy" className="size-11 shrink-0 rounded-[8px] border border-[var(--color-line)] object-cover" />
               ) : (
-                <div className="grid size-11 place-items-center rounded-lg border border-white/10 bg-white/[.03] text-slate-500"><Repeat2 size={16} /></div>
+                <span className="grid size-11 shrink-0 place-items-center rounded-[8px] border border-[var(--color-line)] bg-[var(--color-paper)] text-[var(--color-ink-faint)]">
+                  <Repeat2 size={16} strokeWidth={1.7} />
+                </span>
               )}
               <div className="min-w-0 flex-1">
-                <div className="truncate text-sm text-slate-100">{match.title}</div>
-                <div className="text-[11px] text-slate-500">
+                <div className="truncate text-[0.9375rem] font-medium">{match.title}</div>
+                <div className="micro mt-0.5">
                   {match.kind === "catalog" ? "Catalogue" : "Earlier review"} · {match.category || match.level || "image"}
                   {match.price != null && ` · ${match.price} ${match.currency || ""}`.trimEnd()}
                   {match.hash_distance != null && ` · ${match.hash_distance}/64 bits different`}
                 </div>
               </div>
-              <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold ${match.same_image ? "bg-rose-400/10 text-rose-200" : "bg-white/[.05] text-slate-300"}`}>
-                {match.same_image ? "same image" : `similar ${Math.round((match.similarity || 0) * 100)}% — not the same picture`}
+              <span className={`chip shrink-0 ${match.same_image ? "level-high" : ""}`}>
+                {match.same_image ? "same image" : `similar ${Math.round((match.similarity || 0) * 100)}%`}
               </span>
-              {match.image_url && <a href={match.image_url} target="_blank" rel="noreferrer" title="Open the matched image" className="shrink-0 rounded-lg p-1.5 text-slate-500 transition hover:text-slate-200"><ExternalLink size={14} /></a>}
+              {match.image_url && (
+                <a href={match.image_url} target="_blank" rel="noreferrer" title="Open the matched image" className="shrink-0 rounded-md p-2 text-[var(--color-ink-faint)] transition-colors hover:text-[var(--color-ink)]">
+                  <ExternalLink size={14} strokeWidth={1.8} />
+                </a>
+              )}
             </li>
           ))}
         </ul>
       ) : (
-        <p className="mt-4 rounded-xl border border-white/[.07] bg-white/[.02] px-3.5 py-3 text-xs leading-5 text-slate-400">
+        <p className="small mt-6 rounded-[10px] border border-[var(--color-line)] bg-[var(--color-paper)] px-4 py-3">
           No product in the catalogue and no earlier review contains this picture. TRUSTLENS cannot confirm an image is unused, only that it was not found here.
         </p>
       )}

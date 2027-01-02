@@ -1,13 +1,11 @@
 import { BadgeCheck, CircleHelp, ShieldAlert } from "lucide-react";
-import { Panel } from "./ui.jsx";
 
 export default function FraudResults({ prediction, probability, calibrated }) {
   const suspicious = prediction === "Suspicious";
   const known = prediction === "Suspicious" || prediction === "Legitimate";
   const Icon = suspicious ? ShieldAlert : known ? BadgeCheck : CircleHelp;
-  const tone = suspicious ? "rose" : known ? "teal" : "slate";
   const notEnough = prediction === "Not enough evidence";
-  const heading = suspicious ? "Suspicious signals found" : known ? "No suspicious class detected" : notEnough ? "Image alone can’t verify this shop" : prediction || "Not evaluated";
+  const heading = suspicious ? "Suspicious signals found" : known ? "No suspicious class detected" : notEnough ? "Image alone can't verify this shop" : prediction || "Not evaluated";
   const detail = suspicious
     ? "Review the supporting evidence before deciding whether to proceed."
     : known
@@ -16,17 +14,25 @@ export default function FraudResults({ prediction, probability, calibrated }) {
         ? "No known flagged image matched. Add the shop URL for a broader scam check."
         : "The classifier result is unavailable for this report.";
 
+  const tone = suspicious ? "text-[var(--color-high)]" : known ? "text-[var(--color-low)]" : "text-[var(--color-ink-soft)]";
+
   return (
-    <Panel className="p-5 sm:p-6">
-      <div className="flex items-start gap-4">
-        <div className={`grid size-11 shrink-0 place-items-center rounded-xl ${tone === "rose" ? "bg-rose-400/10 text-rose-200" : tone === "teal" ? "bg-teal-300/10 text-teal-300" : "bg-slate-700/50 text-slate-300"}`}><Icon size={20} /></div>
-        <div className="min-w-0 flex-1">
-          <div className="text-[10px] font-semibold uppercase tracking-[.16em] text-slate-400">Scam classifier</div>
-          <div className={`mt-1 text-base font-semibold ${tone === "rose" ? "text-rose-200" : tone === "teal" ? "text-teal-200" : "text-slate-200"}`}>{heading}</div>
-          {probability != null && <p className="mt-2 text-xs text-slate-400">Suspicious-class estimate <span className="font-semibold tabular-nums text-slate-200">{(probability * 100).toFixed(1)}%</span>{calibrated ? " · calibrated" : " · uncalibrated"}</p>}
-          <p className="mt-2 text-xs leading-5 text-slate-400">{detail}</p>
+    <section className="card card-pad">
+      <div className="flex items-start gap-3">
+        <Icon size={18} strokeWidth={1.7} className={`mt-0.5 shrink-0 ${tone}`} />
+        <div className="min-w-0">
+          <h2 className="eyebrow">Scam classifier</h2>
+          <div className={`h3 mt-2 ${tone}`}>{heading}</div>
         </div>
       </div>
-    </Panel>
+      {probability != null && (
+        <p className="micro mt-4 border-t border-[var(--color-line)] pt-4">
+          Suspicious-class estimate{" "}
+          <span className="num font-medium text-[var(--color-ink)]">{(probability * 100).toFixed(1)}%</span>
+          {calibrated ? " · calibrated" : " · uncalibrated"}
+        </p>
+      )}
+      <p className="small mt-2">{detail}</p>
+    </section>
   );
 }
