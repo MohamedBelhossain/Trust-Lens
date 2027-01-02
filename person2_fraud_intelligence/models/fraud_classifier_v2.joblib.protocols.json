@@ -1,0 +1,290 @@
+{
+  "dataset": "1,140 online shops with hand-assigned labels (579 fraudulent, 561 legitimate)",
+  "rows": 1140,
+  "distinct_domains": 1140,
+  "note": "one row per domain, so grouping by domain equals a random split",
+  "threshold": 0.5996,
+  "protocols": {
+    "random_folds": {
+      "per_fold": [
+        {
+          "rows_test": 228,
+          "accuracy": 0.886,
+          "precision": 0.9479,
+          "recall": 0.8125,
+          "f1": 0.875,
+          "roc_auc": 0.9702
+        },
+        {
+          "rows_test": 228,
+          "accuracy": 0.9342,
+          "precision": 1.0,
+          "recall": 0.8649,
+          "f1": 0.9275,
+          "roc_auc": 0.9816
+        },
+        {
+          "rows_test": 228,
+          "accuracy": 0.9386,
+          "precision": 0.9735,
+          "recall": 0.9091,
+          "f1": 0.9402,
+          "roc_auc": 0.9883
+        },
+        {
+          "rows_test": 228,
+          "accuracy": 0.9167,
+          "precision": 0.9725,
+          "recall": 0.8689,
+          "f1": 0.9177,
+          "roc_auc": 0.9818
+        },
+        {
+          "rows_test": 228,
+          "accuracy": 0.9079,
+          "precision": 0.9894,
+          "recall": 0.823,
+          "f1": 0.8986,
+          "roc_auc": 0.9883
+        }
+      ],
+      "mean": {
+        "accuracy": 0.9167,
+        "precision": 0.9767,
+        "recall": 0.8557,
+        "f1": 0.9118,
+        "roc_auc": 0.982
+      }
+    },
+    "unseen_tld": {
+      "per_fold": [
+        {
+          "rows_test": 756,
+          "accuracy": 0.9458,
+          "precision": 0.9932,
+          "recall": 0.9202,
+          "f1": 0.9553,
+          "roc_auc": 0.9894
+        },
+        {
+          "rows_test": 96,
+          "accuracy": 0.5833,
+          "precision": 1.0,
+          "recall": 0.2157,
+          "f1": 0.3548,
+          "roc_auc": 0.8571
+        },
+        {
+          "rows_test": 96,
+          "accuracy": 0.9167,
+          "precision": 0.6667,
+          "recall": 0.8571,
+          "f1": 0.75,
+          "roc_auc": 0.9782
+        },
+        {
+          "rows_test": 96,
+          "accuracy": 0.9167,
+          "precision": 1.0,
+          "recall": 0.4286,
+          "f1": 0.6,
+          "roc_auc": 0.9443
+        },
+        {
+          "rows_test": 96,
+          "accuracy": 0.8333,
+          "precision": 0.7,
+          "recall": 0.5833,
+          "f1": 0.6364,
+          "roc_auc": 0.8721
+        }
+      ],
+      "mean": {
+        "accuracy": 0.8392,
+        "precision": 0.872,
+        "recall": 0.601,
+        "f1": 0.6593,
+        "roc_auc": 0.9282
+      }
+    },
+    "unseen_issuer": {
+      "per_fold": [
+        {
+          "rows_test": 411,
+          "accuracy": 0.8613,
+          "precision": 0.9577,
+          "recall": 0.5574,
+          "f1": 0.7047,
+          "roc_auc": 0.9478
+        },
+        {
+          "rows_test": 329,
+          "accuracy": 0.9088,
+          "precision": 0.9888,
+          "recall": 0.9075,
+          "f1": 0.9464,
+          "roc_auc": 0.9798
+        },
+        {
+          "rows_test": 134,
+          "accuracy": 0.9403,
+          "precision": 1.0,
+          "recall": 0.931,
+          "f1": 0.9643,
+          "roc_auc": 0.9875
+        },
+        {
+          "rows_test": 133,
+          "accuracy": 0.9098,
+          "precision": 1.0,
+          "recall": 0.6,
+          "f1": 0.75,
+          "roc_auc": 0.9731
+        },
+        {
+          "rows_test": 133,
+          "accuracy": 0.9323,
+          "precision": 1.0,
+          "recall": 0.5263,
+          "f1": 0.6897,
+          "roc_auc": 0.9769
+        }
+      ],
+      "mean": {
+        "accuracy": 0.9105,
+        "precision": 0.9893,
+        "recall": 0.7044,
+        "f1": 0.811,
+        "roc_auc": 0.973
+      }
+    },
+    "later_domains": {
+      "cut_off": "2023-05-06",
+      "rows_train": 706,
+      "rows_test": 300,
+      "fraud_rate_train": 0.336,
+      "fraud_rate_test": 0.99,
+      "per_fold": [
+        {
+          "rows_test": 300,
+          "accuracy": 0.9933,
+          "precision": 0.9933,
+          "recall": 1.0,
+          "f1": 0.9966,
+          "roc_auc": 0.9742
+        }
+      ],
+      "mean": {
+        "accuracy": 0.9933,
+        "precision": 0.9933,
+        "recall": 1.0,
+        "f1": 0.9966,
+        "roc_auc": 0.9742
+      },
+      "valid": false,
+      "note": "reported for completeness; when the two sides differ this much in class balance the score measures the prior, not generalisation"
+    }
+  },
+  "tld_composition": [
+    {
+      "tld": "com",
+      "legitimate": 280,
+      "fraudulent": 476,
+      "rows": 756,
+      "fraud_rate": 0.63
+    },
+    {
+      "tld": "de",
+      "legitimate": 31,
+      "fraudulent": 34,
+      "rows": 65,
+      "fraud_rate": 0.523
+    },
+    {
+      "tld": "lt",
+      "legitimate": 57,
+      "fraudulent": 0,
+      "rows": 57,
+      "fraud_rate": 0.0
+    },
+    {
+      "tld": "ie",
+      "legitimate": 47,
+      "fraudulent": 0,
+      "rows": 47,
+      "fraud_rate": 0.0
+    },
+    {
+      "tld": "eu",
+      "legitimate": 29,
+      "fraudulent": 2,
+      "rows": 31,
+      "fraud_rate": 0.065
+    },
+    {
+      "tld": "shop",
+      "legitimate": 3,
+      "fraudulent": 16,
+      "rows": 19,
+      "fraud_rate": 0.842
+    },
+    {
+      "tld": "pt",
+      "legitimate": 14,
+      "fraudulent": 0,
+      "rows": 14,
+      "fraud_rate": 0.0
+    },
+    {
+      "tld": "uk",
+      "legitimate": 13,
+      "fraudulent": 0,
+      "rows": 13,
+      "fraud_rate": 0.0
+    },
+    {
+      "tld": "nl",
+      "legitimate": 11,
+      "fraudulent": 1,
+      "rows": 12,
+      "fraud_rate": 0.083
+    },
+    {
+      "tld": "it",
+      "legitimate": 10,
+      "fraudulent": 1,
+      "rows": 11,
+      "fraud_rate": 0.091
+    },
+    {
+      "tld": "za",
+      "legitimate": 0,
+      "fraudulent": 10,
+      "rows": 10,
+      "fraud_rate": 1.0
+    },
+    {
+      "tld": "cz",
+      "legitimate": 10,
+      "fraudulent": 0,
+      "rows": 10,
+      "fraud_rate": 0.0
+    }
+  ],
+  "ablation_without_ssl_identity": {
+    "random_folds": {
+      "accuracy": 0.9202,
+      "precision": 0.9789,
+      "recall": 0.861,
+      "f1": 0.9159,
+      "roc_auc": 0.9834
+    },
+    "unseen_tld": {
+      "accuracy": 0.8459,
+      "precision": 0.8746,
+      "recall": 0.6455,
+      "f1": 0.6928,
+      "roc_auc": 0.9094
+    }
+  }
+}

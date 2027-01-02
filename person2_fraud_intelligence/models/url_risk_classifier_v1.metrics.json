@@ -1,0 +1,343 @@
+{
+  "dataset": {
+    "rows": 7577,
+    "domains": 7577,
+    "composition": [
+      {
+        "source": "majestic_million",
+        "label": 0,
+        "rows": 2977
+      },
+      {
+        "source": "mendeley_shops",
+        "label": 0,
+        "rows": 557
+      },
+      {
+        "source": "mendeley_shops",
+        "label": 1,
+        "rows": 579
+      },
+      {
+        "source": "openphish",
+        "label": 1,
+        "rows": 100
+      },
+      {
+        "source": "scamferret",
+        "label": 0,
+        "rows": 1779
+      },
+      {
+        "source": "scamferret",
+        "label": 1,
+        "rows": 1585
+      }
+    ],
+    "sources": {
+      "ScamFerret/artifact expanded_dataset (DIMVA 2025 artefact)": {
+        "licence": "GPL-3.0",
+        "note": "manually verified scam and legitimate websites, multilingual online shopping included"
+      },
+      "OpenPhish public feed": {
+        "licence": "public feed, no explicit licence",
+        "note": "phishing URLs, not necessarily fake shops"
+      },
+      "Mendeley Fraudulent and Legitimate Online Shops": {
+        "licence": "CC BY 4.0",
+        "doi": "10.17632/m7xtkx7g5m.1"
+      },
+      "Majestic Million (top 200k, 3,000 sampled)": {
+        "licence": "CC BY 3.0",
+        "note": "popular legitimate domains as hard negatives"
+      }
+    }
+  },
+  "all_rows": {
+    "folds": [
+      {
+        "fold": 1,
+        "rows_train": 6061,
+        "rows_test": 1516,
+        "accuracy": 0.8548812664907651,
+        "precision": 0.8379888268156425,
+        "recall": 0.6493506493506493,
+        "f1": 0.7317073170731707,
+        "roc_auc": 0.9043922554358986
+      },
+      {
+        "fold": 2,
+        "rows_train": 6061,
+        "rows_test": 1516,
+        "accuracy": 0.8621372031662269,
+        "precision": 0.8403361344537815,
+        "recall": 0.6637168141592921,
+        "f1": 0.7416563658838071,
+        "roc_auc": 0.9142626339077784
+      },
+      {
+        "fold": 3,
+        "rows_train": 6062,
+        "rows_test": 1515,
+        "accuracy": 0.8613861386138614,
+        "precision": 0.810880829015544,
+        "recall": 0.6955555555555556,
+        "f1": 0.7488038277511961,
+        "roc_auc": 0.9084830464267084
+      },
+      {
+        "fold": 4,
+        "rows_train": 6062,
+        "rows_test": 1515,
+        "accuracy": 0.8646864686468647,
+        "precision": 0.8575268817204301,
+        "recall": 0.6772823779193206,
+        "f1": 0.7568208778173191,
+        "roc_auc": 0.9018850005287519
+      },
+      {
+        "fold": 5,
+        "rows_train": 6062,
+        "rows_test": 1515,
+        "accuracy": 0.856105610561056,
+        "precision": 0.7828418230563002,
+        "recall": 0.6806526806526807,
+        "f1": 0.7281795511221946,
+        "roc_auc": 0.891172670178195
+      }
+    ],
+    "accuracy": {
+      "mean": 0.8598,
+      "std": 0.0042,
+      "ci95": [
+        0.8562,
+        0.8635
+      ]
+    },
+    "precision": {
+      "mean": 0.8259,
+      "std": 0.0293,
+      "ci95": [
+        0.8002,
+        0.8516
+      ]
+    },
+    "recall": {
+      "mean": 0.6733,
+      "std": 0.0175,
+      "ci95": [
+        0.6579,
+        0.6887
+      ]
+    },
+    "f1": {
+      "mean": 0.7414,
+      "std": 0.0118,
+      "ci95": [
+        0.731,
+        0.7518
+      ]
+    },
+    "roc_auc": {
+      "mean": 0.904,
+      "std": 0.0086,
+      "ci95": [
+        0.8965,
+        0.9116
+      ]
+    },
+    "decision_threshold": 0.4,
+    "rows": 7577,
+    "domains": 7577
+  },
+  "shopping_only": {
+    "folds": [
+      {
+        "fold": 1,
+        "rows_train": 908,
+        "rows_test": 228,
+        "accuracy": 0.7543859649122807,
+        "precision": 0.7615384615384615,
+        "recall": 0.7983870967741935,
+        "f1": 0.7795275590551181,
+        "roc_auc": 0.7809010545905708
+      },
+      {
+        "fold": 2,
+        "rows_train": 909,
+        "rows_test": 227,
+        "accuracy": 0.762114537444934,
+        "precision": 0.7272727272727273,
+        "recall": 0.8421052631578947,
+        "f1": 0.7804878048780488,
+        "roc_auc": 0.8271231175283341
+      },
+      {
+        "fold": 3,
+        "rows_train": 909,
+        "rows_test": 227,
+        "accuracy": 0.7709251101321586,
+        "precision": 0.7619047619047619,
+        "recall": 0.8135593220338984,
+        "f1": 0.7868852459016393,
+        "roc_auc": 0.8311693360286114
+      },
+      {
+        "fold": 4,
+        "rows_train": 909,
+        "rows_test": 227,
+        "accuracy": 0.762114537444934,
+        "precision": 0.7358490566037735,
+        "recall": 0.75,
+        "f1": 0.7428571428571429,
+        "roc_auc": 0.8216463414634145
+      },
+      {
+        "fold": 5,
+        "rows_train": 909,
+        "rows_test": 227,
+        "accuracy": 0.748898678414097,
+        "precision": 0.746031746031746,
+        "recall": 0.7899159663865546,
+        "f1": 0.7673469387755102,
+        "roc_auc": 0.8298319327731093
+      }
+    ],
+    "accuracy": {
+      "mean": 0.7597,
+      "std": 0.0084,
+      "ci95": [
+        0.7523,
+        0.7671
+      ]
+    },
+    "precision": {
+      "mean": 0.7465,
+      "std": 0.0154,
+      "ci95": [
+        0.733,
+        0.76
+      ]
+    },
+    "recall": {
+      "mean": 0.7988,
+      "std": 0.0337,
+      "ci95": [
+        0.7692,
+        0.8284
+      ]
+    },
+    "f1": {
+      "mean": 0.7714,
+      "std": 0.0175,
+      "ci95": [
+        0.7561,
+        0.7867
+      ]
+    },
+    "roc_auc": {
+      "mean": 0.8181,
+      "std": 0.0211,
+      "ci95": [
+        0.7996,
+        0.8367
+      ]
+    },
+    "decision_threshold": 0.4,
+    "rows": 1136,
+    "domains": 1136
+  },
+  "method": "GradientBoosting on URL-structure features; GroupKFold(5) by registrable domain",
+  "previous_listing_classifier": {
+    "accuracy": 0.921,
+    "f1": 0.92,
+    "roc_auc": 0.979,
+    "note": "single held-out split, shop-signal features, 1,140 rows"
+  },
+  "threshold_selection": {
+    "protocol": "pooled out-of-fold scores over GroupKFold(5), threshold swept on the shipped dataset",
+    "table": [
+      {
+        "threshold": 0.3,
+        "precision": 0.733,
+        "recall": 0.761,
+        "f1": 0.747
+      },
+      {
+        "threshold": 0.35,
+        "precision": 0.774,
+        "recall": 0.728,
+        "f1": 0.75
+      },
+      {
+        "threshold": 0.4,
+        "precision": 0.792,
+        "recall": 0.709,
+        "f1": 0.748
+      },
+      {
+        "threshold": 0.45,
+        "precision": 0.81,
+        "recall": 0.691,
+        "f1": 0.746
+      },
+      {
+        "threshold": 0.5,
+        "precision": 0.826,
+        "recall": 0.673,
+        "f1": 0.742
+      },
+      {
+        "threshold": 0.6,
+        "precision": 0.871,
+        "recall": 0.609,
+        "f1": 0.717
+      },
+      {
+        "threshold": 0.7,
+        "precision": 0.925,
+        "recall": 0.523,
+        "f1": 0.669
+      }
+    ],
+    "chosen": 0.35,
+    "reason": "highest F1; recall preferred when F1 ties, because a missed scam costs more than an extra warning"
+  },
+  "volume_experiment": {
+    "question": "does adding every downloadable labelled source help?",
+    "aggregate_rows": 180268,
+    "aggregate_domains": 180268,
+    "aggregate_class_balance": {
+      "scam": 157968,
+      "legitimate": 22300
+    },
+    "aggregate_cv": {
+      "accuracy": 0.6321,
+      "precision": 0.9661,
+      "recall": 0.6012,
+      "f1": 0.7412,
+      "roc_auc": 0.8089
+    },
+    "per_source_out_of_fold": {
+      "mendeley_shops": {
+        "rows": 1134,
+        "roc_auc": 0.583
+      },
+      "scamferret": {
+        "rows": 3545,
+        "roc_auc": 0.946
+      },
+      "majestic_million": {
+        "rows": 19792,
+        "share_flagged_legitimate": 0.451
+      },
+      "phishing_database": {
+        "rows": 155700,
+        "share_flagged_scam": 0.806
+      }
+    },
+    "conclusion": "the bulk phishing list (Phishing.Database, MIT) is machine-generated hosts, not shops; adding it dropped ROC-AUC from 0.912 to 0.809 and pushed genuine shop domains toward scam. The curated mix stays the shipped model."
+  },
+  "shopping_only_rows": 1136,
+  "reproduce": "python -m person2_fraud_intelligence.scripts.build_url_dataset --sources /tmp && python -m person2_fraud_intelligence.scripts.cross_validate_url_model"
+}

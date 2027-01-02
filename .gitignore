@@ -41,6 +41,12 @@ person2_fraud_intelligence/models/*
 !person2_fraud_intelligence/models/url_risk_classifier_v1.joblib.metrics.json
 !person2_fraud_intelligence/models/fraud_classifier_v2.joblib.metrics.json
 !person2_fraud_intelligence/models/fraud_classifier_v2.joblib.cv.json
+!person2_fraud_intelligence/models/fraud_classifier_v2.joblib.protocols.json
+# Every number quoted in the documents must be traceable from a fresh clone, so the
+# metrics and protocol files are tracked even though the .joblib binaries are not.
+!person2_fraud_intelligence/models/*.metrics.json
+!person2_fraud_intelligence/models/*.cv.json
+!person2_fraud_intelligence/models/*.protocols.json
 person2_fraud_intelligence/reports/
 
 # Rendered report intermediate
