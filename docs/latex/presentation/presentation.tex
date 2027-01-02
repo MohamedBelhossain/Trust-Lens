@@ -45,7 +45,7 @@
     \hspace*{0.9cm}%
     {\footnotesize\color{slate}M.~Belhossain \& M.~Essaddiki \quad$\cdot$\quad TRUST-LENS \quad$\cdot$\quad FST d'Al Hoceima}%
     \hfill
-    {\footnotesize\color{navy}\insertframenumber\,/\,14}%
+    {\footnotesize\color{navy}\insertframenumber\,/\,15}%
     \hspace*{0.9cm}%
   }%
   \vspace{0.25em}%
@@ -212,21 +212,21 @@ Verdict : $<30$ probablement légitime \quad$\cdot$\quad $>60$ probablement frau
 \begin{frame}{Deux seuils, trois situations}
 \kicker{Décision}
 \begin{columns}[T]
-\begin{column}{0.54\linewidth}
+\begin{column}{0.56\linewidth}
 \footnotesize
-\begin{tabular}{@{}p{2.2cm}p{1.5cm}p{2.9cm}@{}}
+\begin{tabular}{@{}p{2.6cm}p{2.0cm}p{2.2cm}@{}}
 \toprule
 \textbf{Situation} & \textbf{Seuil} & \textbf{Lecture} \\
 \midrule
-Même image & Hamming $\le 6$ & copie directe, ou recompressée \\
-Proche visuellement & cosinus $\ge 0{,}85$ & recadrée, retouchée, recolorée \\
-Rien de concluant & en dessous & l'image ne prouve rien \\
+Même image & Hamming $\le 6$ & copie directe \\
+Proche visuellement & cosinus $\ge 0{,}78$ & autre produit \\
+Rien de concluant & en dessous & aucune preuve \\
 \bottomrule
 \end{tabular}
-\vspace{0.8em}
+\vspace{0.7em}
 \begin{itemize}
-  \item Similarité entre produits \emph{distincts} : moyenne 0,30, 95\textsuperscript{e} centile 0,50.
-  \item Le seuil de 0,85 garde une marge au-dessus du bruit.
+  \item Copie \emph{recadrée} = \og même image \fg{} si cosinus $\ge 0{,}90$ et tuiles concordantes.
+  \item Entre produits distincts : 0,30 en moyenne ; une copie recadrée note 0,69 à 0,97.
 \end{itemize}
 \end{column}
 \begin{column}{0.42\linewidth}
@@ -234,13 +234,13 @@ Rien de concluant & en dessous & l'image ne prouve rien \\
 \begin{tikzpicture}
 \begin{axis}[width=5.0cm, height=4.0cm, ybar interval, ymin=0,
   xlabel={\scriptsize similarité cosinus}, ylabel={\scriptsize densité},
-  xtick={0,0.3,0.5,0.85,1}, xticklabel style={font=\tiny},
+  xtick={0,0.3,0.5,0.78,1}, xticklabel style={font=\tiny},
   yticklabel style={font=\tiny}, axis lines=left, ytick=\empty,
   bar width=1, xmajorgrids=false, grid style=rulegray]
 \addplot[fill=teal, draw=none] coordinates {(0,2.2)(0.1,1.4)(0.2,0.9)(0.3,0.6)(0.4,0.4)(0.5,0.3)(0.6,0.18)(0.7,0.1)(0.8,0.06)(0.9,0.04)(1,0.02)};
 \end{axis}
 \end{tikzpicture}\\
-{\scriptsize\color{slate}Le seuil de 0,85 tombe loin dans la queue.}
+{\scriptsize\color{slate}Le plancher de 0,78 tombe loin dans la queue.}
 \end{column}
 \end{columns}
 \end{frame}
@@ -260,15 +260,48 @@ Rien de concluant & en dessous & l'image ne prouve rien \\
 MobileNetV2 & 0,832 & 0,863 & 0,281 \\
 ResNet50 & 0,846 & 0,898 & 0,307 \\
 \bottomrule
-\end{tabular}
-\vspace{0.6em}
-{\scriptsize 24 produits, deux perturbations par produit ; top-1 = 1,00 pour les deux.}
+\end{tabular}\par\vspace{0.5em}
+{\scriptsize 24 produits, deux perturbations par produit.\\
+Top-1 = 1,00 pour les deux, classement par embedding seul.}
 \end{column}
 \begin{column}{0.46\linewidth}
 \begin{itemize}
   \item ResNet50 gagne de 3,5 points après recadrage.
   \item Mais 2\,048 dimensions contre 1\,280 : \textbf{+60\,\%} de mémoire et de temps par image.
   \item MobileNetV2 retenu par défaut ; ResNet50 reste disponible par configuration.
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ============================== 8b. recadrage
+\begin{frame}{Le recadrage : le classement n'était pas le problème}
+\kicker{Correction mesurée}
+\begin{columns}[T]
+\begin{column}{0.44\linewidth}
+\footnotesize
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Variante (24 produits)} & \textbf{Avant} & \textbf{Après} \\
+\midrule
+Redimensionnement + JPEG & 24 & 24 \\
+Recadrage 20 \% (coin) & 19 & \textbf{23} \\
+Recadrage 30 \% (centre) & 8 & \textbf{21} \\
+Rotation 5\textdegree{} & 6 & \textbf{20} \\
+\bottomrule
+\end{tabular}
+\vspace{0.7em}
+
+{\scriptsize Produit d'origine classé premier, même protocole avant et après ; mesures dans
+\texttt{docs/crop-robustness.json}.}
+\end{column}
+\begin{column}{0.52\linewidth}
+\footnotesize
+\begin{itemize}
+  \item L'ancienne règle jetait tout candidat sous 0,85 : une copie recadrée note 0,69--0,97, un autre produit jusqu'à 0,82.
+  \item Le vecteur classe désormais dès 0,78 ; l'empreinte ne sert plus que de confirmation.
+  \item Les tuiles seules ne récupèrent qu'\textbf{1 image sur 24} : le gain vient de MobileNetV2, pas du hachage local.
+  \item À 0,50, les 24 cas passent, mais toute image étrangère ramène le catalogue entier.
 \end{itemize}
 \end{column}
 \end{columns}
@@ -391,7 +424,7 @@ Plafond librement obtenable : environ 180\,000 domaines ; les millions cités da
 \textbf{\color{brick}Limites}
 \begin{itemize}
   \item L'index borne le rappel : une image jamais indexée ne déclenche rien.
-  \item Une copie très retouchée passe sous les seuils (11/24 après recadrage).
+  \item Une copie très retouchée reste fragile : 21/24 sur un recadrage de 30 \%, 20/24 sur une rotation.
   \item Les étiquettes viennent de listes publiques : ce qui est signalé, pas tout ce qui existe.
   \item Un faux positif accuse un commerçant honnête.
 \end{itemize}

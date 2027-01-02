@@ -512,7 +512,7 @@ comparées : aucune image du catalogue n'est relue.
 \node[etape, right=0.42cm of s1] (s2) {\textbf{Prétraitement}\\ EXIF, RGB, 224$\times$224};
 \node[etape, right=0.42cm of s2] (s3) {\textbf{Empreinte DCT}\\ gris 32$\times$32, 64 bits};
 \node[etape, right=0.42cm of s3] (s4) {\textbf{Vecteur visuel}\\ MobileNetV2, 1\,280-D};
-\node[etape, right=0.42cm of s4] (s5) {\textbf{Décision}\\ Hamming $\leq$ 6 ; cosinus $\geq$ 0,85};
+\node[etape, right=0.42cm of s4] (s5) {\textbf{Décision}\\ Hamming $\leq$ 6 ; cosinus $\geq$ 0,90 avec tuiles};
 \draw[arr] (s1) -- (s2);
 \draw[arr] (s2) -- (s3);
 \draw[arr] (s3) -- (s4);
@@ -555,18 +555,26 @@ issus du même modèle, ce qui évite les comparaisons entre espaces incompatibl
 
 \subsection{Décision et seuils}
 
-Deux seuils gouvernent la décision, et tous deux ont été mesurés sur le catalogue de démonstration
-de 24 produits plutôt que choisis par convention :
+Trois règles gouvernent la décision, et toutes ont été mesurées sur le catalogue de démonstration
+de 24 produits plutôt que choisies par convention :
 
 \begin{itemize}
+  \item \textbf{plancher de recherche} à 0,78 de similarité cosinus : en dessous, le candidat
+        n'entre pas dans le classement. Le plancher se place au-dessus de ce qu'une image étrangère
+        obtient sur les fixtures de test (0,76) et sous la plage d'une vraie copie recadrée (0,69 à
+        0,97) ;
   \item \textbf{même image} si la distance de Hamming est inférieure ou égale à 6 bits sur 64. Sur
         le catalogue, la paire de produits \emph{distincts} la plus proche est à 10 bits : le seuil
         de 6 laisse donc une marge de 4 bits sans produire de faux \og même image \fg{} ;
-  \item \textbf{visuellement proche} si la similarité cosinus atteint 0,85. La similarité moyenne
-        entre produits différents vaut 0,30 et le 95\textsuperscript{e} centile 0,50, tandis que la
-        similarité d'une image avec elle-même après recadrage vaut 0,86 : le seuil sépare les deux
-        régimes.
+  \item \textbf{même image, recadrée} si la similarité atteint 0,90 et que la meilleure distance de
+        tuiles reste inférieure ou égale à 12 bits : le vecteur dit que c'est la même photo, les
+        tuiles locales confirment le cadrage.
 \end{itemize}
+
+Tout le reste de la liste est présenté comme \og visuellement proche \fg{}, avec son score. La
+similarité moyenne entre produits différents vaut 0,30 et le 95\textsuperscript{e} centile 0,50 :
+le plancher de 0,78 garde donc une marge large au-dessus du bruit inter-produits, au prix d'un
+rappel plus faible sur les copies très retouchées.
 
 Une correspondance de hash est présentée comme \og même image \fg{}, une correspondance d'embedding
 comme \og visuellement proche \fg{}, avec son score. Quand rien ne dépasse les seuils, le message
@@ -601,7 +609,10 @@ Similarité moyenne entre produits différents & 0,300 & 0,263 \\
 \end{table}
 
 Les deux réseaux retrouvent parfaitement la copie transformée : l'exactitude ne les sépare pas, et
-c'est la première conclusion honnête de cette comparaison. ResNet50 a une meilleure similarité avec
+c'est la première conclusion honnête de cette comparaison. Ce top-1 est celui du classement par
+embedding seul, hors seuil : c'est précisément cette mesure qui a montré que la difficulté du
+recadrage ne venait pas du descripteur mais de la règle appliquée au-dessus (section
+\ref{sec:recadrage}). ResNet50 a une meilleure similarité avec
 soi-même après recadrage (0,898 contre 0,863) et une marge un peu plus large dans ce cas ; en
 revanche MobileNetV2 sépare mieux deux produits différents en moyenne (0,263 pour ResNet50, soit des
 similarités entre produits distincts plus hautes, donc un risque de confusion légèrement supérieur).
@@ -658,32 +669,57 @@ reconstruits seulement lorsqu'un produit change. Le tableau \ref{tab:perf} et la
 Le gain réel dépasse ces chiffres : l'ancienne boucle relisait aussi les attributs Django et le
 JSON de chaque vecteur, coût que le produit matriciel supprime entièrement.
 
-\subsection{Ré-identification}
+\subsection{Robustesse au recadrage}
+\label{sec:recadrage}
 
 Un test de ré-identification complète la mesure de temps : chaque image du catalogue est renvoyée à
-l'API après transformation, et l'on regarde si le produit d'origine est classé premier. Le tableau
-\ref{tab:reid} donne les résultats, qui disent la vérité du système.
+l'API après transformation, et l'on regarde si le produit d'origine est classé premier. Les quatre
+transformations sont appliquées aux 24 mêmes produits, avec le même protocole, avant et après la
+correction décrite plus bas ; le tableau \ref{tab:reid} donne les résultats, et les mesures sont
+conservées dans \texttt{docs/crop-robustness.json}.
 
 \begin{table}[H]
 \centering
-\caption{Ré-identification : le produit d'origine est-il classé premier ?}
+\caption{Ré-identification avant et après la correction du classement, sur les 24 produits du
+catalogue.}
 \label{tab:reid}
 \small
-\begin{tabular}{@{}lcc@{}}
+\begin{tabular}{@{}lcccc@{}}
 \toprule
-\textbf{Variante} & \textbf{Produit d'origine en tête} & \textbf{Proportion} \\
+\textbf{Variante} & \textbf{Avant} & \textbf{Après} & \textbf{Sur} \\
 \midrule
-Redimensionnement et recompression & 13 sur 24 & 54 \% \\
-Recadrage de 20 \% & 11 sur 24 & 46 \% \\
+Redimensionnement 50 \% puis JPEG q70 & 24 & 24 & 24 \\
+Recadrage de 20 \% (coin) & 19 & 23 & 24 \\
+Recadrage de 30 \% (centre) & 8 & 21 & 24 \\
+Rotation de 5\textdegree{} sur fond blanc & 6 & 20 & 24 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Le système retrouve donc de façon fiable une copie quasi identique, et devient nettement moins
-précis dès qu'une image est recadrée : l'empreinte perceptuelle n'est pas invariante au cadrage, et
-les vecteurs d'objets de la même catégorie se ressemblent, au point que six paires de lunettes de
-soleil se confondent entre elles. Cette limite est écrite dans le rapport plutôt que corrigée par un
-seuil plus permissif, qui produirait davantage de fausses correspondances.
+Le diagnostic est plus intéressant que le gain : le classement n'a jamais été le problème, le seuil
+l'était. L'ancienne règle écartait tout candidat sous 0,85 de similarité, alors qu'une photo
+recadrée note entre 0,69 et 0,97 contre son propre produit et qu'un produit différent peut atteindre
+0,82 : la vraie correspondance était jetée avant d'être classée. La correction classe désormais tout
+candidat au-dessus de 0,78 par le vecteur, et ne garde l'empreinte perceptuelle que comme
+confirmation.
+
+Le hachage par tuiles n'a pas apporté ce gain, et le rapport le dit : sur le recadrage de coin, les
+tuiles seules ne récupèrent qu'une image sur 24, parce que des tuiles uniformes identiques se
+mettent à égalité, et la meilleure distance de tuiles d'une vraie copie ne se distingue pas de celle
+d'un autre produit. Le gain vient du vecteur MobileNetV2 ; les tuiles restent comme départage et
+comme confirmation du libellé \og même image \fg{}.
+
+Un plancher plus bas aurait tout récupéré : à 0,50, les quatre variantes atteignent 24 sur 24, mais
+toute image étrangère ramène alors le catalogue entier, ce qui détruit la promesse qu'une image non
+trouvée ne soit pas présentée comme une correspondance. Le compromis est mesuré, pas caché.
+
+Trois limites restent écrites noir sur blanc : le catalogue ne compte que 24 produits ; le plancher
+de 0,78 est calibré sur ce catalogue et devra être remesuré sur un catalogue plus grand ; aucune
+épreuve adversariale (recoloration, miroir, fond recomposé) n'est encore incluse. Le coût de la
+correction est nul : la recherche médiane passe de 25,9 à 24,7 ms, et le processus reste à 344 Mo
+pour un budget de 500. La confusion entre objets de même catégorie, elle, ne change pas : six paires
+de lunettes de soleil se ressemblent toujours, et c'est pourquoi une correspondance visuelle n'est
+jamais présentée comme une preuve.
 
 \section{Détection de fraude}
 

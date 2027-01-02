@@ -37,13 +37,13 @@
 \contentsline {subsection}{\numberline {4.1.4}Décision et seuils}{11}{subsection.4.1.4}%
 \contentsline {subsection}{\numberline {4.1.5}Comparaison des deux extracteurs}{11}{subsection.4.1.5}%
 \contentsline {subsection}{\numberline {4.1.6}Coût de la recherche}{12}{subsection.4.1.6}%
-\contentsline {subsection}{\numberline {4.1.7}Ré-identification}{12}{subsection.4.1.7}%
+\contentsline {subsection}{\numberline {4.1.7}Robustesse au recadrage}{12}{subsection.4.1.7}%
 \contentsline {section}{\numberline {4.2}Détection de fraude}{13}{section.4.2}%
 \contentsline {subsection}{\numberline {4.2.1}Classifieur d'annonces}{13}{subsection.4.2.1}%
-\contentsline {subsection}{\numberline {4.2.2}Prix : anomalie et attente}{13}{subsection.4.2.2}%
-\contentsline {subsection}{\numberline {4.2.3}URL : données et validation groupée}{13}{subsection.4.2.3}%
-\contentsline {subsection}{\numberline {4.2.4}Vendeur}{14}{subsection.4.2.4}%
-\contentsline {subsection}{\numberline {4.2.5}Moteur de risque}{14}{subsection.4.2.5}%
+\contentsline {subsection}{\numberline {4.2.2}Prix : anomalie et attente}{14}{subsection.4.2.2}%
+\contentsline {subsection}{\numberline {4.2.3}URL : données et validation groupée}{14}{subsection.4.2.3}%
+\contentsline {subsection}{\numberline {4.2.4}Vendeur}{15}{subsection.4.2.4}%
+\contentsline {subsection}{\numberline {4.2.5}Moteur de risque}{15}{subsection.4.2.5}%
 \contentsline {chapter}{\numberline {5}Résultats}{16}{chapter.5}%
 \contentsline {section}{\numberline {5.1}Le modèle d'URL}{16}{section.5.1}%
 \contentsline {subsection}{\numberline {5.1.1}Validation croisée groupée par domaine}{16}{subsection.5.1.1}%
