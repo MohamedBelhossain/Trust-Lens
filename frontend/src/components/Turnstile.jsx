@@ -24,6 +24,7 @@ export default function Turnstile({ siteKey, onToken, onError }) {
       widgetId.current = window.turnstile.render(container.current, {
         sitekey: siteKey,
         theme: "dark",
+        size: "flexible",
         callback: (token) => tokenHandler.current?.(token),
         "expired-callback": () => tokenHandler.current?.(""),
         "error-callback": () => {
@@ -61,5 +62,5 @@ export default function Turnstile({ siteKey, onToken, onError }) {
   }, [siteKey]);
 
   if (!siteKey) return null;
-  return <div ref={container} className="flex min-h-[68px] justify-center overflow-hidden py-1" data-testid="turnstile-widget" />;
+  return <div ref={container} className="relative flex min-h-[68px] w-full justify-center overflow-hidden py-1" data-testid="turnstile-widget" />;
 }

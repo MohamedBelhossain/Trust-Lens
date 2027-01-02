@@ -16,8 +16,8 @@ from backend.app.serializers import (
     ShopScanSerializer,
     URLAnalysisSerializer,
 )
-from backend.app.services.analysis_service import ModelsUnavailable, persist_analysis_report
-from backend.app.services.shop_scanner import ScanError, scan_shop_page
+from backend.app.services.analysis_service import ModelsUnavailable, persist_analysis_report, release_models
+from backend.app.services.shop_scanner import address_only_scan, ScanError, scan_shop_page
 from person1_image_intelligence.src.image_hashing import perceptual_hash
 from backend.app.services.image_reuse import search_reuse
 from backend.app.services.ml_services import analyze_price, analyze_seller, analyze_url, generate_risk_report, score_url
@@ -91,7 +91,23 @@ class ShopScanView(APIView):
                     scanned["evidence"]["not_observed"] = [item for item in scanned["evidence"]["not_observed"] if item != "image reuse comparison"]
             report_data = generate_risk_report(listing, image_analysis or {}, {})
         except ScanError as exc:
-            return Response({"error": str(exc)}, status=status.HTTP_422_UNPROCESSABLE_ENTITY)
+            # An unreadable page is not a dead end: report what the address alone shows.
+            message = str(exc)
+            blocked = ("public website", "could not be resolved", "no network address")
+            if any(phrase in message for phrase in blocked):
+                return Response({"error": message}, status=status.HTTP_422_UNPROCESSABLE_ENTITY)
+            try:
+                scanned = address_only_scan(serializer.validated_data["url"], message)
+                listing = scanned["listing_data"]
+                report_data = generate_risk_report(listing, {}, {})
+                report_data["source_evidence"] = scanned["evidence"]
+                report_data["url_model"] = score_url(listing.get("url", ""))
+                report = persist_analysis_report(
+                    user=request.user, listing_data=listing, seller_data={}, image_analysis=None, report_data=report_data
+                )
+                return Response(AnalysisReportDetailSerializer(report).data, status=status.HTTP_201_CREATED)
+            except Exception as inner:  # noqa: BLE001 - fall back to the plain error
+                return Response({"error": f"{message}. {inner}"}, status=status.HTTP_422_UNPROCESSABLE_ENTITY)
         except ModelsUnavailable as exc:
             return _service_error(exc)
         except (RuntimeError, ValueError) as exc:
@@ -102,7 +118,9 @@ class ShopScanView(APIView):
         report = persist_analysis_report(
             user=request.user, listing_data=listing, seller_data={}, image_analysis=image_analysis, report_data=report_data
         )
-        return Response(AnalysisReportDetailSerializer(report).data, status=status.HTTP_201_CREATED)
+        payload = AnalysisReportDetailSerializer(report).data
+        release_models()
+        return Response(payload, status=status.HTTP_201_CREATED)
 
 
 class ImageShopScanView(APIView):

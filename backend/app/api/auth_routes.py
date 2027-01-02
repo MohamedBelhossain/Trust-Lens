@@ -1,5 +1,9 @@
 """Registration with email verification, token login/logout, profile, and account settings."""
 
+import logging
+import threading
+
+from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core import signing
@@ -29,6 +33,8 @@ class OptionalScopedThrottle(ScopedRateThrottle):
         return rates[self.scope]
 from rest_framework.response import Response
 from rest_framework.views import APIView
+
+logger = logging.getLogger(__name__)
 
 from backend.app.serializers import (
     PasswordChangeSerializer,
@@ -82,7 +88,7 @@ class AuthConfigView(APIView):
             {
                 "turnstile_site_key": settings.TURNSTILE_SITE_KEY,
                 "turnstile_enabled": bool(settings.TURNSTILE_ENABLED),
-                "email_verification_required": True,
+                "email_verification_required": bool(getattr(settings, "EMAIL_VERIFICATION_REQUIRED", True)),
                 "email_sender": settings.DEFAULT_FROM_EMAIL,
             }
         )
@@ -104,13 +110,29 @@ class RegistrationView(APIView):
         try:
             user = serializer.save()
         except IntegrityError:
-            return Response({"username": ["That username is already taken."]}, status=status.HTTP_400_BAD_REQUEST)
-        email_verification.send_activation_email(user)
+            return Response(
+                {"username": ["That username is already taken."]},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        verification_required = bool(getattr(settings, "EMAIL_VERIFICATION_REQUIRED", True))
+        if not verification_required:
+            email_verification.activate_now(user)
+        # A mail outage must not cost the account: the send is short (HTTPS API)
+        # and any failure is logged, never raised.
+        try:
+            email_verification.send_activation_email(user)
+        except Exception as exc:
+            logger.warning("Activation email for %s could not be sent: %s", user.email, exc)
+        detail = (
+            "Account created. Open the activation link we sent to your email address to activate it, then sign in."
+            if verification_required
+            else "Account created. You can sign in now; the confirmation email is optional."
+        )
         return Response(
             {
                 "user": UserSerializer(user).data,
-                "email_verified": False,
-                "detail": "Account created. Open the activation link we sent to your email address to sign in.",
+                "email_verified": not verification_required,
+                "detail": detail,
             },
             status=status.HTTP_201_CREATED,
         )
@@ -134,6 +156,9 @@ class LoginView(APIView):
         if user is None:
             return Response({"error": "Username or password is incorrect."}, status=status.HTTP_401_UNAUTHORIZED)
         profile = email_verification.profile_for(user)
+        if not profile.email_verified and not bool(getattr(settings, "EMAIL_VERIFICATION_REQUIRED", True)):
+            email_verification.activate_now(user)
+            profile = email_verification.profile_for(user)
         if not profile.email_verified:
             return Response(
                 {

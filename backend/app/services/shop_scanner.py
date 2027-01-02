@@ -74,14 +74,14 @@ def _fetch(url: str) -> tuple[str, str, str]:
             if response.status in {301, 302, 303, 307, 308}:
                 location = response.getheader("Location")
                 if not location or redirect == 3:
-                    raise ScanError("The shop redirected too many times.")
+                    raise ScanError("This address redirected too many times")
                 url = urljoin(url, location)
                 continue
             if response.status < 200 or response.status >= 400:
-                raise ScanError(f"The shop returned HTTP {response.status}.")
+                raise ScanError(f"This address returned HTTP {response.status}")
             content_type = (response.getheader("Content-Type") or "").lower()
             if "html" not in content_type and "text/" not in content_type:
-                raise ScanError("The submitted URL did not return a readable web page.")
+                raise ScanError("This address did not return a readable web page")
             body = response.read(MAX_BYTES + 1)
             if len(body) > MAX_BYTES:
                 body = body[:MAX_BYTES]
@@ -95,10 +95,10 @@ def _fetch(url: str) -> tuple[str, str, str]:
                 text = body.decode("utf-8", errors="replace")
             return url, text, content_type
         except (OSError, http.client.HTTPException, ssl.SSLError) as exc:
-            raise ScanError("Could not safely retrieve the shop page.") from exc
+            raise ScanError("This address could not be retrieved") from exc
         finally:
             connection.close()
-    raise ScanError("The shop redirected too many times.")
+    raise ScanError("This address redirected too many times")
 
 
 def _fetch_image_fingerprint(url: str) -> str | None:
@@ -261,3 +261,66 @@ def scan_shop_page(submitted_url: str) -> dict:
         "page_content_type": content_type.split(";", 1)[0],
     }
     return {"listing_data": {"product_id": "shop-" + re.sub(r"[^a-z0-9.-]", "", host.lower()), "listing_id": "url-" + hashlib.sha256(final_url.encode()).hexdigest()[:24], "title": title or host, "category": details["category"] or "", "price": details["price"], "currency": details["currency"], "url": final_url, **signals}, "evidence": evidence}
+
+
+def address_only_scan(submitted_url: str, reason: str) -> dict:
+    """Report skeleton built from the address alone when the page cannot be read.
+
+    The report still carries the address signals and the trained URL model; it
+    says plainly that the page itself was not read and why.
+    """
+    raw = submitted_url if "://" in submitted_url else "https://" + submitted_url
+    parsed = urlsplit(raw)
+    host = (parsed.hostname or "").lower()
+    signals = {
+        "shop_domain_length": len(host.split(".")[0]) if host else None,
+        "shop_tld_length": len(host.rsplit(".", 1)[-1]) if "." in host else None,
+        "shop_www_present": host.startswith("www."),
+        "shop_url_digit_count": sum(c.isdigit() for c in submitted_url),
+        "shop_url_letter_count": sum(c.isalpha() for c in submitted_url),
+        "shop_url_dot_count": submitted_url.count("."),
+        "shop_url_hyphen_count": submitted_url.count("-"),
+        "shop_card_payment": None,
+        "shop_refund_payment": None,
+        "shop_cash_on_delivery": None,
+        "shop_crypto_payment": None,
+        "shop_contact_email_type": None,
+        "shop_has_logo": None,
+        "shop_has_trustpilot": None,
+        "shop_has_sitejabber": None,
+    }
+    evidence = {
+        "submitted_url": submitted_url,
+        "final_url": raw,
+        "domain": host,
+        "page_title": None,
+        "product_title": None,
+        "price": None,
+        "currency": None,
+        "category": None,
+        "primary_image_url": None,
+        "image_fingerprint": None,
+        "observed": [key for key, value in signals.items() if value is not None],
+        "not_observed": [
+            "page content",
+            "domain age",
+            "seller history",
+            "independent review score",
+            "product image fingerprint",
+            "market price comparison",
+        ],
+        "page_content_type": None,
+        "page_read": False,
+        "page_error": reason,
+    }
+    listing = {
+        "product_id": "shop-" + re.sub(r"[^a-z0-9.-]", "", host.lower()),
+        "listing_id": "url-" + hashlib.sha256(raw.encode()).hexdigest()[:24],
+        "title": host or submitted_url,
+        "category": "",
+        "price": None,
+        "currency": None,
+        "url": raw,
+        **signals,
+    }
+    return {"listing_data": listing, "evidence": evidence}

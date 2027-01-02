@@ -216,3 +216,15 @@ def _json_safe(value: Any) -> Any:
     if hasattr(value, "item"):
         return _json_safe(value.item())
     return str(value)
+
+
+def release_models() -> None:
+    """Drop cached estimators so a small container never holds them all at once."""
+    import gc
+
+    for cached in (get_model_service, get_classifier, get_price_detector, get_price_estimator, get_url_classifier):
+        try:
+            cached.cache_clear()
+        except Exception:  # pragma: no cover - defensive
+            pass
+    gc.collect()

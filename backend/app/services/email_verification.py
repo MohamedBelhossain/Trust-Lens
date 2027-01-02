@@ -79,3 +79,15 @@ def mark_verified(user, email: str) -> bool:
         profile.email_verified_at = timezone.now()
         profile.save(update_fields=("email_verified", "email_verified_at", "updated_at"))
     return True
+
+
+def activate_now(user):
+    """Mark an account usable without waiting for the email round trip."""
+    from django.utils import timezone
+
+    profile = profile_for(user)
+    if not profile.email_verified:
+        profile.email_verified = True
+        profile.email_verified_at = timezone.now()
+        profile.save(update_fields=("email_verified", "email_verified_at", "updated_at"))
+    return profile

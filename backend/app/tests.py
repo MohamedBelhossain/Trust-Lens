@@ -36,14 +36,14 @@ class TrustlensAPITests(APITestCase):
         registration = self.client.post(reverse("auth-register"), {
             "username": "new-analyst",
             "email": "analyst@example.test",
-            "password": "A-Strong-Password-48!",
+            "password": "A-Strong-Password-48!", "password_confirm": "A-Strong-Password-48!",
         }, format="json")
         self.assertEqual(registration.status_code, status.HTTP_201_CREATED)
         self.assertFalse(registration.data["email_verified"])
         self.assertEqual(len(mail.outbox), 1)
 
         blocked = self.client.post(reverse("auth-login"), {
-            "username": "new-analyst", "password": "A-Strong-Password-48!",
+            "username": "new-analyst", "password": "A-Strong-Password-48!", "password_confirm": "A-Strong-Password-48!",
         }, format="json")
         self.assertEqual(blocked.status_code, status.HTTP_403_FORBIDDEN)
         self.assertEqual(blocked.data["code"], "email_not_verified")
@@ -54,7 +54,7 @@ class TrustlensAPITests(APITestCase):
         self.assertTrue(verified.data["verified"])
 
         login = self.client.post(reverse("auth-login"), {
-            "username": "new-analyst", "password": "A-Strong-Password-48!",
+            "username": "new-analyst", "password": "A-Strong-Password-48!", "password_confirm": "A-Strong-Password-48!",
         }, format="json")
         self.assertEqual(login.status_code, status.HTTP_200_OK)
         self.assertEqual(login.data["user"]["username"], "new-analyst")

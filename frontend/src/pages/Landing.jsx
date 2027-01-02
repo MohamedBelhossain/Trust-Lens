@@ -63,8 +63,8 @@ export default function Landing() {
               before you pay.
             </h1>
             <p className="body-text measure mt-6 text-[1.0625rem] sm:text-[1.125rem]">
-              Paste the link you were sent. TRUSTLENS keeps it, and once you confirm your email it runs the review and
-              opens the report for that link straight away.
+              Paste the link you were sent. TRUSTLENS keeps it, runs the review as soon as you sign in, and opens the
+              report for that link straight away.
             </p>
           </div>
 
@@ -87,7 +87,7 @@ export default function Landing() {
             </div>
             {error && <p role="alert" className="mt-2 text-[0.875rem] text-[var(--color-high)]">{error}</p>}
             <p id="landing-link-note" className="field-hint">
-              An account is needed to run a check and keep the report. A domain without https:// is fine.
+              An account is needed to run a check and keep the report. Confirm your email once, then sign in. A domain without https:// is fine.
             </p>
           </form>
         </section>

@@ -56,7 +56,7 @@ class AccountFlowTests(APITestCase):
     def register(self, username="new-user", email="new@example.test"):
         return self.client.post(
             reverse("auth-register"),
-            {"username": username, "email": email, "password": "A-Strong-Password-48!"},
+            {"username": username, "email": email, "password": "A-Strong-Password-48!", "password_confirm": "A-Strong-Password-48!"},
             format="json",
         )
 
@@ -76,7 +76,7 @@ class AccountFlowTests(APITestCase):
     def test_login_is_refused_until_the_email_is_confirmed(self):
         self.register()
         blocked = self.client.post(
-            reverse("auth-login"), {"username": "new-user", "password": "A-Strong-Password-48!"}, format="json"
+            reverse("auth-login"), {"username": "new-user", "password": "A-Strong-Password-48!", "password_confirm": "A-Strong-Password-48!"}, format="json"
         )
         self.assertEqual(blocked.status_code, status.HTTP_403_FORBIDDEN)
         self.assertEqual(blocked.data["code"], "email_not_verified")
@@ -85,7 +85,7 @@ class AccountFlowTests(APITestCase):
         self.assertEqual(self.client.get(reverse("auth-verify", kwargs={"token": token})).status_code, 200)
 
         allowed = self.client.post(
-            reverse("auth-login"), {"username": "new-user", "password": "A-Strong-Password-48!"}, format="json"
+            reverse("auth-login"), {"username": "new-user", "password": "A-Strong-Password-48!", "password_confirm": "A-Strong-Password-48!"}, format="json"
         )
         self.assertEqual(allowed.status_code, status.HTTP_200_OK)
         self.assertTrue(allowed.data["token"])
@@ -101,7 +101,7 @@ class AccountFlowTests(APITestCase):
         verify.return_value = {"success": False, "error_codes": ["invalid-input-response"], "hostname": None}
         failed = self.client.post(
             reverse("auth-register"),
-            {"username": "bot", "email": "bot@example.test", "password": "A-Strong-Password-48!", "turnstile_token": "x"},
+            {"username": "bot", "email": "bot@example.test", "password": "A-Strong-Password-48!", "password_confirm": "A-Strong-Password-48!", "turnstile_token": "x"},
             format="json",
         )
         self.assertEqual(failed.status_code, status.HTTP_400_BAD_REQUEST)
@@ -111,7 +111,7 @@ class AccountFlowTests(APITestCase):
         verify.return_value = {"success": True, "error_codes": [], "hostname": "localhost"}
         ok = self.client.post(
             reverse("auth-register"),
-            {"username": "human", "email": "human@example.test", "password": "A-Strong-Password-48!", "turnstile_token": "good"},
+            {"username": "human", "email": "human@example.test", "password": "A-Strong-Password-48!", "password_confirm": "A-Strong-Password-48!", "turnstile_token": "good"},
             format="json",
         )
         self.assertEqual(ok.status_code, status.HTTP_201_CREATED)
@@ -121,7 +121,7 @@ class AccountFlowTests(APITestCase):
     def test_registration_fails_closed_when_verification_is_unconfigured(self):
         response = self.client.post(
             reverse("auth-register"),
-            {"username": "nokey", "email": "nokey@example.test", "password": "A-Strong-Password-48!", "turnstile_token": "x"},
+            {"username": "nokey", "email": "nokey@example.test", "password": "A-Strong-Password-48!", "password_confirm": "A-Strong-Password-48!", "turnstile_token": "x"},
             format="json",
         )
         self.assertEqual(response.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
@@ -369,21 +369,42 @@ class PriceExpectationTests(APITestCase):
         self.assertTrue(expectation["below_expectation"])
 
 
-class EmailOnlyRegistrationTests(APITestCase):
-    """No username field: the account is an email address, and sign-in accepts it."""
+class UsernameRegistrationTests(APITestCase):
+    """A username is chosen at sign-up, unique, and sign-in also accepts the email."""
 
     def setUp(self):
         mail.outbox.clear()
 
-    def test_registration_needs_no_username_and_login_accepts_the_email(self):
-        created = self.client.post(
-            reverse("auth-register"),
-            {"email": "personal@example.test", "password": "A-Strong-Password-48!"},
-            format="json",
-        )
+    def register(self, **overrides):
+        payload = {
+            "username": "personal",
+            "email": "personal@example.test",
+            "password": "A-Strong-Password-48!",
+            "password_confirm": "A-Strong-Password-48!",
+        }
+        payload.update(overrides)
+        return self.client.post(reverse("auth-register"), payload, format="json")
+
+    def test_username_is_required(self):
+        response = self.register(username="")
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("username", response.data)
+
+    def test_username_must_be_unique(self):
+        self.assertEqual(self.register().status_code, status.HTTP_201_CREATED)
+        duplicate = self.register(username="PERSONAL", email="second@example.test")
+        self.assertEqual(duplicate.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("already taken", str(duplicate.data["username"][0]).lower())
+
+    def test_the_two_passwords_must_match(self):
+        response = self.register(password_confirm="A-Different-Password-49!")
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("do not match", str(response.data).lower())
+
+    def test_login_accepts_the_email_after_activation(self):
+        created = self.register()
         self.assertEqual(created.status_code, status.HTTP_201_CREATED)
-        user = User.objects.get(email="personal@example.test")
-        self.assertTrue(user.username)
+        self.assertFalse(created.data["email_verified"])
 
         token = mail.outbox[0].body.split("/verify/")[1].split()[0]
         self.assertEqual(self.client.get(reverse("auth-verify", kwargs={"token": token})).status_code, 200)
@@ -395,12 +416,13 @@ class EmailOnlyRegistrationTests(APITestCase):
         )
         self.assertEqual(login.status_code, status.HTTP_200_OK)
         self.assertTrue(login.data["token"])
+        self.assertEqual(login.data["user"]["username"], "personal")
 
     def test_the_same_email_cannot_register_twice(self):
-        payload = {"email": "twice@example.test", "password": "A-Strong-Password-48!"}
-        self.assertEqual(self.client.post(reverse("auth-register"), payload, format="json").status_code, 201)
-        second = self.client.post(reverse("auth-register"), payload, format="json")
+        self.assertEqual(self.register().status_code, 201)
+        second = self.register(username="another")
         self.assertEqual(second.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("email", second.data)
 
 
 class UrlClassifierTests(APITestCase):

@@ -98,16 +98,27 @@ class AdminUserSerializer(serializers.ModelSerializer):
 
 
 class RegistrationSerializer(serializers.ModelSerializer):
-    """An account is an email address and a password; the username is derived."""
+    """An account is a username, an email address and a password given twice."""
 
     email = serializers.EmailField(required=True)
     password = serializers.CharField(write_only=True, trim_whitespace=False)
-    username = serializers.CharField(required=False, allow_blank=True, max_length=150)
+    password_confirm = serializers.CharField(write_only=True, trim_whitespace=False, required=True)
+    username = serializers.CharField(required=True, max_length=30, min_length=3)
 
     class Meta:
         model = User
-        fields = ("id", "username", "email", "password")
+        fields = ("id", "username", "email", "password", "password_confirm")
         read_only_fields = ("id",)
+
+    def validate_username(self, value: str) -> str:
+        value = (value or "").strip()
+        if not re.fullmatch(r"[A-Za-z0-9._-]{3,30}", value):
+            raise serializers.ValidationError(
+                "Use 3 to 30 characters: letters, numbers, dots, dashes or underscores."
+            )
+        if User.objects.filter(username__iexact=value).exists():
+            raise serializers.ValidationError("That username is already taken.")
+        return value
 
     def validate_email(self, value: str) -> str:
         value = value.strip().lower()
@@ -119,11 +130,17 @@ class RegistrationSerializer(serializers.ModelSerializer):
         validate_password(value, self.instance)
         return value
 
+    def validate(self, attrs):
+        password = attrs.get("password") or ""
+        confirm = attrs.get("password_confirm") or ""
+        if password != confirm:
+            raise serializers.ValidationError({"password_confirm": ["The two passwords do not match."]})
+        return attrs
+
     def create(self, validated_data):
-        username = (validated_data.pop("username", "") or "").strip()
-        if not username:
-            username = _derived_username(validated_data["email"])
-        return User.objects.create_user(username=username, **validated_data)
+        validated_data.pop("password_confirm", None)
+        validated_data["username"] = validated_data["username"].strip()
+        return User.objects.create_user(**validated_data)
 
 
 def _derived_username(email: str) -> str:

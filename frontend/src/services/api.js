@@ -27,6 +27,11 @@ api.interceptors.response.use(
 );
 
 export function getApiError(error) {
+  const status = error?.response?.status;
+  if (status >= 500) {
+    // A gateway or proxy page is not our API: never render its body in a form.
+    return "TRUSTLENS is restarting or briefly unavailable. Try again in a minute.";
+  }
   const body = error?.response?.data;
   if (typeof body?.error === "string") return body.error;
   if (body && typeof body === "object") {

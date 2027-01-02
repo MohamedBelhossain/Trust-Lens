@@ -67,16 +67,17 @@ Open `http://localhost:5173`. The full installation guide, including PostgreSQL,
 | `TURNSTILE_SECRET_KEY` | empty | Server-side verification key, environment only, never committed |
 | `TURNSTILE_ENABLED` | `true` | Set to `false` only for automated tests |
 
-Registration flow: the form solves the Turnstile widget, the server verifies the token at `https://challenges.cloudflare.com/turnstile/v0/siteverify`, the account is created unverified, and an activation link is emailed. Signing in before activation returns `403` with `code: email_not_verified`, and the link can be re-sent.
+Registration flow: the form asks for a username (3-30 characters, unique), an email address, a password and the same password again. The two passwords must match in the browser and again on the server, and the username must still be free when the request lands. The form solves the Turnstile widget, the server verifies the token at `https://challenges.cloudflare.com/turnstile/v0/siteverify`, the account is created inactive, and an activation link is emailed. Signing in before activation returns `403` with `code: email_not_verified` and the form offers to send the link again; the emailed link lands on `/verify/<token>`, confirms the address, and then leads to sign-in.
 
 Two operational notes worth knowing before a demo:
 
 - The Turnstile widget is registered for the hostname **localhost** (and `127.0.0.1`), so use one of those two hosts, not a LAN address, or the widget will not load.
 - If the sender address is a free mailbox (Gmail, for example), strict receivers may place the activation message in spam. Say so when demonstrating, and check the spam folder before assuming the link failed.
+- The hosted deployment sends activation mail through the Brevo HTTPS API (`deploy/brevo_email_backend.py`, used when `BREVO_API_KEY` is set), because Railway blocks outbound SMTP. Brevo blocks API calls from IP addresses the account has not authorised, so **activation email depends on the host's egress range being on the Brevo allowlist** (`app.brevo.com/security/authorised_ips`). The Railway egress IP changes on redeploys; the project authorises the range `152.55.181.0/24` rather than a single address. If mail starts failing with `401 ... unrecognised IP address`, that allowlist is the first thing to check.
 
 ## API
 
-Register through `POST /api/auth/register/` with `username`, `email`, `password` and `turnstile_token`. After activation, sign in through `POST /api/auth/login/`; both return a DRF token, sent as `Authorization: Token <key>`.
+Register through `POST /api/auth/register/` with `username`, `email`, `password`, `password_confirm` and `turnstile_token`. After activation, sign in through `POST /api/auth/login/`; both return a DRF token, sent as `Authorization: Token <key>`.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
