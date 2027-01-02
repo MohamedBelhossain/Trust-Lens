@@ -448,3 +448,35 @@ class AuthThrottleTests(APITestCase):
         codes = [self.client.post(reverse("auth-login"), payload, format="json").status_code for _ in range(5)]
         self.assertIn(status.HTTP_429_TOO_MANY_REQUESTS, codes)
         self.assertEqual(codes[0], status.HTTP_401_UNAUTHORIZED)
+
+
+class ApiErrorShapeTests(APITestCase):
+    """An API caller always receives JSON, even when something breaks."""
+
+    def test_an_unexpected_failure_on_an_api_path_returns_json(self):
+        from django.test import RequestFactory
+
+        from backend.app.middleware import ApiJsonErrorMiddleware
+
+        def boom(request):
+            raise RuntimeError("something broke")
+
+        request = RequestFactory().get("/api/analysis/scan-image/")
+        response = ApiJsonErrorMiddleware(boom)(request)
+        self.assertEqual(response.status_code, 500)
+        self.assertEqual(response["Content-Type"], "application/json")
+        import json
+
+        self.assertEqual(json.loads(response.content)["code"], "server_error")
+
+    def test_a_failure_outside_the_api_is_not_swallowed(self):
+        from django.test import RequestFactory
+
+        from backend.app.middleware import ApiJsonErrorMiddleware
+
+        def boom(request):
+            raise RuntimeError("page broke")
+
+        request = RequestFactory().get("/admin/")
+        with self.assertRaises(RuntimeError):
+            ApiJsonErrorMiddleware(boom)(request)
