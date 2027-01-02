@@ -61,7 +61,7 @@
 \contentsline {section}{\numberline {6.4}Robustesse}{22}{section.6.4}%
 \contentsline {section}{\numberline {6.5}Vérification de bout en bout et build}{22}{section.6.5}%
 \contentsline {chapter}{\numberline {7}Limites et discussion}{23}{chapter.7}%
-\contentsline {section}{\numberline {7.1}Deux lectures d'un même score}{23}{section.7.1}%
+\contentsline {section}{\numberline {7.1}Deux lectures d'un même score}{24}{section.7.1}%
 \contentsline {section}{\numberline {7.2}Ce que le projet démontre}{24}{section.7.2}%
 \contentsline {chapter}{Conclusion et perspectives}{25}{chapter*.37}%
 \contentsline {chapter}{Bibliographie}{26}{chapter*.37}%

@@ -269,12 +269,14 @@ Cette règle a depuis été corrigée, et le banc d'essai à l'échelle le mesur
 photographies du catalogue, transformées, contre 288 produits. L'ancien plancher de 0,78
 jetait la vraie correspondance avant tout classement, puisqu'une copie recadrée note entre
 0,69 et 0,97 et qu'un produit différent peut atteindre 0,90. Au plancher livré de 0,55, le
-produit d'origine reste premier 149 fois sur 150 après recompression, 146 fois après un
-recadrage de coin (139 avant), 138 fois après un recadrage central de 30 \% (83 avant) et
-146 fois après une rotation de 5\textdegree{} (143 avant). Le miroir et les niveaux de gris
-passent 149 fois sur 150 dans les deux réglages. Le hachage par tuiles n'apporte pas ce gain :
+produit d'origine reste premier 149 fois sur 150 après recompression, 145 fois après un
+recadrage de coin (139 avant), 140 fois après un recadrage central de 30 \% (83 avant) et
+147 fois après une rotation de 5\textdegree{} (143 avant). Le miroir et les niveaux de gris
+tiennent à 148 et 149 sur 150. Le hachage par tuiles n'apporte pas ce gain :
 seul, il ne récupère qu'une image sur 24 sur le recadrage de coin, les tuiles uniformes se
-mettant à égalité ; le gain vient du vecteur MobileNetV2.
+mettant à égalité ; le gain vient du vecteur MobileNetV2. Chaque image est désormais décrite
+deux fois, entière et par son centre à 70 \%, et les deux similarités sont moyennées : c'est ce
+qui rattrape la composition, traitée en \ref{sec:limites}.
 
 \subsection{Seuils et décision}
 
@@ -287,7 +289,7 @@ retient ensuite tout candidat dont la similarité atteint 0,55 : l'image est pr�
 n'est tirée de l'image seule.
 
 Ce plancher est calibré sur un catalogue de 288 produits réels : une photographie étrangère
-y plafonne à 0,43, pour une médiane de 0,33, tandis qu'une copie recadrée note entre 0,69 et
+y plafonne à 0,45, pour une médiane de 0,33, tandis qu'une copie recadrée note entre 0,69 et
 0,97 contre son propre produit. Il ne peut pas être serré davantage, parce que deux produits
 différents du catalogue atteignent 0,90 de similarité entre eux : c'est le classement, et non
 le seuil, qui doit décider de l'ordre. L'ancien plancher de 0,78, calibré sur 24 produits,
@@ -460,14 +462,19 @@ limite structurelle du système, et elle est irréductible sans accès à un ind
 
 \paragraph{Copies retouchées.} Le plancher de 0,55 et le seuil de 6 bits attrapent les copies
 directes et la plupart des retouches : sur 150 requêtes contre 288 produits, le produit
-d'origine est classé premier 146 fois après un recadrage de coin, 138 fois après un recadrage
-central, 146 fois après une rotation, 149 fois après un miroir ou une mise en niveaux de gris.
-La composition est le trou qui reste : une image collée à 65 \% sur une autre photographie
-n'est retrouvée que 124 fois sur 150, parce que le fond prend le dessus sur le descripteur. Le
-remède est un contrôle qui tient compte du fond avant l'extraction du vecteur, pas un autre
-réseau ; il n'est pas fait. Deux réserves accompagnent ces chiffres : le jeu d'images
-étrangères qui justifie le 0,55 ne compte que six photographies, et le catalogue est fait
-d'emballages alimentaires et de biens de consommation, ni mode ni électronique.
+d'origine est classé premier 145 fois après un recadrage de coin, 140 fois après un recadrage
+central, 147 fois après une rotation, 148 à 149 fois après un miroir ou une mise en niveaux de
+gris. La composition était le cas perdu : une image collée à 65 \% sur une autre photographie
+n'était retrouvée que 124 fois sur 150 quand seule la vue entière était comparée, parce que le
+fond prend le dessus sur le descripteur. Décrire chaque image deux fois, entière et par son
+centre à 70 \%, et moyenner les deux similarités ramène ce cas à 143 sur 150, sans que les
+autres transformations bougent ; les variantes essayées avant la moyenne donnaient 132 pour les
+tuiles seules, 136 pour le centre seul et 138 pour le maximum des deux vues. Le prix est une
+seconde extraction de vecteur par requête : la latence médiane passe de 29--42\,ms à
+49--89\,ms selon la transformation, le 95\textsuperscript{e} centile à 151\,ms, et le processus
+culmine à 416\,Mo pour un budget de 500. Deux réserves accompagnent ces chiffres : le jeu
+d'images étrangères qui justifie le 0,55 ne compte que six photographies, et le catalogue est
+fait d'emballages alimentaires et de biens de consommation, ni mode ni électronique.
 
 \paragraph{Biais des sources.} Les étiquettes proviennent de listes publiques, qui
 contiennent ce qui a été signalé, pas tout ce qui existe. Un site frauduleux récent et

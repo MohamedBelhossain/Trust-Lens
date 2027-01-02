@@ -561,7 +561,7 @@ distincts, bâti à partir de photographies réelles dont la licence est enregis
 \begin{itemize}
   \item \textbf{plancher de recherche} à 0,55 de similarité cosinus : en dessous, le candidat
         n'entre pas dans le classement. Le plancher est calibré sur ce catalogue : une photographie
-        étrangère y plafonne à 0,43, avec une médiane de 0,33, donc 0,55 l'exclut ;
+        étrangère y plafonne à 0,45, avec une médiane de 0,33, donc 0,55 l'exclut ;
   \item \textbf{même image} si la distance de Hamming est inférieure ou égale à 6 bits sur 64. Sur
         le catalogue, la paire de produits \emph{distincts} la plus proche est à 10 bits : le seuil
         de 6 laisse donc une marge de 4 bits sans produire de faux \og même image \fg{} ;
@@ -569,6 +569,9 @@ distincts, bâti à partir de photographies réelles dont la licence est enregis
         tuiles reste inférieure ou égale à 12 bits : le vecteur dit que c'est la même photo, les
         tuiles locales confirment le cadrage.
 \end{itemize}
+
+La similarité elle-même est la moyenne de deux vues, l'image entière et son centre à 70 \%, dont
+les cosinus sont moyennés (\S\ref{sec:recadrage}).
 
 Un seuil ne peut pas être serré : deux produits \emph{différents} du catalogue atteignent 0,90 de
 similarité entre eux. C'est pourquoi l'ordre est décidé par le classement et non par le seuil, et
@@ -668,7 +671,7 @@ reconstruits seulement lorsqu'un produit change. Le tableau \ref{tab:perf} et la
 
 Le gain réel dépasse ces chiffres : l'ancienne boucle relisait aussi les attributs Django et le
 JSON de chaque vecteur, coût que le produit matriciel supprime entièrement. Sur le catalogue de 288
-produits, une recherche coûte 29 à 42 ms de médiane selon la transformation, jusqu'à 66 ms au
+produits, une recherche coûte 49 à 89 ms de médiane selon la transformation, jusqu'à 151 ms au
 95\textsuperscript{e} centile, avec une matrice de vecteurs de 1,4 Mo.
 
 \subsection{Robustesse à sept transformations}
@@ -678,7 +681,9 @@ Le banc d'essai à l'échelle prend 150 photographies du catalogue comme requêt
 regarde si le produit d'origine sort premier contre les 288 produits. Sept transformations sont
 mesurées, dont trois nouvelles (miroir, niveaux de gris, composition sur une autre photographie) ;
 le tableau \ref{tab:reid} donne les résultats au plancher précédent et au plancher livré, et le
-protocole complet est dans \texttt{docs/retrieval-scale.json}.
+protocole complet est dans \texttt{docs/retrieval-scale.json}. Chaque image y est décrite deux
+fois, entière et par son centre à 70 \%, et les deux similarités cosinus sont moyennées : c'est
+cette seconde vue qui rend la composition traitable.
 
 \begin{table}[H]
 \centering
@@ -691,12 +696,12 @@ protocole complet est dans \texttt{docs/retrieval-scale.json}.
 \textbf{Transformation} & \textbf{Avant (0,78)} & \textbf{Après (0,55)} & \textbf{Sur} \\
 \midrule
 Redimensionnement 50 \% puis JPEG q70 & 149 & 149 & 150 \\
-Recadrage de 20 \% (coin) & 139 & 146 & 150 \\
-Recadrage de 30 \% (centre) & 83 & 138 & 150 \\
-Rotation de 5\textdegree{} sur fond blanc & 143 & 146 & 150 \\
-Miroir horizontal & 149 & 149 & 150 \\
+Recadrage de 20 \% (coin) & 139 & 145 & 150 \\
+Recadrage de 30 \% (centre) & 83 & 140 & 150 \\
+Rotation de 5\textdegree{} sur fond blanc & 143 & 147 & 150 \\
+Miroir horizontal & 149 & 148 & 150 \\
 Niveaux de gris & 149 & 149 & 150 \\
-Collée à 65 \% sur une autre photographie & 22 & 124 & 150 \\
+Collée à 65 \% sur une autre photographie & 22 & 143 & 150 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -707,11 +712,13 @@ peut atteindre 0,90, et l'ancien plancher de 0,78 jetait donc la vraie correspon
 soit classée. Le plancher livré, 0,55, laisse entrer ces copies et laisse le classement par le
 vecteur décider de l'ordre ; l'empreinte perceptuelle ne sert plus que de confirmation.
 
-La composition est le trou qui reste, et le rapport l'écrit plutôt que de l'habiller : une image
-collée sur un fond étranger ne récupère que 124 requêtes sur 150, parce que le fond prend le dessus
-sur le descripteur. Le remède n'est pas un autre réseau de neurones mais un contrôle qui tient
-compte du fond, par exemple une détection de la région d'intérêt avant l'extraction du vecteur. Ce
-n'est pas fait.
+La composition était le point faible, et elle est réparée à un prix qui se voit. Quand seule la
+photo entière était comparée, une image collée à 65 \% sur un fond étranger ne récupérait que 124
+requêtes sur 150 : le fond prenait le dessus sur le descripteur. En moyennant la vue entière et la
+vue centrale, le collage remonte à 143 sur 150, et les six autres transformations ne bougent pas
+(145 à 149 sur 150). Les variantes essayées avant de retenir la moyenne donnent, sur les mêmes 150
+requêtes : tuiles seules 132, centre seul 136, maximum des deux vues 138, moyenne 143. Le prix est
+une seconde extraction de vecteur par requête, chiffré ci-dessous.
 
 Le hachage par tuiles n'a pas apporté le gain, et le rapport le dit : sur le recadrage de coin, les
 tuiles seules ne récupèrent qu'une image sur 24 du premier banc d'essai, parce que des tuiles
@@ -719,14 +726,14 @@ uniformes identiques se mettent à égalité ; le gain vient du vecteur MobileNe
 comme départage et comme confirmation du libellé \og même image \fg{}.
 
 Les limites sont nommées, pas atténuées. Le jeu d'images \og étrangères \fg{} ne compte que six
-photographies : le 0,43 qui justifie le plancher est donc indicatif, pas une distribution. Le
+photographies : le 0,45 qui justifie le plancher est donc indicatif, pas une distribution. Le
 catalogue est fait d'emballages alimentaires et de biens de consommation, pas de mode ni
 d'électronique, où les fonds et les formes diffèrent. Le premier banc d'essai, conservé dans
 \texttt{docs/crop-robustness.json}, ne portait que sur 24 produits et sert de repère à petite
 échelle : sur ce catalogue, les transformations qu'il mesurait passent toutes à 24 sur 24 au
-plancher livré, contre 19, 8 et 6 avant. Le coût de la recherche à l'échelle reste tenable : 29 à
-42 ms de médiane selon la transformation, jusqu'à 66 ms au 95\textsuperscript{e} centile, une
-matrice de 1,4 Mo, et un processus qui culmine à 383 Mo pour un budget de 500.
+plancher livré, contre 19, 8 et 6 avant. Le coût de la recherche à l'échelle reste tenable : 49 à
+89 ms de médiane selon la transformation, jusqu'à 151 ms au 95\textsuperscript{e} centile, une
+matrice de 1,4 Mo, et un processus qui culmine à 416 Mo pour un budget de 500.
 
 \section{Détection de fraude}
 
