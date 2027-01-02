@@ -147,7 +147,9 @@ python -m person2_fraud_intelligence.main prepare-online-shops --input datasets/
 python -m person2_fraud_intelligence.main train --input datasets/processed/trustlens_online_shops.csv --classifier-only --seed 42
 ```
 
-On the held-out test split of that dataset the committed artifact scores accuracy 0.921, precision 0.945, recall 0.897, F1 0.920 and ROC-AUC 0.979; the full numbers are in `fraud_classifier_v2.joblib.metrics.json`. They describe this dataset and this split, nothing else. Joblib artifacts are executable serialization: load only the artifact committed here or one you trained yourself.
+On the held-out test split of that dataset the committed artifact scores accuracy 0.921, precision 0.945, recall 0.897, F1 0.920 and ROC-AUC 0.979; the full numbers are in `fraud_classifier_v2.joblib.metrics.json`.
+
+The same pipeline re-evaluated with **5-fold cross-validation grouped by domain** (`python -m person2_fraud_intelligence.scripts.cross_validate_listing_model`) gives accuracy **0.922 ± 0.010** (95% CI 0.914–0.930), precision 0.983 ± 0.011, recall 0.862 ± 0.012, F1 **0.918 ± 0.008** and ROC-AUC **0.984 ± 0.006**: the single split was not optimistic. The dataset has 1,140 rows on 1,140 distinct domains, so grouping changes little here, and that is itself worth knowing. They describe this dataset and this split, nothing else. Joblib artifacts are executable serialization: load only the artifact committed here or one you trained yourself.
 
 For pipeline development only, generate clearly marked synthetic listings and train artifacts:
 
@@ -195,7 +197,9 @@ Evaluation uses **5-fold cross-validation grouped by registrable domain**, so a 
 
 Adding the 3,000 popular domains as hard negatives raised overall accuracy from 0.833 to 0.862 and fixed a calibration problem that the earlier version had: `example.com` scored 0.65 scam probability before, 0.17 after, while an address built to look like a fake shop still scores 0.90. Recall on the mixed set is the weak point (0.70) because legitimate rows now outnumber scam rows, and the report says so rather than quoting accuracy alone.
 
-The earlier listing classifier reports higher numbers (accuracy 0.921, F1 0.920, ROC-AUC 0.979) but on a single row-level split with richer shop signals; the two are not directly comparable, and the report says why. `POST /api/analysis/url/` returns this model's probability as `url_model`, and a shop-link scan (`/api/analysis/scan/`) stores it in the report so the verdict page can show it.
+The earlier listing classifier reports higher numbers (accuracy 0.922 ± 0.010, F1 0.918 ± 0.008, ROC-AUC 0.984 ± 0.006 under grouped cross-validation) but with richer shop signals; the two models answer different questions and are not directly comparable, and the report says why.
+
+The decision threshold is **0.40**, chosen by sweeping the pooled out-of-fold scores: 0.50 gives precision 0.847 / recall 0.703, 0.40 gives 0.812 / 0.743 at the same F1 (0.776). For a warning system an extra flagged address costs less than a missed scam. The full sweep is in the metrics file. `POST /api/analysis/url/` returns this model's probability as `url_model`, and a shop-link scan (`/api/analysis/scan/`) stores it in the report so the verdict page can show it.
 
 ## Checks and tests
 
