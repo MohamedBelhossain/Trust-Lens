@@ -424,3 +424,27 @@ class ShopScanUrlModelTests(APITestCase):
 
         result = score_url("javascript:alert(1)")
         self.assertFalse(result["available"])
+
+
+class AuthThrottleTests(APITestCase):
+    """Guessing at sign-in or mass-registering is slowed down per address."""
+
+    def setUp(self):
+        from django.core.cache import cache
+
+        cache.clear()
+
+    @override_settings(REST_FRAMEWORK={
+        "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.TokenAuthentication"],
+        "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+        "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+        "DEFAULT_THROTTLE_RATES": {"login": "3/min"},
+    })
+    def test_repeated_failed_logins_are_throttled(self):
+        from django.core.cache import cache
+
+        cache.clear()
+        payload = {"username": "nobody", "password": "wrong-password"}
+        codes = [self.client.post(reverse("auth-login"), payload, format="json").status_code for _ in range(5)]
+        self.assertIn(status.HTTP_429_TOO_MANY_REQUESTS, codes)
+        self.assertEqual(codes[0], status.HTTP_401_UNAUTHORIZED)

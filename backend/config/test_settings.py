@@ -7,6 +7,9 @@ EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
 # Tests are not a browser: human verification is exercised with an explicit
 # override in the tests that cover it.
 TURNSTILE_ENABLED = False
+# Throttling is exercised in one dedicated test with explicit rates; leaving it
+# on everywhere would make the rest of the suite depend on request ordering.
+REST_FRAMEWORK = {**REST_FRAMEWORK, "DEFAULT_THROTTLE_RATES": {}}
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 REST_FRAMEWORK = {  # noqa: F405
     **REST_FRAMEWORK,  # noqa: F405

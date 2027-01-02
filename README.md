@@ -205,7 +205,7 @@ python manage.py test backend.app --settings=backend.config.test_settings
 python -m pytest person2_fraud_intelligence/tests -q
 ```
 
-38 Django tests cover the account flow (activation required before login, invalid and expired links, Turnstile refusal and fail-closed behaviour), the profile (name, email change resetting verification, password change), admin permissions (regular accounts are refused, staff can manage products), image reuse (a catalogue image is found again and raises the priority; an unknown image is not reported as a match), the expected-price model, the URL classifier, image robustness (a file that is not an image, a truncated PNG, an empty catalogue, a product added mid-session), plus the existing endpoint and persistence tests.
+41 Django tests cover the account flow (activation required before login, invalid and expired links, Turnstile refusal and fail-closed behaviour), the profile (name, email change resetting verification, password change), admin permissions (regular accounts are refused, staff can manage products), image reuse (a catalogue image is found again and raises the priority; an unknown image is not reported as a match), the expected-price model, the URL classifier, image robustness (a file that is not an image, a truncated PNG, an empty catalogue, a product added mid-session), plus the existing endpoint and persistence tests.
 
 Build the frontend and run its unit tests:
 
@@ -230,6 +230,7 @@ Real captures of the running application are in `docs/screenshots/`: landing pag
 - The standalone URL analysis parses the supplied string locally and makes no DNS or HTTP request. The authenticated shop scanner is the exception: it fetches only public HTTP(S) destinations, pins connections to resolved public IPs, rechecks redirects, uses short timeouts, and caps page and image response sizes.
 - Uploaded images are analysed in memory and are not stored; the report keeps a perceptual fingerprint and the evidence, not the picture.
 - Joblib model artifacts are executable serialization. Load only artifacts produced by a trusted training run.
+- Sign-in, sign-up and the resend endpoint are throttled per client address (10/min, 20/hour, 10/hour by default; `TRUSTLENS_LOGIN_RATE`, `TRUSTLENS_REGISTER_RATE`, `TRUSTLENS_VERIFICATION_RATE`). A scope without a configured rate simply is not limited, so tests and small deployments are unaffected.
 - Keep `DJANGO_DEBUG=false`, use a strong secret, restrict `ALLOWED_HOSTS` and CORS origins, and serve the API over HTTPS in production.
 - No model is trained during HTTP requests. Missing models produce an actionable 503 response rather than a fabricated result.
 - PostgreSQL data is not committed. The source dataset and the trained classifier artifact are committed so a clone runs without a training step; downloaded archives, dataset splits, extra models and generated reports stay in ignored paths.

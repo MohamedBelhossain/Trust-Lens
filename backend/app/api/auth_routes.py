@@ -8,6 +8,25 @@ from django.urls import path
 from rest_framework import status
 from rest_framework.authtoken.models import Token
 from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.throttling import ScopedRateThrottle
+
+
+class OptionalScopedThrottle(ScopedRateThrottle):
+    """A scoped throttle that simply does not limit when no rate is configured.
+
+    DRF raises ImproperlyConfigured for a scope without a rate; tests and small
+    deployments legitimately run without one, so absence means "no limit".
+    """
+
+    def get_rate(self):
+        # Read the configured rates on every request so a settings override
+        # (tests, a different deployment) takes effect without a restart.
+        from rest_framework.settings import api_settings
+
+        rates = api_settings.DEFAULT_THROTTLE_RATES or {}
+        if getattr(self, "scope", None) not in rates:
+            return None
+        return rates[self.scope]
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -72,6 +91,8 @@ class AuthConfigView(APIView):
 class RegistrationView(APIView):
     permission_classes = (AllowAny,)
     authentication_classes = ()
+    throttle_classes = (OptionalScopedThrottle,)
+    throttle_scope = "register"
 
     def post(self, request):
         failed = _check_turnstile(request)
@@ -98,6 +119,8 @@ class RegistrationView(APIView):
 class LoginView(APIView):
     permission_classes = (AllowAny,)
     authentication_classes = ()
+    throttle_classes = (OptionalScopedThrottle,)
+    throttle_scope = "login"
 
     def post(self, request):
         identifier = str(request.data.get("username") or request.data.get("email") or "").strip()
@@ -177,6 +200,8 @@ class VerifyEmailView(APIView):
 class ResendVerificationView(APIView):
     permission_classes = (AllowAny,)
     authentication_classes = ()
+    throttle_classes = (OptionalScopedThrottle,)
+    throttle_scope = "verification"
 
     def post(self, request):
         identifier = str(request.data.get("identifier", "") or request.data.get("email", "")).strip()

@@ -85,6 +85,13 @@ REST_FRAMEWORK = {
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 20,
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    # Sign-in and sign-up are the two endpoints worth guessing at, so they are
+    # throttled per client address. Rates are per scope, in DRF's "n/period" form.
+    "DEFAULT_THROTTLE_RATES": {
+        "login": os.getenv("TRUSTLENS_LOGIN_RATE", "10/min"),
+        "register": os.getenv("TRUSTLENS_REGISTER_RATE", "20/hour"),
+        "verification": os.getenv("TRUSTLENS_VERIFICATION_RATE", "10/hour"),
+    },
 }
 
 # --- Accounts, email verification, and human verification -----------------
