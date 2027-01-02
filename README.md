@@ -204,11 +204,12 @@ python -m pytest person2_fraud_intelligence/tests -q
 
 38 Django tests cover the account flow (activation required before login, invalid and expired links, Turnstile refusal and fail-closed behaviour), the profile (name, email change resetting verification, password change), admin permissions (regular accounts are refused, staff can manage products), image reuse (a catalogue image is found again and raises the priority; an unknown image is not reported as a match), the expected-price model, the URL classifier, image robustness (a file that is not an image, a truncated PNG, an empty catalogue, a product added mid-session), plus the existing endpoint and persistence tests.
 
-Build the frontend:
+Build the frontend and run its unit tests:
 
 ```bash
 cd frontend
 npm install && npm run build
+npm test          # node --test: the link-normalisation helper
 ```
 
 `npm install && npm run build` is verified: Vite 7.3.8 builds the module graph with no errors, writing `dist/index.html`, `dist/assets/index-*.css` and one chunk per page.
