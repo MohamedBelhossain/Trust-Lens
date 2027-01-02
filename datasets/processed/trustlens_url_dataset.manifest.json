@@ -1,47 +1,81 @@
 {
-  "generated_at": "2026-01-02",
-  "dedupe": "by registrable domain; conflicting labels dropped",
-  "rows": 180268,
-  "domains": 180268,
+  "dataset": "datasets/processed/trustlens_url_dataset.csv",
+  "rule": "deduplicate by URL, then one row per registrable domain; a domain labelled both ways is dropped",
+  "rows": 7577,
+  "domains": 7577,
+  "duplicates_removed": 374,
   "class_balance": {
-    "1": 157968,
-    "0": 22300
+    "legitimate": 5313,
+    "scam": 2264
   },
+  "per_source_after_dedupe": [
+    {
+      "source": "majestic_million",
+      "label": 0,
+      "rows": 2977
+    },
+    {
+      "source": "mendeley_shops",
+      "label": 0,
+      "rows": 557
+    },
+    {
+      "source": "mendeley_shops",
+      "label": 1,
+      "rows": 579
+    },
+    {
+      "source": "openphish",
+      "label": 1,
+      "rows": 100
+    },
+    {
+      "source": "scamferret",
+      "label": 0,
+      "rows": 1779
+    },
+    {
+      "source": "scamferret",
+      "label": 1,
+      "rows": 1585
+    }
+  ],
   "sources": [
     {
       "source": "ScamFerret/artifact expanded_dataset (DIMVA 2025)",
       "licence": "GPL-3.0",
       "provenance": "https://github.com/ScamFerret/artifact",
-      "rows_used": 4000,
-      "categories": "online shopping (7 languages), cryptocurrency, investment, technical support"
+      "categories_used": "online shopping in 7 languages, cryptocurrency, investment",
+      "urls_ingested": 3600
     },
     {
       "source": "Mendeley Fraudulent and Legitimate Online Shops",
       "licence": "CC BY 4.0",
       "provenance": "DOI 10.17632/m7xtkx7g5m.1",
-      "rows_used": 1140,
-      "categories": "online shopping"
+      "urls_ingested": 1140
     },
     {
       "source": "OpenPhish public feed",
       "licence": "public feed, no explicit licence",
       "provenance": "https://openphish.com/feed.txt",
-      "rows_used": 236,
-      "categories": "phishing"
+      "urls_ingested": 236
+    },
+    {
+      "source": "Majestic Million (top 200k, sampled)",
+      "licence": "CC BY 3.0",
+      "provenance": "https://downloads.majestic.com/majestic_million.csv",
+      "urls_ingested": 3000
     },
     {
       "source": "Phishing.Database active domains",
       "licence": "MIT",
       "provenance": "https://github.com/Phishing-Database/Phishing.Database",
-      "rows_used": 370711,
-      "categories": "phishing"
-    },
-    {
-      "source": "Majestic Million, top 500k, 20,000 sampled",
-      "licence": "CC BY 3.0",
-      "provenance": "https://downloads.majestic.com/majestic_million.csv",
-      "rows_used": 20000,
-      "categories": "popular domains"
+      "urls_ingested": 0,
+      "note": "not part of the shipped set: used only in the volume experiment (see url_risk_classifier_v1.metrics.json, volume_experiment)"
     }
-  ]
+  ],
+  "ceiling": {
+    "statement": "about 180,000 labelled domains are freely obtainable; the millions of records described in the literature are platform-internal data (fake purchases and reviews) that are not published",
+    "aggregate_rows_measured": 180268
+  }
 }

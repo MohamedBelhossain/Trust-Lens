@@ -177,29 +177,45 @@ Both pretrained networks are supported (`TRUSTLENS_EMBEDDING_MODEL=resnet50` swi
 
 Both are perfect at top-1 on this catalogue, so accuracy cannot separate them: MobileNetV2 stays the default (smaller, faster on CPU, vectors already stored) and ResNet50 is the documented option. Products store the model that produced their vector, and a search only compares vectors from the same model, so switching the setting requires re-embedding the catalogue (`seed_demo_catalog` or an admin re-save). The comparison is reproducible in [notebooks/compare_embedding_models.ipynb](notebooks/compare_embedding_models.ipynb) (Colab ready) and its raw output is `docs/embedding-model-comparison.json`.
 
-### Committed URL-risk model, trained on 7,949 verified sites
+### Committed URL-risk model, trained on 7,577 verified sites
 
-`person2_fraud_intelligence/models/url_risk_classifier_v1.joblib` is a gradient-boosting classifier on URL-structure features, trained on **7,949 rows from 7,577 domains**:
+`person2_fraud_intelligence/models/url_risk_classifier_v1.joblib` is a gradient-boosting classifier on URL-structure features. The dataset is rebuilt by `python -m person2_fraud_intelligence.scripts.build_url_dataset --sources <dir>`, which writes both the CSV and the manifest; every number below comes from that script and from `cross_validate_url_model`.
 
-| Source | Licence | Rows (legit / scam) |
+| Source | Licence | Rows after dedupe (legit / scam) |
 | --- | --- | --- |
-| ScamFerret/artifact `expanded_dataset` (DIMVA 2025 artefact) | GPL-3.0 | 1,796 / 1,798 |
-| Majestic Million, top 200k, 3,000 sampled | CC BY 3.0 | 3,000 / 0 |
-| Mendeley Fraudulent and Legitimate Online Shops | CC BY 4.0 | 560 / 579 |
-| OpenPhish public feed (phishing links, not necessarily shops) | public feed | 0 / 216 |
+| ScamFerret/artifact `expanded_dataset` (DIMVA 2025 artefact), online shopping in 7 languages, cryptocurrency, investment | GPL-3.0 | 1,779 / 1,585 |
+| Majestic Million, top 200k, 3,000 sampled | CC BY 3.0 | 2,977 / 0 |
+| Mendeley Fraudulent and Legitimate Online Shops | CC BY 4.0 | 557 / 579 |
+| OpenPhish public feed (phishing links, not necessarily shops) | public feed | 0 / 100 |
+| **Total** | | **5,313 / 2,264 = 7,577 rows on 7,577 domains** |
 
 Evaluation uses **5-fold cross-validation grouped by registrable domain**, so a site never appears in both training and test folds:
 
 | Evaluation set | Accuracy | Precision | Recall | F1 | ROC-AUC |
 | --- | --- | --- | --- | --- | --- |
-| All 7,949 rows | 0.862 ± 0.008 (CI 0.855–0.869) | 0.847 ± 0.010 | 0.703 ± 0.017 | 0.768 ± 0.008 | 0.912 ± 0.010 |
-| Online-shopping subset only (1,139 rows) | 0.762 ± 0.018 (CI 0.746–0.778) | 0.751 ± 0.041 | 0.797 ± 0.023 | 0.773 ± 0.017 | 0.815 ± 0.025 |
+| All 7,577 rows | 0.860 ± 0.004 (CI 0.856–0.864) | 0.826 ± 0.029 (CI 0.800–0.852) | 0.673 ± 0.018 (CI 0.658–0.689) | 0.741 ± 0.012 (CI 0.731–0.752) | 0.904 ± 0.009 (CI 0.896–0.912) |
+| Online-shopping subset only (1136 rows) | 0.760 ± 0.008 (CI 0.752–0.767) | 0.747 ± 0.015 (CI 0.733–0.760) | 0.799 ± 0.034 (CI 0.769–0.828) | 0.771 ± 0.018 (CI 0.756–0.787) | 0.818 ± 0.021 (CI 0.800–0.837) |
 
-Adding the 3,000 popular domains as hard negatives raised overall accuracy from 0.833 to 0.862 and fixed a calibration problem that the earlier version had: `example.com` scored 0.65 scam probability before, 0.17 after, while an address built to look like a fake shop still scores 0.90. Recall on the mixed set is the weak point (0.70) because legitimate rows now outnumber scam rows, and the report says so rather than quoting accuracy alone.
+The decision threshold is **0.35**, chosen by sweeping the pooled out-of-fold scores: at 0.35 precision 0.774 / recall 0.728 / F1 0.750, against 0.826 / 0.673 / 0.742 at 0.50. For a warning system a missed scam costs more than an extra warning. Calibration stays sane: `example.com` 0.17 (LOW), `google.com` 0.16 (LOW), a fake-shop-shaped address 0.75 (MEDIUM).
 
-The earlier listing classifier reports higher numbers (accuracy 0.922 ± 0.010, F1 0.918 ± 0.008, ROC-AUC 0.984 ± 0.006 under grouped cross-validation) but with richer shop signals; the two models answer different questions and are not directly comparable, and the report says why.
+`POST /api/analysis/url/` returns this model's probability as `url_model`, and a shop-link scan (`/api/analysis/scan/`) stores it in the report so the verdict page can show it.
 
-The decision threshold is **0.40**, chosen by sweeping the pooled out-of-fold scores: 0.50 gives precision 0.847 / recall 0.703, 0.40 gives 0.812 / 0.743 at the same F1 (0.776). For a warning system an extra flagged address costs less than a missed scam. The full sweep is in the metrics file. `POST /api/analysis/url/` returns this model's probability as `url_model`, and a shop-link scan (`/api/analysis/scan/`) stores it in the report so the verdict page can show it.
+### Why more data would not have helped: the volume experiment
+
+The obvious next step is a much larger labelled set. We built one: every downloadable labelled source, no sampling, deduplicated by registrable domain — **180,268 domains, 157,968 scam and 22,300 legitimate**. The same pipeline, the same grouped 5-fold protocol, scored **worse**: accuracy 0.632, precision 0.966, recall 0.601, F1 0.741, **ROC-AUC 0.809** against 0.904 on the curated set.
+
+Per source, using out-of-fold scores, shows why:
+
+| Source in the aggregate | Rows | Out-of-fold result |
+| --- | --- | --- |
+| Mendeley online shops | 1,134 | ROC-AUC **0.583** — chance |
+| ScamFerret | 3,545 | ROC-AUC 0.946 |
+| Majestic legitimate domains | 19,792 | **45%** flagged as scam at the chosen threshold |
+| Phishing.Database active domains (MIT) | 155,700 | **81%** caught, which is what lifts aggregate precision |
+
+The bulk source is 155,700 machine-generated phishing hosts: free-host subdomains and random labels. Training on them teaches "a random-looking host is a scam", which does not transfer to shop-shaped domains and actively pushes genuine shops toward fraud. Capping that list at 30,000 did not help either (ROC-AUC 0.805).
+
+So the honest ceiling is **about 180,000 labelled domains that are freely obtainable**, and the bulk of that is a different kind of data. The millions of records cited in the literature are platform-internal (fake purchases and reviews), not published. The manifest at `datasets/processed/trustlens_url_dataset.manifest.json` records each source, its licence, its provenance and its counts, and `volume_experiment` in `url_risk_classifier_v1.metrics.json` carries this table.
 
 ## Checks and tests
 
