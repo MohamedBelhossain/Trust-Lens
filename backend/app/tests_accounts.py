@@ -278,6 +278,21 @@ class ImageReuseTests(APITestCase):
         self.assertTrue(matches)
         self.assertEqual(matches[0]["title"], "Patterned lamp")
 
+    def test_a_photo_pasted_onto_another_background_still_finds_its_product(self):
+        from person1_image_intelligence.src.image_transforms import composite_background
+
+        product = Product.objects.get(external_id="cat-3")
+        background = Product.objects.get(external_id="cat-1")
+        with Image.open(product.image.path) as source, Image.open(background.image.path) as canvas:
+            composited = composite_background(source.convert("RGB"), canvas.convert("RGB"))
+        buffer = BytesIO()
+        composited.save(buffer, format="PNG")
+        response = self.upload(buffer.getvalue())
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        matches = [row for row in response.data["report_data"]["image_reuse"]["matches"] if row["kind"] == "catalog"]
+        self.assertTrue(matches)
+        self.assertEqual(matches[0]["title"], "Patterned lamp")
+
     def test_uploading_a_catalogue_image_reports_the_reuse(self):
         response = self.upload(self.shared_image)
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)

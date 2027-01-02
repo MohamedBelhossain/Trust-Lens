@@ -12,7 +12,7 @@ The signal that matters most in practice is image reuse: a scam listing usually 
 - **Accounts** with a real email activation link (signed, 3-day expiry) and a **Cloudflare Turnstile** check on the sign-up form. A failed or unconfigured check refuses the registration; it never silently passes.
 - **Profile page**: name, email (changing it re-sends an activation link), and password change that signs other devices out.
 - **In-app admin panel** for accounts, review reports and catalogue products, for staff users only.
-- **Image review**: perceptual hash (64-bit DCT) plus MobileNetV2 embeddings, compared with the catalogue and earlier reviews, with the matches, their similarity and a plain sentence: *"This image also appears in 2 other listings in TRUSTLENS."*
+- **Image review**: perceptual hash (64-bit DCT) plus two MobileNetV2 embeddings per photo (the whole frame and its middle 70%), compared with the catalogue and earlier reviews, with the matches, their similarity and a plain sentence: *"This image also appears in 2 other listings in TRUSTLENS."*
 - **Shop link review**: fetches one public page with SSRF guards and extracts visible evidence.
 - **Full review**: listing, seller, price and image evidence combined into one weighted priority, with the reasons written out.
 - **Saved history** of every report, reopenable with the evidence as it was recorded.
@@ -137,7 +137,7 @@ Every complete-analysis response carries `explanations`, ordered from the most c
 
 The thresholds are measured, not guessed. On the 24-product demo catalogue no two distinct products are within 6 bits (closest pair: 10 bits), and a resized, recompressed copy of a catalogue image stays within 2 bits of its original.
 
-Cropping is the case that needed work. Before, a crop of a catalogue photo was dropped behind the 0.85 similarity cut and the product was not found. Now the embedding ranks every catalogue image and the tiles only confirm. Measured on the same 24 products, top-1 (the right product ranked first):
+Cropping is the case that needed work. Before, a crop of a catalogue photo was dropped behind the old 0.85 similarity cut and the product was not found. Now the embedding ranks every catalogue image and the tiles only confirm. Measured on the same 24 products, top-1 (the right product ranked first):
 
 | Transformation | Before | After |
 | --- | --- | --- |
@@ -151,14 +151,14 @@ At scale the picture changes, and this is measured on a catalogue of 288 distinc
 | Transformation | Top-1 (of 150) |
 | --- | --- |
 | Resize to half + JPEG q70 | 149 |
-| Corner crop, keep 80% x 80% | 146 |
-| Centre crop, keep 70% x 70% | 138 |
-| Rotate 5 degrees | 146 |
-| Horizontal mirror | 149 |
+| Corner crop, keep 80% x 80% | 145 |
+| Centre crop, keep 70% x 70% | 140 |
+| Rotate 5 degrees | 147 |
+| Horizontal mirror | 148 |
 | Grayscale | 149 |
-| Pasted at 65% onto another photograph | 124 |
+| Pasted at 65% onto another photograph | 143 |
 
-The similarity floor is now calibrated on that catalogue: an unrelated photograph peaks at 0.43 against the 288 products, so the floor is 0.55, and a search costs 29-42 ms on CPU with a 1.4 MB embedding matrix and the process under 390 MB. The earlier 0.78 floor was calibrated on 24 products and was too high: it discarded true matches scoring 0.55-0.78, which is what made composites and centre crops fail. Protocol, manifests and limits are in [docs/retrieval-scale.json](docs/retrieval-scale.json) and [docs/crop-robustness.json](docs/crop-robustness.json); the catalogues are rebuilt with `person1_image_intelligence/scripts/build_retrieval_catalogue.py` and `build_commons_catalogue.py`.
+The similarity floor is now calibrated on that catalogue: an unrelated photograph peaks at 0.45 against the 288 products, so the floor is 0.55. Each photo is described twice, as a whole frame and as its middle 70%, and the two similarities are averaged: that is what lifts the composite case from 124 to 143, because a product pasted onto someone else's background is dominated by that background when only the whole frame is compared. A search costs 49-89 ms on CPU (p95 up to 151 ms) with a 1.4 MB embedding matrix and the process under 420 MB. The earlier 0.78 floor was calibrated on 24 products and was too high: it discarded true matches scoring 0.55-0.78, which is what made composites and centre crops fail. Protocol, manifests and limits are in [docs/retrieval-scale.json](docs/retrieval-scale.json) and [docs/crop-robustness.json](docs/crop-robustness.json); the catalogues are rebuilt with `person1_image_intelligence/scripts/build_retrieval_catalogue.py` and `build_commons_catalogue.py`.
 
 One search takes about 25 ms on CPU over the 24-product demo catalogue, and the whole process stays under 350 MB with the model loaded. Tile hashing on its own did not solve cropping (1/24 on the corner crop: uniform tiles tie, and a true copy's best tile distance is no better than a different product's); the numbers, the exact transforms and what is still unproven are in [docs/crop-robustness.json](docs/crop-robustness.json). The evaluation and its limits are in [docs/REPORT.md](docs/REPORT.md).
 

@@ -17,7 +17,7 @@
     "rule": "hash <= 6 bits labels 'same image'; candidates kept only at cosine >= 0.85; same-image matches sorted first, then similarity"
   },
   "after": {
-    "rule": "every catalogue image scoring at least 0.55 cosine similarity is ranked by similarity (tiles break ties); 'same image' when the hash distance is at most 6 bits, or the similarity is at least 0.90 and the best tile distance at most 12"
+    "rule": "score = mean(cosine of the whole frame, cosine of the middle 70%); every catalogue image scoring at least 0.55 is ranked by that score (tiles break ties); 'same image' when the hash distance is at most 6 bits, or the score is at least 0.90 with the best tile distance at most 12"
   },
   "top1": {
     "resize": {
@@ -65,13 +65,13 @@
   },
   "latency_ms": {
     "before_median": 25.9,
-    "after_median": 24.7,
-    "after_p95": 28.2,
-    "note": "one search over the 24-product catalogue, model already loaded"
+    "after_median": 53.0,
+    "after_p95": 61.6,
+    "note": "one search over the 24-product catalogue, model already loaded, both embeddings per query"
   },
   "memory": {
-    "process_peak_rss_mb": 344,
-    "note": "Django + TensorFlow + MobileNetV2 loaded; the search itself adds a 24x1280 float matrix (~123 KB) and 24x9 tile hashes (~2 KB)",
+    "process_peak_rss_mb": 416,
+    "note": "Django + TensorFlow + MobileNetV2 loaded, with the whole-frame and centre embeddings held for the catalogue",
     "budget_mb": 500
   },
   "what_did_not_work": {

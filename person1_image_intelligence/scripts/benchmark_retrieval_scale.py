@@ -77,8 +77,14 @@ def best_similarities(query_image, limit: int = 3) -> list[float]:
     from backend.app.services.image_reuse import _catalogue_vectors
     from backend.app.services.visual_search import embedding_model_name
 
-    rows, matrix, _hashes, _tiles = _catalogue_vectors(embedding_model_name())
+    rows, matrix, centre_matrix, _hashes, _tiles = _catalogue_vectors(embedding_model_name())
+    from backend.app.services.image_reuse import image_signature
+
+    buffer.seek(0)
+    signature = image_signature(buffer)
     scores = matrix @ embedding
+    if signature.get("centre") is not None:
+        scores = (scores + centre_matrix @ np.asarray(signature["centre"], dtype=np.float32)) / 2
     return [round(float(value), 4) for value in np.sort(scores)[::-1][:limit]]
 
 
@@ -91,6 +97,7 @@ def main() -> int:
     parser.add_argument("--queries", type=int, default=120)
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--skip-seed", action="store_true")
+    parser.add_argument("--only", default="", help="Comma-separated transformations to run (default: all).")
     args = parser.parse_args()
 
     django.setup()
@@ -137,8 +144,11 @@ def main() -> int:
         from backend.app.services.image_reuse import _catalogue_vectors
         from backend.app.services.visual_search import embedding_model_name
 
-        rows, matrix, _hashes, _tiles = _catalogue_vectors(embedding_model_name())
+        rows, matrix, centre_matrix, _hashes, _tiles = _catalogue_vectors(embedding_model_name())
+        centre = product.image_embedding_centre
         scores = matrix @ embedding
+        if centre:
+            scores = (scores + centre_matrix @ np.asarray(centre, dtype=np.float32)) / 2
         index = next(i for i, row in enumerate(rows) if row["external_id"] == product.external_id)
         scores[index] = -1
         confusable.append(round(float(scores.max()), 4))
@@ -161,7 +171,13 @@ def main() -> int:
     # 3. Transformations, measured on the real pipeline.
     query_products = rnd.sample(products, min(args.queries, len(products)))
     transform_results = {}
-    for label in TRANSFORMS:
+    existing = {}
+    if args.only and os.path.exists(args.out):
+        with open(args.out, encoding="utf-8") as handle:
+            existing = json.load(handle).get("transforms", {})
+    transform_results.update(existing)
+    selected = [name.strip() for name in args.only.split(",") if name.strip()] or list(TRANSFORMS)
+    for label in selected:
         top1 = same = 0
         timings = []
         for product in query_products:
@@ -201,6 +217,13 @@ def main() -> int:
             "p95_ms": round(1000 * sorted(timings)[int(len(timings) * 0.95) - 1], 1),
         }
         print(label, transform_results[label], flush=True)
+        # Written after every transformation so a slow run keeps its progress.
+        with open(args.out, "w", encoding="utf-8") as handle:
+            json.dump({"protocol": {"catalogue": f"{len(products)} distinct products",
+                                    "query_sample": len(query_products), "seed": args.seed},
+                       "floor": floor_stats, "shipped_floor": RETRIEVAL_FLOOR,
+                       "transforms": transform_results}, handle, indent=2)
+            handle.write("\n")
 
     matrix_bytes = len(products) * 1280 * 4
     report = {

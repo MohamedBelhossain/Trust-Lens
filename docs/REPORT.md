@@ -63,21 +63,28 @@ Le stockage est PostgreSQL en déploiement, avec un profil SQLite documenté pou
 ### 5.2 Côté requête
 
 1. Même prétraitement, mêmes signatures.
-2. Comparaison avec chaque produit du catalogue : distance de Hamming sur le hash, cosinus sur l'embedding.
-3. Étiquetage : **même image** si la distance ≤ 6 bits sur 64 ; **visuellement proche** si le cosinus ≥ 0,85.
+2. Comparaison avec chaque produit du catalogue : deux embeddings par image — la photo entière et son centre à 70 % — dont les cosinus sont moyennés, puis distance de Hamming sur le hash et distance sur les tuiles locales.
+3. Étiquetage : **même image** si la distance de hash ≤ 6 bits sur 64, ou si le cosinus combiné ≥ 0,90 et la meilleure tuile à ≤ 12 bits ; sinon **visuellement proche** au-dessus du plancher de similarité de 0,55.
 4. Tri : mêmes images d'abord, puis similarité décroissante.
 5. Message explicite quand rien ne dépasse les seuils : *« cette image n'a pas été trouvée »*, jamais *« cette image est sûre »*.
 
 ### 5.3 Pourquoi deux signatures et pas une
 
-Mesures réalisées sur les 24 produits du catalogue de démonstration :
+Mesures réalisées sur un catalogue de 288 produits réels (photographies sous licence, §5.6) : 150 photos du catalogue sont transformées puis envoyées à la recherche, et on regarde si le produit d'origine est classé premier.
 
-| Transformation | Distance du hash à l'original | Conséquence |
-| --- | --- | --- |
-| Redimensionnement 50 % + JPEG q70 | médiane 0, maximum 2 bits | le hash suffit |
-| Recadrage 20 % | médiane 28 bits | le hash échoue, l'embedding prend le relais |
+| Transformation | Produit d'origine en tête (sur 150) |
+| --- | --- |
+| Redimensionnement 50 % + JPEG q70 | 149 |
+| Recadrage en coin, 80 % × 80 % | 145 |
+| Recadrage central, 70 % × 70 % | 140 |
+| Rotation 5° | 147 |
+| Miroir horizontal | 148 |
+| Niveaux de gris | 149 |
+| Collée à 65 % sur une autre photographie | 143 |
 
-Et sur les paires de produits **différents** du catalogue, la distance minimale observée est de **10 bits** : avec un seuil à 6, aucun faux « même image » n'est produit sur ce catalogue. C'est cette marge qui justifie le seuil, pas une valeur choisie à vue.
+Le plancher de similarité est mesuré, pas choisi. Une photographie sans rapport avec le catalogue culmine à **0,45** de similarité contre les 288 produits, alors que deux produits **différents** du catalogue peuvent atteindre **0,90** entre eux : aucun seuil absolu ne sépare parfaitement les deux cas, et c'est le classement par similarité qui décide de l'ordre. Le plancher est donc fixé à **0,55**, au-dessus du bruit (0,45) et en dessous de la copie transformée (0,69 à 0,97).
+
+Le hash, lui, ne survit pas au recadrage : sur le catalogue de démonstration, un redimensionnement + recompression reste à 0 à 2 bits de l'original, mais un recadrage de 20 % déplace le hash d'une médiane de 28 bits. C'est cette constatation qui a motivé l'embedding, puis les tuiles locales et l'embedding centré.
 
 ### 5.4 Comparaison des deux modèles d'embedding
 
@@ -102,18 +109,15 @@ La comparaison se fait par un **produit matriciel unique** sur des vecteurs norm
 
 Le gain réel est plus grand que ces chiffres : l'ancienne boucle relisait aussi les attributs Django et le JSON de chaque vecteur.
 
+Sur le catalogue de 288 produits, une recherche complète (deux embeddings de requête, produit matriciel, tri, phrase) prend 49 à 89 ms selon la transformation, p95 jusqu'à 151 ms. La matrice d'embeddings pèse 1,41 Mo et le processus culmine à 416 Mo, modèle chargé, pour un plafond fixé à 500 Mo.
+
 ### 5.6 Limites mesurées de la recherche
 
-Test de ré-identification : chaque image du catalogue est envoyée à l'API après transformation, et on regarde si le produit d'origine est classé premier.
+Le tableau de §5.3 est la mesure de référence, sur 288 produits et 150 requêtes. Le cas du collage était le point faible : **124 / 150** avant l'ajout de l'embedding centré, parce que la photo du produit collée sur un fond étranger est dominée par ce fond. Moyenner la photo entière et son centre ramène le collage à **143 / 150**, sans dégrader les autres transformations (145 à 149 / 150). Le prix est une seconde passe d'embedding par requête : la latence médiane passe de 29–42 ms à 49–89 ms.
 
-| Variante | Produit d'origine en tête |
-| --- | --- |
-| Redimensionnement + recompression | 13 / 24 (54 %) |
-| Recadrage 20 % | 11 / 24 (46 %) |
+Les limites qui restent : un recadrage central très serré (70 %) laisse 10 erreurs sur 150, et deux produits réellement identiques visuellement (deux boîtes du même modèle, deux paires de lunettes semblables) restent indiscernables par embedding — c'est une limite du modèle, pas du seuil. Les embeddings d'objets de la même catégorie se ressemblent.
 
-Ces chiffres disent la vérité du système : il **retrouve de façon fiable une copie quasi identique** (distance de hash 0–2 bits), et devient beaucoup moins précis dès qu'une image est recadrée, parce que le hash n'est pas invariant au cadrage et parce que les embeddings d'objets de la même catégorie se ressemblent (les six paires de lunettes de soleil se confondent entre elles).
-
-### 5.5 Cas de similarité entre catégories différentes
+### 5.7 Cas de similarité entre catégories différentes
 
 Deux produits de catégories différentes peuvent partager une apparence : un flacon de parfum et un vase, une montre et un bracelet, un ordinateur portable et une tablette sur fond blanc. C'est une limite du modèle, pas un défaut d'implémentation : MobileNetV2 décrit une apparence, pas une fonction. La conséquence pratique est assumée : une correspondance visuelle est présentée comme *« visuellement proche »*, avec son score, et seule une correspondance de hash est présentée comme *« même image »*.
 

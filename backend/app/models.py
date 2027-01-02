@@ -25,9 +25,31 @@ class Product(models.Model):
     image_hash = models.CharField(max_length=32, blank=True, default="", editable=False)
     embedding_model = models.CharField(max_length=32, blank=True, default="", editable=False)
     tile_hashes = models.JSONField(null=True, blank=True, editable=False)
+    image_embedding_centre = models.JSONField(null=True, blank=True, editable=False)
     is_active = models.BooleanField(default=True, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    def _centre_embedding(self):
+        """Embedding of the middle 70% of the photo.
+
+        A listing that pastes a product photo onto its own background puts the
+        product in the middle; the centre crop keeps the product and drops most of
+        the foreign frame, which the whole-frame embedding cannot ignore.
+        """
+        from io import BytesIO
+
+        from PIL import Image
+
+        from .services.visual_search import extract_feature_vector
+        from person1_image_intelligence.src.image_transforms import centre_crop
+
+        with Image.open(self.image.path) as source:
+            cropped = centre_crop(source.convert("RGB"), 0.7)
+        buffer = BytesIO()
+        cropped.save(buffer, format="PNG")
+        buffer.seek(0)
+        return extract_feature_vector(buffer)
 
     def save(self, *args, **kwargs) -> None:
         """Keep the stored visual signature in step with the image.
@@ -49,8 +71,12 @@ class Product(models.Model):
 
             self.image_embedding = extract_feature_vector(self.image.path)
             self.embedding_model = embedding_model_name()
+            self.image_embedding_centre = self._centre_embedding()
             bits = perceptual_hash(self.image.path)
             self.image_hash = hash_to_hex(bits)
+        if self.image and self.image_embedding and not self.image_embedding_centre:
+            # Rows saved before the centre-weighted embedding existed.
+            self.image_embedding_centre = self._centre_embedding()
         if self.image and self.image_embedding and not self.embedding_model:
             # Rows created before the model name was stored would otherwise be skipped
             # by the catalogue query, which reads as "no match" instead of an error.
@@ -68,6 +94,7 @@ class Product(models.Model):
             self.image_hash = ""
             self.embedding_model = ""
             self.tile_hashes = None
+            self.image_embedding_centre = None
         super().save(*args, **kwargs)
 
     def __str__(self) -> str:

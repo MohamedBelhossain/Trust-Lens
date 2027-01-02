@@ -67,7 +67,25 @@ def image_signature(source) -> dict[str, Any]:
     except ValueError:
         logger.info("The uploaded image could not be embedded; falling back to the perceptual hash only.")
     tiles = tile_hashes(source) if embedding is not None else None
-    return {"hash": fingerprint, "bits": bits, "embedding": embedding, "tiles": tiles}
+    centre = None
+    if embedding is not None:
+        from io import BytesIO
+
+        from PIL import Image
+
+        from person1_image_intelligence.src.image_transforms import centre_crop
+
+        try:
+            source.seek(0)
+            with Image.open(source) as opened:
+                cropped = centre_crop(opened.convert("RGB"), 0.7)
+            buffer = BytesIO()
+            cropped.save(buffer, format="PNG")
+            buffer.seek(0)
+            centre = extract_feature_vector(buffer)
+        except Exception:  # noqa: BLE001 - a broken image is handled by the caller
+            centre = None
+    return {"hash": fingerprint, "bits": bits, "embedding": embedding, "centre": centre, "tiles": tiles}
 
 
 def _similarity(query_embedding, product_embedding) -> float | None:
@@ -87,13 +105,18 @@ def search_reuse(image, *, user, request=None, limit: int = MAX_MATCHES) -> dict
 
     catalog_matches: list[dict[str, Any]] = []
     active_model = embedding_model_name()
-    rows, matrix, hashes, catalogue_tiles = _catalogue_vectors(active_model)
+    rows, matrix, centre_matrix, hashes, catalogue_tiles = _catalogue_vectors(active_model)
 
     catalog_matches: list[dict[str, Any]] = []
     if rows and embedding is not None:
         query = np.asarray(embedding, dtype=np.float32)
         # One BLAS call for the whole catalogue instead of a Python loop per product.
+        # Two views of the photo: the whole frame and its middle 70%. Averaging them
+        # keeps an ordinary copy exact and recovers a photo pasted onto a foreign
+        # background, which the whole frame alone gets wrong.
         scores = matrix @ query
+        if signature.get("centre") is not None:
+            scores = (scores + centre_matrix @ np.asarray(signature["centre"], dtype=np.float32)) / 2
         if hashes is not None:
             distances = _hash_distances(bits, hashes)
         else:
@@ -190,7 +213,7 @@ def search_reuse(image, *, user, request=None, limit: int = MAX_MATCHES) -> dict
         "thresholds": {"same_image_max_hash_distance": SAME_IMAGE_MAX_DISTANCE, "close_visual_similarity": CLOSE_VISUAL_SIMILARITY},
     }
 
-_CACHE: dict[tuple[str, int, str], tuple[list[dict[str, Any]], np.ndarray, np.ndarray | None, list[list[str]]]] = {}
+_CACHE: dict[tuple[str, int, str], tuple[list[dict[str, Any]], np.ndarray, np.ndarray, np.ndarray | None, list[list[str]]]] = {}
 
 
 def _catalogue_vectors(model_name: str):
@@ -209,8 +232,9 @@ def _catalogue_vectors(model_name: str):
     vectors: list[list[float]] = []
     hash_values: list[int] = []
     tile_banks: list[list[str]] = []
+    centre_vectors: list[list[float]] = []
     for product in Product.objects.filter(is_active=True, embedding_model=model_name).exclude(image_embedding=None).only(
-        "external_id", "title", "category", "price", "currency", "image", "image_hash", "image_embedding", "tile_hashes"
+        "external_id", "title", "category", "price", "currency", "image", "image_hash", "image_embedding", "image_embedding_centre", "tile_hashes"
     ).iterator(chunk_size=500):
         if not product.image_embedding:
             continue
@@ -224,6 +248,7 @@ def _catalogue_vectors(model_name: str):
             "image_hash": product.image_hash,
         })
         vectors.append(product.image_embedding)
+        centre_vectors.append(product.image_embedding_centre or product.image_embedding)
         tile_banks.append(product.tile_hashes or [])
         hash_values.append(
             int(product.image_hash, 16)
@@ -232,7 +257,7 @@ def _catalogue_vectors(model_name: str):
         )
 
     if not rows:
-        result = ([], np.zeros((0, 0), dtype=np.float32), None, [])
+        result = ([], np.zeros((0, 0), dtype=np.float32), np.zeros((0, 0), dtype=np.float32), None, [])
         _CACHE.clear()
         _CACHE[key] = result
         return result
@@ -240,8 +265,11 @@ def _catalogue_vectors(model_name: str):
     matrix = np.asarray(vectors, dtype=np.float32)
     norms = np.linalg.norm(matrix, axis=1, keepdims=True)
     matrix = matrix / np.where(norms == 0, 1, norms)
+    centre_matrix = np.asarray(centre_vectors, dtype=np.float32)
+    centre_norms = np.linalg.norm(centre_matrix, axis=1, keepdims=True)
+    centre_matrix = centre_matrix / np.where(centre_norms == 0, 1, centre_norms)
     hashes = np.asarray(hash_values, dtype=np.uint64)
-    result = (rows, matrix, hashes, tile_banks)
+    result = (rows, matrix, centre_matrix, hashes, tile_banks)
     _CACHE.clear()
     _CACHE[key] = result
     return result
