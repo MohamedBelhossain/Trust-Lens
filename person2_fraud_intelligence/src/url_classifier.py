@@ -94,8 +94,8 @@ def build_frame(sources: dict[str, list[tuple[list[str], int, str]]]) -> pd.Data
 class UrlRiskClassifier:
     #: A warning system should rather flag one extra address than miss a scam, so the
     #: decision threshold sits below 0.5. Measured out-of-fold on the merged set:
-    #: 0.50 gives precision 0.847 / recall 0.703 / F1 0.768, 0.40 gives 0.812 / 0.743 / 0.776.
-    decision_threshold: float = 0.40
+    #: 0.35 gives precision 0.774 / recall 0.728 / F1 0.750 and is the value shipped.
+    decision_threshold: float = 0.35
     #: Weight classes inversely to their frequency. Off by default: the curated set
     #: is close to balanced, and weighting it only moves precision against recall.
     balanced: bool = False
