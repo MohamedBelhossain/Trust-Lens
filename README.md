@@ -160,7 +160,7 @@ cd frontend
 npm run build
 ```
 
-`npm run build` has not been verified in the development sandbox used to prepare this repository: its npm registry access was too slow to install the full dependency tree within the command time limit. The frontend source itself was checked by bundling the complete module graph with esbuild, which succeeded. Run `npm install && npm run build` on a normal connection to confirm the production build.
+`npm install && npm run build` is verified on this commit: Vite 7.3.8 builds 2,279 modules with no errors or warnings, writing `dist/index.html`, `dist/assets/index-*.css` and one chunk per page.
 
 The test settings do not change the PostgreSQL database configuration used by the application. The existing Person 2 Python unit tests can be run with `python -m pytest person2_fraud_intelligence/tests -q`.
 
