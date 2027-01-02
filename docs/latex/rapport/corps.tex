@@ -555,13 +555,13 @@ issus du même modèle, ce qui évite les comparaisons entre espaces incompatibl
 
 \subsection{Décision et seuils}
 
-Trois règles gouvernent la décision, et toutes ont été mesurées sur un catalogue de 288 produits
+Trois règles gouvernent la décision, et toutes ont été mesurées sur un catalogue de 471 produits
 distincts, bâti à partir de photographies réelles dont la licence est enregistrée image par image :
 
 \begin{itemize}
   \item \textbf{plancher de recherche} à 0,55 de similarité cosinus : en dessous, le candidat
         n'entre pas dans le classement. Le plancher est calibré sur ce catalogue : une photographie
-        étrangère y plafonne à 0,45, avec une médiane de 0,33, donc 0,55 l'exclut ;
+        étrangère y plafonne à 0,46, avec une médiane de 0,34, donc 0,55 l'exclut ;
   \item \textbf{même image} si la distance de Hamming est inférieure ou égale à 6 bits sur 64. Sur
         le catalogue, la paire de produits \emph{distincts} la plus proche est à 10 bits : le seuil
         de 6 laisse donc une marge de 4 bits sans produire de faux \og même image \fg{} ;
@@ -573,7 +573,7 @@ distincts, bâti à partir de photographies réelles dont la licence est enregis
 La similarité elle-même est la moyenne de deux vues, l'image entière et son centre à 70 \%, dont
 les cosinus sont moyennés (\S\ref{sec:recadrage}).
 
-Un seuil ne peut pas être serré : deux produits \emph{différents} du catalogue atteignent 0,90 de
+Un seuil ne peut pas être serré : deux produits \emph{différents} du catalogue atteignent 0,89 de
 similarité entre eux. C'est pourquoi l'ordre est décidé par le classement et non par le seuil, et
 pourquoi un plancher trop haut coûte plus qu'il ne protège : l'ancien 0,78, calibré sur 24 produits,
 écartait de vraies correspondances qui notent entre 0,55 et 0,78, ce qui faisait échouer les
@@ -670,15 +670,15 @@ reconstruits seulement lorsqu'un produit change. Le tableau \ref{tab:perf} et la
 \end{figure}
 
 Le gain réel dépasse ces chiffres : l'ancienne boucle relisait aussi les attributs Django et le
-JSON de chaque vecteur, coût que le produit matriciel supprime entièrement. Sur le catalogue de 288
-produits, une recherche coûte 49 à 89 ms de médiane selon la transformation, jusqu'à 151 ms au
-95\textsuperscript{e} centile, avec une matrice de vecteurs de 1,4 Mo.
+JSON de chaque vecteur, coût que le produit matriciel supprime entièrement. Sur le catalogue de 471
+produits, une recherche coûte 49 à 85 ms de médiane selon la transformation, jusqu'à 151 ms au
+95\textsuperscript{e} centile, avec une matrice de vecteurs de 2,3 Mo.
 
 \subsection{Robustesse à sept transformations}
 \label{sec:recadrage}
 
 Le banc d'essai à l'échelle prend 150 photographies du catalogue comme requêtes, les transforme, et
-regarde si le produit d'origine sort premier contre les 288 produits. Sept transformations sont
+regarde si le produit d'origine sort premier contre les 471 produits. Sept transformations sont
 mesurées, dont trois nouvelles (miroir, niveaux de gris, composition sur une autre photographie) ;
 le tableau \ref{tab:reid} donne les résultats au plancher précédent et au plancher livré, et le
 protocole complet est dans \texttt{docs/retrieval-scale.json}. Chaque image y est décrite deux
@@ -687,21 +687,21 @@ cette seconde vue qui rend la composition traitable.
 
 \begin{table}[H]
 \centering
-\caption{Ré-identification à l'échelle : 150 requêtes contre 288 produits, au plancher précédent
-(0,78) et au plancher livré (0,55).}
+\caption{Ré-identification à l'échelle : 150 requêtes, au plancher précédent (0,78) sur 288
+produits, puis au plancher livré (0,55) sur 288 et sur 471 produits.}
 \label{tab:reid}
 \small
 \begin{tabular}{@{}lccc@{}}
 \toprule
-\textbf{Transformation} & \textbf{Avant (0,78)} & \textbf{Après (0,55)} & \textbf{Sur} \\
+\textbf{Transformation} & \textbf{Avant (0,78)} & \textbf{288 produits} & \textbf{471 produits} \\
 \midrule
-Redimensionnement 50 \% puis JPEG q70 & 149 & 149 & 150 \\
-Recadrage de 20 \% (coin) & 139 & 145 & 150 \\
-Recadrage de 30 \% (centre) & 83 & 140 & 150 \\
-Rotation de 5\textdegree{} sur fond blanc & 143 & 147 & 150 \\
+Redimensionnement 50 \% puis JPEG q70 & 149 & 149 & 149 \\
+Recadrage de 20 \% (coin) & 139 & 145 & 145 \\
+Recadrage de 30 \% (centre) & 83 & 140 & 140 \\
+Rotation de 5\textdegree{} sur fond blanc & 143 & 147 & 147 \\
 Miroir horizontal & 149 & 148 & 150 \\
 Niveaux de gris & 149 & 149 & 150 \\
-Collée à 65 \% sur une autre photographie & 22 & 143 & 150 \\
+Collée à 65 \% sur une autre photographie & 22 & 143 & 146 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -715,10 +715,16 @@ vecteur décider de l'ordre ; l'empreinte perceptuelle ne sert plus que de confi
 La composition était le point faible, et elle est réparée à un prix qui se voit. Quand seule la
 photo entière était comparée, une image collée à 65 \% sur un fond étranger ne récupérait que 124
 requêtes sur 150 : le fond prenait le dessus sur le descripteur. En moyennant la vue entière et la
-vue centrale, le collage remonte à 143 sur 150, et les six autres transformations ne bougent pas
-(145 à 149 sur 150). Les variantes essayées avant de retenir la moyenne donnent, sur les mêmes 150
-requêtes : tuiles seules 132, centre seul 136, maximum des deux vues 138, moyenne 143. Le prix est
+vue centrale, le collage remonte à 146 sur 150, et les six autres transformations ne bougent pas
+(145 à 150 sur 150). Les variantes essayées avant de retenir la moyenne donnent, sur les mêmes 150
+requêtes : tuiles seules 132, centre seul 136, maximum des deux vues 138, moyenne 146. Le prix est
 une seconde extraction de vecteur par requête, chiffré ci-dessous.
+
+Le catalogue a grossi de 288 à 471 produits entre les deux mesures, soit 1,6 fois plus de candidats,
+et le banc d'essai a été rejoué à cette taille : aucune transformation ne se dégrade, et les deux cas
+les plus faibles s'améliorent (miroir de 148 à 150, composition de 143 à 146). Un catalogue plus
+grand ne rend donc pas la recherche plus fragile ; ce sont le seuil et la description en deux vues
+qui décidaient, et ils tiennent.
 
 Le hachage par tuiles n'a pas apporté le gain, et le rapport le dit : sur le recadrage de coin, les
 tuiles seules ne récupèrent qu'une image sur 24 du premier banc d'essai, parce que des tuiles
@@ -726,14 +732,17 @@ uniformes identiques se mettent à égalité ; le gain vient du vecteur MobileNe
 comme départage et comme confirmation du libellé \og même image \fg{}.
 
 Les limites sont nommées, pas atténuées. Le jeu d'images \og étrangères \fg{} ne compte que six
-photographies : le 0,45 qui justifie le plancher est donc indicatif, pas une distribution. Le
+photographies : le 0,46 qui justifie le plancher est donc indicatif, pas une distribution. Le
 catalogue est fait d'emballages alimentaires et de biens de consommation, pas de mode ni
 d'électronique, où les fonds et les formes diffèrent. Le premier banc d'essai, conservé dans
 \texttt{docs/crop-robustness.json}, ne portait que sur 24 produits et sert de repère à petite
 échelle : sur ce catalogue, les transformations qu'il mesurait passent toutes à 24 sur 24 au
 plancher livré, contre 19, 8 et 6 avant. Le coût de la recherche à l'échelle reste tenable : 49 à
-89 ms de médiane selon la transformation, jusqu'à 151 ms au 95\textsuperscript{e} centile, une
-matrice de 1,4 Mo, et un processus qui culmine à 416 Mo pour un budget de 500.
+85 ms de médiane selon la transformation, jusqu'à 151 ms au 95\textsuperscript{e} centile, une
+matrice d'embeddings de 2,3 Mo, et un processus qui culmine à 454 Mo pour un budget de 500 Mo.
+La marge tombe de 84 à 46 Mo, et elle est occupée par TensorFlow, pas par le catalogue : un catalogue
+de plusieurs milliers d'articles demanderait de re-mesurer ce pic, et, s'il ne tient pas, de sortir la
+matrice du processus plutôt que d'ignorer le plafond.
 
 \section{Détection de fraude}
 

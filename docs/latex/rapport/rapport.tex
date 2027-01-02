@@ -230,10 +230,12 @@ empreinte perceptuelle de 64 bits (DCT) et un vecteur visuel de 1\,280 dimension
 MobileNetV2, puis compare ces signatures au catalogue et aux rapports antérieurs. Les seuils ne
 sont pas choisis à vue : sur un catalogue de 24 produits, une copie redimensionnée et recompressée
 reste à 2 bits au plus de son original, alors que la paire de produits distincts la plus proche est
-à 10 bits, ce qui justifie le seuil de 6 bits sur 64. À l'échelle, sur un catalogue de 288
-produits et 150 requêtes transformées, le produit d'origine reste premier dans 140 à 149 cas selon
-la transformation ; la composition sur un fond étranger, longtemps le point faible à 124, remonte à
-143 en décrivant chaque image deux fois, entière et par son centre.
+à 10 bits, ce qui justifie le seuil de 6 bits sur 64. À l'échelle, sur un catalogue de 471
+produits et 150 requêtes transformées, le produit d'origine reste premier dans 140 à 150 cas selon
+la transformation, sans dégradation par rapport aux 288 produits de la première mesure ; la
+composition sur un fond étranger, longtemps le point faible à 124, remonte à 146 en décrivant
+chaque image deux fois, entière et par son centre, pour un pic mémoire de 454 Mo contre un plafond
+de 500.
 
 Le second volet est un ensemble de modèles de fraude : un classifieur d'annonces en forêt
 aléatoire calibrée (exactitude 0,92 en découpage aléatoire, mais 0,66 de F1 sur des extensions de
@@ -266,10 +268,11 @@ photograph. For every image the project builds a 64-bit DCT perceptual hash and 
 visual embedding from MobileNetV2, then compares both against the catalogue and earlier reports.
 The thresholds are measured, not guessed: on a 24-product catalogue a resized and recompressed copy
 stays within 2 bits of its original, while the closest pair of distinct products sits at 10 bits,
-which is what justifies the 6-of-64-bit threshold. At scale, on a 288-product catalogue with 150
-transformed queries, the original product still ranks first in 140 to 149 cases depending on the
-transformation; compositing onto a foreign background, long the weak point at 124, now recovers to
-143 by describing each image twice, as a whole frame and as its centre.
+which is what justifies the 6-of-64-bit threshold. At scale, on a 471-product catalogue with 150
+transformed queries, the original product still ranks first in 140 to 150 cases depending on the
+transformation, with no regression against the 288-product run; compositing onto a foreign
+background, long the weak point at 124, now recovers to 146 by describing each image twice, as a
+whole frame and as its centre, at a peak of 454 MB against a 500 MB ceiling.
 
 The second part is a set of fraud models: a calibrated random-forest listing classifier (0.92
 accuracy under a random split, but 0.66 F1 on top-level domains it never saw), an unsupervised

@@ -82,7 +82,7 @@ Mesures réalisées sur un catalogue de 471 produits réels (photographies sous 
 | Niveaux de gris | 150 |
 | Collée à 65 % sur une autre photographie | 146 |
 
-Le plancher de similarité est mesuré, pas choisi. Une photographie sans rapport avec le catalogue culmine à **0,46** de similarité contre les 471 produits, alors que deux produits **différents** du catalogue peuvent atteindre **0,90** entre eux : aucun seuil absolu ne sépare parfaitement les deux cas, et c'est le classement par similarité qui décide de l'ordre. Le plancher est donc fixé à **0,55**, au-dessus du bruit (0,45) et en dessous de la copie transformée (0,69 à 0,97).
+Le plancher de similarité est mesuré, pas choisi. Une photographie sans rapport avec le catalogue culmine à **0,46** de similarité contre les 471 produits, alors que deux produits **différents** du catalogue peuvent atteindre **0,89** entre eux : aucun seuil absolu ne sépare parfaitement les deux cas, et c'est le classement par similarité qui décide de l'ordre. Le plancher est donc fixé à **0,55**, au-dessus du bruit (0,46) et en dessous de la copie transformée (0,69 à 0,97).
 
 Le hash, lui, ne survit pas au recadrage : sur le catalogue de démonstration, un redimensionnement + recompression reste à 0 à 2 bits de l'original, mais un recadrage de 20 % déplace le hash d'une médiane de 28 bits. C'est cette constatation qui a motivé l'embedding, puis les tuiles locales et l'embedding centré.
 
@@ -113,7 +113,7 @@ Sur le catalogue de 471 produits, une recherche complète (deux embeddings de re
 
 ### 5.6 Limites mesurées de la recherche
 
-Le tableau de §5.3 est la mesure de référence, sur 471 produits et 150 requêtes. Le cas du collage était le point faible : **124 / 150** avant l'ajout de l'embedding centré, parce que la photo du produit collée sur un fond étranger est dominée par ce fond. Moyenner la photo entière et son centre ramène le collage à **143 / 150**, sans dégrader les autres transformations (145 à 150 / 150). Le prix est une seconde passe d'embedding par requête : la latence médiane passe de 29–42 ms à 49–89 ms.
+Le tableau de §5.3 est la mesure de référence, sur 471 produits et 150 requêtes. Le cas du collage était le point faible : **124 / 150** avant l'ajout de l'embedding centré, parce que la photo du produit collée sur un fond étranger est dominée par ce fond. Moyenner la photo entière et son centre ramène le collage à **146 / 150**, sans dégrader les autres transformations (145 à 150 / 150). Le prix est une seconde passe d'embedding par requête : la latence médiane passe de 29–42 ms à 49–85 ms.
 
 Les limites qui restent : un recadrage central très serré (70 %) laisse 10 erreurs sur 150, et deux produits réellement identiques visuellement (deux boîtes du même modèle, deux paires de lunettes semblables) restent indiscernables par embedding — c'est une limite du modèle, pas du seuil. Les embeddings d'objets de la même catégorie se ressemblent.
 
@@ -179,7 +179,7 @@ Les sorties sont des signaux de tri, pas des preuves. Le rapport le dit à chaqu
 
 ## 12. Limites générales et pistes
 
-1. **Le catalogue reste petit.** Les chiffres de la section 5 valent pour 288 produits réels (photographies sous licence) ; le catalogue de démonstration en compte 24. Un catalogue de plusieurs dizaines de milliers d'articles demanderait un index vectoriel (FAISS) à la place d'une comparaison exhaustive, et les seuils y seraient à re-mesurer.
+1. **Le catalogue reste petit.** Les chiffres de la section 5 valent pour 471 produits réels (photographies sous licence) ; le catalogue de démonstration en compte 24. Un catalogue de plusieurs dizaines de milliers d'articles demanderait un index vectoriel (FAISS) à la place d'une comparaison exhaustive, et les seuils y seraient à re-mesurer.
 2. **Le hash n'est pas invariant au cadrage.** Un index multi-échelles ou un détecteur de points d'intérêt (SIFT, ORB) améliorerait la robustesse au recadrage.
 3. **Le classifieur décrit des boutiques, pas des annonces.** Ses 0,921 d'accuracy portent sur des URL de boutiques étiquetées, pas sur des annonces isolées.
 4. **Le classifieur d'URL est sensible au déséquilibre des classes.** Avec 3 000 domaines populaires ajoutés comme négatifs difficiles, l'exactitude monte (0,833 → 0,862) et la calibration s'améliore nettement (`example.com` passe de 0,65 à 0,17 de probabilité d'arnaque), mais le rappel tombe à 0,70 : le modèle rate une partie des sites frauduleux plutôt que d'accuser à tort. C'est un choix de seuil, pas une fatalité, et il est réglable.
