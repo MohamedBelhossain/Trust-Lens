@@ -128,13 +128,25 @@ Every complete-analysis response carries `explanations`, ordered from the most c
 1. The browser checks the file type and size; the server checks them again (`400` for a missing or unreadable image, `413` above 10 MB).
 2. The server decodes the image, applies EXIF orientation, converts to RGB, and builds:
    - a **64-bit DCT perceptual hash** for near-identical copies (resizing and recompression survive; a heavy crop does not);
+   - **nine local tile hashes** (three overlapping regions, three steps each) that survive a crop of the whole-image hash;
    - a **1,280-D embedding** from pretrained MobileNetV2 with the classifier head removed, for visually close products.
-3. The hash is compared with every catalogue product's stored hash (Hamming distance) and the embedding by cosine similarity. Catalogue signatures are computed once, when a product image is added, so a search never re-reads the catalogue.
-4. A match is labelled **same image** when the hash distance is at most 6 of 64 bits, and **visually similar** at a cosine similarity of at least 0.85. Results are ranked with same-image matches first, then by similarity.
+3. The embedding is compared with every catalogue product's stored embedding (cosine similarity), and the hash by Hamming distance. The embedding ranks the results because it survives a crop; the hash decides the *same image* label and the tiles break ties. Catalogue signatures (hash, embedding, tiles) are computed once, when a product image is added, so a search never re-reads the catalogue.
+4. A match is labelled **same image** when the hash distance is at most 6 of 64 bits, or when the embedding is at least 0.90 and the best tile distance is at most 12 (a cropped or lightly edited copy). Everything else in the ranked list is **visually similar**, with its similarity shown. Same-image matches sort first, then by similarity.
 5. The catalogue is compared with **one matrix multiply**, not one Python iteration per product: the vectors are cached and rebuilt only when a product is added or changed. Measured on the same machine: 1,000 products 0.73 ms → 0.07 ms per query (10×), 5,000 products 4.37 ms → 0.96 ms (4.6×).
 6. The count of same-image matches enters the verdict, and the report says it in one sentence. No match is reported as *not found*, never as *safe*.
 
-The thresholds are measured, not guessed. On the 24-product demo catalogue no two distinct products are within 6 bits (closest pair: 10 bits), and a resized, recompressed copy of a catalogue image stays within 2 bits of its original. A 20% crop moves the hash by 28 bits on average, which is why the embedding is also used. The evaluation and its limits are in [docs/REPORT.md](docs/REPORT.md).
+The thresholds are measured, not guessed. On the 24-product demo catalogue no two distinct products are within 6 bits (closest pair: 10 bits), and a resized, recompressed copy of a catalogue image stays within 2 bits of its original.
+
+Cropping is the case that needed work. Before, a crop of a catalogue photo was dropped behind the 0.85 similarity cut and the product was not found. Now the embedding ranks every catalogue image and the tiles only confirm. Measured on the same 24 products, top-1 (the right product ranked first):
+
+| Transformation | Before | After |
+| --- | --- | --- |
+| Resize to half + JPEG q70 | 24/24 | 24/24 |
+| Corner crop, keep 80% x 80% | 19/24 | 23/24 |
+| Centre crop, keep 70% x 70% | 8/24 | 21/24 |
+| Rotate 5 degrees | 6/24 | 20/24 |
+
+One search takes about 25 ms on CPU over this catalogue, and the whole process stays under 350 MB with the model loaded. Tile hashing on its own did not solve cropping (1/24 on the corner crop: uniform tiles tie, and a true copy's best tile distance is no better than a different product's); the numbers, the exact transforms and what is still unproven are in [docs/crop-robustness.json](docs/crop-robustness.json). The evaluation and its limits are in [docs/REPORT.md](docs/REPORT.md).
 
 ## Model training
 

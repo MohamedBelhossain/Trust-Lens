@@ -23,12 +23,22 @@ from django.db.models import Count, Max
 from backend.app.models import AnalysisReport, Product
 from backend.app.services.visual_search import VisualModelUnavailable, cosine_similarity, embedding_model_name, extract_feature_vector
 from person1_image_intelligence.src.image_hashing import hamming_distance, hash_to_hex, perceptual_hash
+from person1_image_intelligence.src.tile_hashing import tile_distance_matrix, tile_hashes
 
 logger = logging.getLogger(__name__)
 
 MAX_MATCHES = 12
 SAME_IMAGE_MAX_DISTANCE = 6          # bits, out of 64
 CLOSE_VISUAL_SIMILARITY = 0.85       # cosine similarity of the embeddings
+#: A crop breaks the whole-image hash but not the embedding. When the embedding is
+#: this close and the local tiles agree, the picture is the same photo, cropped.
+CROPPED_COPY_SIMILARITY = 0.90
+CROPPED_COPY_MAX_TILE_DISTANCE = 12
+#: A cropped copy of a catalogue photo scores 0.69-0.97 against its own product, and
+#: a different product of the catalogue can reach 0.82, so no cut separates them
+#: perfectly. This floor sits below the crop range and above what an unrelated image
+#: reaches here (0.76), and the ranking, not the cut, decides the order.
+RETRIEVAL_FLOOR = 0.78
 HASH_LENGTH = 16
 MISSING_HASH = 0xFFFFFFFFFFFFFFFF
 
@@ -56,7 +66,8 @@ def image_signature(source) -> dict[str, Any]:
         logger.info("Visual embeddings unavailable; falling back to the perceptual hash only.")
     except ValueError:
         logger.info("The uploaded image could not be embedded; falling back to the perceptual hash only.")
-    return {"hash": fingerprint, "bits": bits, "embedding": embedding}
+    tiles = tile_hashes(source) if embedding is not None else None
+    return {"hash": fingerprint, "bits": bits, "embedding": embedding, "tiles": tiles}
 
 
 def _similarity(query_embedding, product_embedding) -> float | None:
@@ -76,7 +87,7 @@ def search_reuse(image, *, user, request=None, limit: int = MAX_MATCHES) -> dict
 
     catalog_matches: list[dict[str, Any]] = []
     active_model = embedding_model_name()
-    rows, matrix, hashes = _catalogue_vectors(active_model)
+    rows, matrix, hashes, catalogue_tiles = _catalogue_vectors(active_model)
 
     catalog_matches: list[dict[str, Any]] = []
     if rows and embedding is not None:
@@ -89,7 +100,15 @@ def search_reuse(image, *, user, request=None, limit: int = MAX_MATCHES) -> dict
             distances = np.full(len(rows), 64, dtype=np.int16)
         same = distances <= SAME_IMAGE_MAX_DISTANCE
         close = scores >= CLOSE_VISUAL_SIMILARITY
-        candidates = np.flatnonzero(same | close)
+        tile_distances = (
+            tile_distance_matrix(signature["tiles"], catalogue_tiles)
+            if signature.get("tiles")
+            else np.full(len(rows), 64, dtype=np.int16)
+        )
+        # A cropped copy: strong visual agreement plus local tiles that still line up.
+        cropped_copy = (scores >= CROPPED_COPY_SIMILARITY) & (tile_distances <= CROPPED_COPY_MAX_TILE_DISTANCE)
+        same = same | cropped_copy
+        candidates = np.flatnonzero(same | close | (scores >= RETRIEVAL_FLOOR))
         for index in candidates:
             row = rows[index]
             distance = int(distances[index]) if row["image_hash"] else None
@@ -104,11 +123,19 @@ def search_reuse(image, *, user, request=None, limit: int = MAX_MATCHES) -> dict
                     "image_url": row["image_url"],
                     "similarity": round(float(scores[index]), 4),
                     "hash_distance": distance,
+                    "tile_distance": int(tile_distances[index]),
                     "same_image": bool(same[index]),
+                    "match_reason": (
+                        "identical perceptual hash" if distance is not None and distance <= SAME_IMAGE_MAX_DISTANCE
+                        else "cropped or edited copy" if bool(same[index])
+                        else "visually similar product"
+                    ),
                 }
             )
 
-    catalog_matches.sort(key=lambda item: (not item["same_image"], -(item["similarity"] or 0), item["hash_distance"] or 99))
+    # The embedding ranks: it survives cropping, rotation and recompression, where the
+    # whole-image hash collapses. The hash only decides the "same image" label.
+    catalog_matches.sort(key=lambda item: (not item["same_image"], -(item["similarity"] or 0), item["tile_distance"], item["hash_distance"] or 99))
 
     report_matches: list[dict[str, Any]] = []
     earlier = AnalysisReport.objects.filter(performed_by=user).only("id", "report_data", "created_at", "unified_level").order_by("-created_at")[:500]
@@ -151,6 +178,7 @@ def search_reuse(image, *, user, request=None, limit: int = MAX_MATCHES) -> dict
 
     return {
         "fingerprint": signature["hash"],
+        "cropped_copy_matches": int(sum(1 for row in catalog_matches if row["match_reason"] == "cropped or edited copy")),
         "embedding_used": embedding is not None,
         "products_compared": len(rows),
         "reports_compared": min(len(earlier), 500),
@@ -162,7 +190,7 @@ def search_reuse(image, *, user, request=None, limit: int = MAX_MATCHES) -> dict
         "thresholds": {"same_image_max_hash_distance": SAME_IMAGE_MAX_DISTANCE, "close_visual_similarity": CLOSE_VISUAL_SIMILARITY},
     }
 
-_CACHE: dict[tuple[str, int, str], tuple[list[dict[str, Any]], np.ndarray, np.ndarray | None]] = {}
+_CACHE: dict[tuple[str, int, str], tuple[list[dict[str, Any]], np.ndarray, np.ndarray | None, list[list[str]]]] = {}
 
 
 def _catalogue_vectors(model_name: str):
@@ -180,8 +208,9 @@ def _catalogue_vectors(model_name: str):
     rows: list[dict[str, Any]] = []
     vectors: list[list[float]] = []
     hash_values: list[int] = []
+    tile_banks: list[list[str]] = []
     for product in Product.objects.filter(is_active=True, embedding_model=model_name).exclude(image_embedding=None).only(
-        "external_id", "title", "category", "price", "currency", "image", "image_hash", "image_embedding"
+        "external_id", "title", "category", "price", "currency", "image", "image_hash", "image_embedding", "tile_hashes"
     ).iterator(chunk_size=500):
         if not product.image_embedding:
             continue
@@ -195,6 +224,7 @@ def _catalogue_vectors(model_name: str):
             "image_hash": product.image_hash,
         })
         vectors.append(product.image_embedding)
+        tile_banks.append(product.tile_hashes or [])
         hash_values.append(
             int(product.image_hash, 16)
             if product.image_hash and len(product.image_hash) == HASH_LENGTH
@@ -202,7 +232,7 @@ def _catalogue_vectors(model_name: str):
         )
 
     if not rows:
-        result = ([], np.zeros((0, 0), dtype=np.float32), None)
+        result = ([], np.zeros((0, 0), dtype=np.float32), None, [])
         _CACHE.clear()
         _CACHE[key] = result
         return result
@@ -211,7 +241,7 @@ def _catalogue_vectors(model_name: str):
     norms = np.linalg.norm(matrix, axis=1, keepdims=True)
     matrix = matrix / np.where(norms == 0, 1, norms)
     hashes = np.asarray(hash_values, dtype=np.uint64)
-    result = (rows, matrix, hashes)
+    result = (rows, matrix, hashes, tile_banks)
     _CACHE.clear()
     _CACHE[key] = result
     return result

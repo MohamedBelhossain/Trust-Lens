@@ -19,6 +19,26 @@ from backend.app.models import Product, UserProfile
 User = get_user_model()
 
 
+def textured_png_bytes(seed: int, size=(160, 160)) -> bytes:
+    """A photo-like image: flat colours alone are too alike for a crop test."""
+    import random
+
+    from PIL import ImageDraw
+
+    rnd = random.Random(seed)
+    image = Image.new("RGB", size, (240, 240, 235))
+    draw = ImageDraw.Draw(image)
+    for _ in range(14):
+        x = rnd.randint(0, size[0] - 20)
+        y = rnd.randint(0, size[1] - 20)
+        draw.ellipse([x, y, x + rnd.randint(25, 70), y + rnd.randint(25, 70)],
+                     fill=(rnd.randint(0, 255), rnd.randint(0, 255), rnd.randint(0, 255)))
+    draw.rectangle([10, 10, size[0] - 10, size[1] - 10], outline=(20, 20, 20), width=3)
+    buffer = BytesIO()
+    image.save(buffer, format="PNG")
+    return buffer.getvalue()
+
+
 def png_bytes(colour=(200, 40, 40), size=(96, 96), seed=0) -> bytes:
     image = Image.new("RGB", size, colour)
     for offset in range(0, size[0], 12):
@@ -226,6 +246,10 @@ class ImageReuseTests(APITestCase):
         other = Product.objects.create(external_id="cat-2", title="Blue kettle", category="Maison", price="34.00")
         other.image.save("blue-kettle.png", SimpleUploadedFile("blue-kettle.png", png_bytes((20, 40, 220), seed=7)), save=True)
 
+        patterned = Product.objects.create(external_id="cat-3", title="Patterned lamp", category="Maison", price="42.00")
+        patterned.image.save("patterned-lamp.png", SimpleUploadedFile("patterned-lamp.png", textured_png_bytes(1)), save=True)
+        self.patterned_image = textured_png_bytes(1)
+
     def upload(self, payload):
         return self.client.post(
             reverse("analysis-scan-image"),
@@ -237,6 +261,22 @@ class ImageReuseTests(APITestCase):
         product = Product.objects.get(external_id="cat-1")
         self.assertEqual(len(product.image_hash), 16)
         self.assertIsNotNone(product.image_embedding)
+
+    def test_products_store_local_tile_hashes(self):
+        product = Product.objects.get(external_id="cat-1")
+        self.assertEqual(len(product.tile_hashes), 9)
+        self.assertTrue(all(len(value) == 16 for value in product.tile_hashes))
+
+    def test_a_cropped_copy_still_ranks_the_catalogue_image_first(self):
+        image = Image.open(BytesIO(self.patterned_image))
+        cropped = image.crop((0, 0, int(image.width * 0.8), int(image.height * 0.8)))
+        buffer = BytesIO()
+        cropped.save(buffer, format="PNG")
+        response = self.upload(buffer.getvalue())
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        matches = [row for row in response.data["report_data"]["image_reuse"]["matches"] if row["kind"] == "catalog"]
+        self.assertTrue(matches)
+        self.assertEqual(matches[0]["title"], "Patterned lamp")
 
     def test_uploading_a_catalogue_image_reports_the_reuse(self):
         response = self.upload(self.shared_image)
