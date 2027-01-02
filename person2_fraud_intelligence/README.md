@@ -50,19 +50,19 @@ python -m person2_fraud_intelligence.main prepare-online-shops --input datasets/
 python -m person2_fraud_intelligence.main train --input datasets/processed/trustlens_online_shops.csv --classifier-only --seed 42
 ```
 
+## Committed classifier and its evaluation
+
+The repository ships `person2_fraud_intelligence/models/fraud_classifier_v2.joblib`, trained by `main.py train --classifier-only` on the Mendeley "Fraudulent and Legitimate Online Shops Dataset" (1,140 rows, CC BY 4.0, DOI 10.17632/m7xtkx7g5m.1), which is committed at `datasets/Fraudulent_online_shops_dataset.csv`. On its held-out test split it scores accuracy 0.921, precision 0.945, recall 0.897, F1 0.920 and ROC-AUC 0.979; the full report sits beside the artifact as `fraud_classifier_v2.joblib.metrics.json`.
+
+An earlier experiment scored the classifier on the ScamFerret September 2025 URL set (1,400 scam and 1,400 legitimate shopping sites across seven languages). The ScamFerret repository is GPL-3.0 and states no separate dataset license, so those lists and the splits derived from them were kept in ignored local paths. They are not in this repository, so those numbers cannot be reproduced from a clone and are not claimed here.
+
 ## Price reference data
 
-The local `price_anomaly_v1.joblib` artifact was trained from the OCODATA ecommerce product snapshot dated 2026-11-26. The CC BY 4.0 source contains prices in 17 currencies; the normalized local input is `datasets/processed/trustlens_price_reference_2026-11.csv`, with provenance in its adjacent metadata file. Source page and download: [OCODATA ecommerce product dataset](https://ocodata.com/use-cases/ecommerce-product-dataset/).
+No price-anomaly artifact is committed; the price signal is reported as unavailable until you train one. The original local `price_anomaly_v1.joblib` was trained from the OCODATA ecommerce product snapshot dated 2026-11-26 (CC BY 4.0, prices in 17 currencies). Neither that snapshot nor the derived `datasets/processed/trustlens_price_reference_2026-11.csv` is in this repository. Source page and download: [OCODATA ecommerce product dataset](https://ocodata.com/use-cases/ecommerce-product-dataset/). Rebuild it by running `train` without `--classifier-only` on a listings CSV that carries `price`, `average_market_price` and `currency`.
 
-This source has no labeled fraud or price-anomaly outcomes. The detector is an unsupervised reference signal, trained separately by currency and broad product group. It has not been independently validated as a fraud detector, and a surprising price is not evidence of fraud by itself. The dataset and generated model stay in ignored local paths; obtain the source again from OCODATA when reproducing the artifact.
+This source has no labeled fraud or price-anomaly outcomes. The detector is an unsupervised reference signal, trained separately by currency and broad product group. It has not been independently validated as a fraud detector, and a surprising price is not evidence of fraud by itself.
 
-## Independent shop-classifier check
-
-The ScamFerret repository publishes a September 2025 expanded URL set with 1,400 scam and 1,400 legitimate online-shopping sites across seven languages. The local URL lists are in ignored `datasets/archive/scamferret-expanded-2025/`; the deduplicated set is `datasets/processed/scamferret_online_shops_2025_holdout.csv`. The repository is GPL-3.0 and does not state a separate dataset license, so check its terms before redistributing the lists or using them in a product. Source and counts: [ScamFerret artifact repository](https://github.com/ScamFerret/artifact).
-
-The original Mendeley-only model (v1) had 0.518 accuracy, zero suspicious-class recall and F1 at its training-selected threshold (0.585), and 0.797 ROC-AUC on the full 2,680-domain set. At that fixed threshold it predicted every site as legitimate. The holdout provides URLs only, so missing shop and SSL signals were imputed from training data; this is a URL-only stress test. Detailed v1 results are in the ignored local report `person2_fraud_intelligence/reports/scamferret_external_validation_2025.json`.
-
-The current v2 model was trained on all Mendeley rows plus 80% of the deduplicated ScamFerret domains. Its separate 536-domain ScamFerret test set was never used for training or threshold selection. On that set, v2 reached 0.909 accuracy, 0.969 recall, 0.911 F1, and 0.988 ROC-AUC at its selected threshold (0.245); v1 scored 0.519 accuracy and zero recall on the same rows. This is a substantial improvement on this source’s URL-only distribution, not a production guarantee. The generated split and detailed comparison live in ignored local data and reports. The backend now defaults to `fraud_classifier_v2.joblib`.
+The backend defaults to `fraud_classifier_v2.joblib`.
 
 The training command persists versioned model artifacts and a `.metrics.json` report using its own held-out test partition. The separate `evaluate` command should receive a genuinely held-out dataset; the example uses the deterministic test split written by `prepare`. Evaluation numbers from generated data only demonstrate that the pipeline runs. For real evaluation, use an independently collected and labeled dataset and preserve a true holdout set.
 

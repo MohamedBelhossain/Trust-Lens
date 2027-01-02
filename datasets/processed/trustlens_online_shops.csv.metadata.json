@@ -1,0 +1,42 @@
+{
+  "synthetic": false,
+  "source": "Fraudulent and Legitimate Online Shops Dataset, Mendeley Data v1",
+  "doi": "10.17632/m7xtkx7g5m.1",
+  "license": "CC BY 4.0",
+  "source_note": "Collected June-July 2023; labels refer to fraudulent or legitimate e-shops.",
+  "rows": 1140,
+  "label_counts": {
+    "fraudulent": 579,
+    "legitimate": 561
+  },
+  "used_columns": [
+    "url",
+    "label",
+    "shop_domain_length",
+    "shop_tld_length",
+    "shop_www_present",
+    "shop_url_digit_count",
+    "shop_url_letter_count",
+    "shop_url_dot_count",
+    "shop_url_hyphen_count",
+    "shop_card_payment",
+    "shop_refund_payment",
+    "shop_cash_on_delivery",
+    "shop_crypto_payment",
+    "shop_contact_email_type",
+    "shop_has_logo",
+    "shop_ssl_issuer",
+    "shop_ssl_organization",
+    "shop_ssl_org_id",
+    "shop_domain_age_signal",
+    "shop_has_trustpilot",
+    "shop_trustpilot_score",
+    "shop_has_sitejabber",
+    "shop_in_tranco",
+    "shop_tranco_rank"
+  ],
+  "excluded_historical_dates": [
+    "SSL certificate expire date",
+    "Domain registration date"
+  ]
+}

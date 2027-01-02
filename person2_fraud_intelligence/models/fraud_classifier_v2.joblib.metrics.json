@@ -1,0 +1,171 @@
+{
+  "dataset": "datasets/processed/trustlens_online_shops.csv",
+  "data_origin": {
+    "synthetic": false,
+    "source": "Fraudulent and Legitimate Online Shops Dataset, Mendeley Data v1",
+    "doi": "10.17632/m7xtkx7g5m.1",
+    "license": "CC BY 4.0",
+    "source_note": "Collected June-July 2023; labels refer to fraudulent or legitimate e-shops.",
+    "rows": 1140,
+    "label_counts": {
+      "fraudulent": 579,
+      "legitimate": 561
+    },
+    "used_columns": [
+      "url",
+      "label",
+      "shop_domain_length",
+      "shop_tld_length",
+      "shop_www_present",
+      "shop_url_digit_count",
+      "shop_url_letter_count",
+      "shop_url_dot_count",
+      "shop_url_hyphen_count",
+      "shop_card_payment",
+      "shop_refund_payment",
+      "shop_cash_on_delivery",
+      "shop_crypto_payment",
+      "shop_contact_email_type",
+      "shop_has_logo",
+      "shop_ssl_issuer",
+      "shop_ssl_organization",
+      "shop_ssl_org_id",
+      "shop_domain_age_signal",
+      "shop_has_trustpilot",
+      "shop_trustpilot_score",
+      "shop_has_sitejabber",
+      "shop_in_tranco",
+      "shop_tranco_rank"
+    ],
+    "excluded_historical_dates": [
+      "SSL certificate expire date",
+      "Domain registration date"
+    ]
+  },
+  "best_model": "random_forest",
+  "probability_calibrated": true,
+  "classification_threshold": 0.5995595915131573,
+  "validation_metrics": {
+    "threshold": 0.5995595915131573,
+    "accuracy": 0.9517543859649122,
+    "precision": 0.972972972972973,
+    "recall": 0.9310344827586207,
+    "f1": 0.9515418502202643,
+    "confusion_matrix_labels": [
+      "Legitimate",
+      "Suspicious"
+    ],
+    "confusion_matrix": [
+      [
+        109,
+        3
+      ],
+      [
+        8,
+        108
+      ]
+    ],
+    "roc_auc": 0.984375,
+    "pr_auc": 0.9874272216628557
+  },
+  "test_metrics": {
+    "threshold": 0.5995595915131573,
+    "accuracy": 0.9210526315789473,
+    "precision": 0.9454545454545454,
+    "recall": 0.896551724137931,
+    "f1": 0.9203539823008849,
+    "confusion_matrix_labels": [
+      "Legitimate",
+      "Suspicious"
+    ],
+    "confusion_matrix": [
+      [
+        106,
+        6
+      ],
+      [
+        12,
+        104
+      ]
+    ],
+    "roc_auc": 0.9789870689655172,
+    "pr_auc": 0.9825737278437499
+  },
+  "model_comparison_on_validation": {
+    "logistic_regression": {
+      "threshold": 0.5,
+      "accuracy": 0.9298245614035088,
+      "precision": 0.9385964912280702,
+      "recall": 0.9224137931034483,
+      "f1": 0.9304347826086956,
+      "confusion_matrix_labels": [
+        "Legitimate",
+        "Suspicious"
+      ],
+      "confusion_matrix": [
+        [
+          105,
+          7
+        ],
+        [
+          9,
+          107
+        ]
+      ],
+      "roc_auc": 0.9858374384236455,
+      "pr_auc": 0.9876716557969492
+    },
+    "random_forest": {
+      "threshold": 0.5,
+      "accuracy": 0.9517543859649122,
+      "precision": 0.972972972972973,
+      "recall": 0.9310344827586207,
+      "f1": 0.9515418502202643,
+      "confusion_matrix_labels": [
+        "Legitimate",
+        "Suspicious"
+      ],
+      "confusion_matrix": [
+        [
+          109,
+          3
+        ],
+        [
+          8,
+          108
+        ]
+      ],
+      "roc_auc": 0.983759236453202,
+      "pr_auc": 0.987128810972805
+    },
+    "random_forest_depth_12": {
+      "threshold": 0.5,
+      "accuracy": 0.9517543859649122,
+      "precision": 0.972972972972973,
+      "recall": 0.9310344827586207,
+      "f1": 0.9515418502202643,
+      "confusion_matrix_labels": [
+        "Legitimate",
+        "Suspicious"
+      ],
+      "confusion_matrix": [
+        [
+          109,
+          3
+        ],
+        [
+          8,
+          108
+        ]
+      ],
+      "roc_auc": 0.984990763546798,
+      "pr_auc": 0.9879783188649648
+    }
+  },
+  "training_rows": 684,
+  "test_interpretation": "Metrics are specific to this dataset and split; validate before operational use",
+  "artifacts": {
+    "classifier": "/workspace/trustlens-inspect/person2_fraud_intelligence/models/fraud_classifier_v2.joblib",
+    "price_anomaly": null
+  }
+}

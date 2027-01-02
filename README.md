@@ -13,7 +13,7 @@ TRUSTLENS helps shoppers review potentially fraudulent online shops before payin
 
 ## Requirements
 
-- Python 3.14 (Django 5.2.8+), Node.js 20.19+ or 22.12+, npm, and PostgreSQL 14+.
+- Python 3.10+ (Django 5.2.8+), Node.js 20.19+ or 22.12+, npm, and PostgreSQL 14+.
 - Docker Compose is optional for starting PostgreSQL.
 
 Install Python dependencies from the repository root:
@@ -63,6 +63,17 @@ Open `http://localhost:5173`. Set `VITE_API_URL` in `frontend/.env` if Django us
 ## Train development ML artifacts
 
 Model training is a command-line operation; HTTP requests never train models. A supervised classifier and price detector must be trained before the `/fraud/`, `/price/`, and `/complete/` model-backed endpoints can return ML results. Missing model artifacts are reported as unavailable; they are never treated as trained models.
+
+### Committed classifier artifact
+
+`person2_fraud_intelligence/models/fraud_classifier_v2.joblib` is committed, trained by this project's own `train` command from the Mendeley "Fraudulent and Legitimate Online Shops Dataset" (1,140 labelled shop URLs, CC BY 4.0, DOI 10.17632/m7xtkx7g5m.1). A fresh clone therefore returns real classifier output from `/api/analysis/fraud/`, `/api/analysis/complete/` and `/api/analysis/scan/` with no training step. Reproduce it with:
+
+```bash
+python -m person2_fraud_intelligence.main prepare-online-shops --input datasets/Fraudulent_online_shops_dataset.csv --output datasets/processed/trustlens_online_shops.csv
+python -m person2_fraud_intelligence.main train --input datasets/processed/trustlens_online_shops.csv --classifier-only --seed 42
+```
+
+On the held-out test split of that dataset the committed artifact scores accuracy 0.921, precision 0.945, recall 0.897, F1 0.920 and ROC-AUC 0.979; the full numbers are in `fraud_classifier_v2.joblib.metrics.json`. They describe this dataset and this split, nothing else. Joblib artifacts are executable serialization: load only the artifact committed here or one you trained yourself.
 
 For pipeline development only, generate clearly marked synthetic listings and train artifacts:
 
@@ -155,7 +166,7 @@ The test settings do not change the PostgreSQL database configuration used by th
 - Joblib model artifacts are executable serialization. Load only artifacts produced by a trusted training run.
 - Keep `DJANGO_DEBUG=false`, use a strong secret, restrict `ALLOWED_HOSTS` and CORS origins, and serve the API over HTTPS in production.
 - No model is trained during HTTP requests. Missing models produce an actionable 503 response rather than a fabricated result.
-- PostgreSQL and model files are not committed. Development model artifacts are ignored by Git.
+- PostgreSQL data is not committed. The source dataset and the trained classifier artifact are committed so a clone runs without a training step; downloaded archives, dataset splits, extra models and generated reports stay in ignored paths.
 
 ## Browser extension preview
 

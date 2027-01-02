@@ -26,7 +26,14 @@ staticfiles/
 frontend/node_modules/
 frontend/dist/
 
-# User-provided data, downloaded datasets, trained models, and reports
-datasets/
-person2_fraud_intelligence/models/
+# Downloaded archives, dataset splits, extra models, and generated reports.
+# The source dataset and the trained classifier below are committed on purpose,
+# so a fresh clone runs with no training step.
+datasets/*
+!datasets/Fraudulent_online_shops_dataset.csv
+!datasets/processed/
+!datasets/processed/**
+person2_fraud_intelligence/models/*
+!person2_fraud_intelligence/models/fraud_classifier_v2.joblib
+!person2_fraud_intelligence/models/fraud_classifier_v2.joblib.metrics.json
 person2_fraud_intelligence/reports/
