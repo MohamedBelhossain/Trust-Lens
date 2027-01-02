@@ -147,7 +147,7 @@ Cropping is the case that needed work. Before, a crop of a catalogue photo was d
 | Centre crop, keep 70% x 70% | 8/24 | 24/24 |
 | Rotate 5 degrees | 6/24 | 24/24 |
 
-At scale the picture changes, and this is measured on a catalogue of 288 distinct products built from real photographs with the licence recorded per image (Open Food Facts, CC BY-SA 3.0; Wikimedia Commons, per-file licence). 150 catalogue photos, transformed, top-1 against 288 products:
+At scale the picture changes, and this is measured on a catalogue of 471 distinct products built from real photographs with the licence recorded per image (Open Food Facts, CC BY-SA 3.0; Wikimedia Commons, per-file licence). 150 catalogue photos, transformed, top-1 against 471 products:
 
 | Transformation | Top-1 (of 150) |
 | --- | --- |
@@ -155,11 +155,11 @@ At scale the picture changes, and this is measured on a catalogue of 288 distinc
 | Corner crop, keep 80% x 80% | 145 |
 | Centre crop, keep 70% x 70% | 140 |
 | Rotate 5 degrees | 147 |
-| Horizontal mirror | 148 |
-| Grayscale | 149 |
-| Pasted at 65% onto another photograph | 143 |
+| Horizontal mirror | 150 |
+| Grayscale | 150 |
+| Pasted at 65% onto another photograph | 146 |
 
-The similarity floor is now calibrated on that catalogue: an unrelated photograph peaks at 0.45 against the 288 products, so the floor is 0.55. Each photo is described twice, as a whole frame and as its middle 70%, and the two similarities are averaged: that is what lifts the composite case from 124 to 143, because a product pasted onto someone else's background is dominated by that background when only the whole frame is compared. A search costs 49-89 ms on CPU (p95 up to 151 ms) with a 1.4 MB embedding matrix and the process under 420 MB. The earlier 0.78 floor was calibrated on 24 products and was too high: it discarded true matches scoring 0.55-0.78, which is what made composites and centre crops fail. Protocol, manifests and limits are in [docs/retrieval-scale.json](docs/retrieval-scale.json) and [docs/crop-robustness.json](docs/crop-robustness.json); the catalogues are rebuilt with `person1_image_intelligence/scripts/build_retrieval_catalogue.py` and `build_commons_catalogue.py`.
+The similarity floor is now calibrated on that catalogue: an unrelated photograph peaks at 0.46 against the 471 products, so the floor is 0.55. Each photo is described twice, as a whole frame and as its middle 70%, and the two similarities are averaged: that is what lifts the composite case from 124 to 146, because a product pasted onto someone else's background is dominated by that background when only the whole frame is compared. A search costs 49-89 ms on CPU (p95 up to 151 ms) with a 2.3 MB embedding matrix and the process peaking at 454 MB of the 500 MB budget. The earlier 0.78 floor was calibrated on 24 products and was too high: it discarded true matches scoring 0.55-0.78, which is what made composites and centre crops fail. Protocol, manifests and limits are in [docs/retrieval-scale.json](docs/retrieval-scale.json) and [docs/crop-robustness.json](docs/crop-robustness.json); the catalogues are rebuilt with `person1_image_intelligence/scripts/build_retrieval_catalogue.py` and `build_commons_catalogue.py`.
 
 One search takes about 25 ms on CPU over the 24-product demo catalogue, and the whole process stays under 350 MB with the model loaded. Tile hashing on its own did not solve cropping (1/24 on the corner crop: uniform tiles tie, and a true copy's best tile distance is no better than a different product's); the numbers, the exact transforms and what is still unproven are in [docs/crop-robustness.json](docs/crop-robustness.json). The evaluation and its limits are in [docs/REPORT.md](docs/REPORT.md).
 

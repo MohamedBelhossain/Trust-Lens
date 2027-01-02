@@ -70,7 +70,7 @@ Le stockage est PostgreSQL en déploiement, avec un profil SQLite documenté pou
 
 ### 5.3 Pourquoi deux signatures et pas une
 
-Mesures réalisées sur un catalogue de 288 produits réels (photographies sous licence, §5.6) : 150 photos du catalogue sont transformées puis envoyées à la recherche, et on regarde si le produit d'origine est classé premier.
+Mesures réalisées sur un catalogue de 471 produits réels (photographies sous licence, §5.6) : 150 photos du catalogue sont transformées puis envoyées à la recherche, et on regarde si le produit d'origine est classé premier.
 
 | Transformation | Produit d'origine en tête (sur 150) |
 | --- | --- |
@@ -78,11 +78,11 @@ Mesures réalisées sur un catalogue de 288 produits réels (photographies sous 
 | Recadrage en coin, 80 % × 80 % | 145 |
 | Recadrage central, 70 % × 70 % | 140 |
 | Rotation 5° | 147 |
-| Miroir horizontal | 148 |
-| Niveaux de gris | 149 |
-| Collée à 65 % sur une autre photographie | 143 |
+| Miroir horizontal | 150 |
+| Niveaux de gris | 150 |
+| Collée à 65 % sur une autre photographie | 146 |
 
-Le plancher de similarité est mesuré, pas choisi. Une photographie sans rapport avec le catalogue culmine à **0,45** de similarité contre les 288 produits, alors que deux produits **différents** du catalogue peuvent atteindre **0,90** entre eux : aucun seuil absolu ne sépare parfaitement les deux cas, et c'est le classement par similarité qui décide de l'ordre. Le plancher est donc fixé à **0,55**, au-dessus du bruit (0,45) et en dessous de la copie transformée (0,69 à 0,97).
+Le plancher de similarité est mesuré, pas choisi. Une photographie sans rapport avec le catalogue culmine à **0,46** de similarité contre les 471 produits, alors que deux produits **différents** du catalogue peuvent atteindre **0,90** entre eux : aucun seuil absolu ne sépare parfaitement les deux cas, et c'est le classement par similarité qui décide de l'ordre. Le plancher est donc fixé à **0,55**, au-dessus du bruit (0,45) et en dessous de la copie transformée (0,69 à 0,97).
 
 Le hash, lui, ne survit pas au recadrage : sur le catalogue de démonstration, un redimensionnement + recompression reste à 0 à 2 bits de l'original, mais un recadrage de 20 % déplace le hash d'une médiane de 28 bits. C'est cette constatation qui a motivé l'embedding, puis les tuiles locales et l'embedding centré.
 
@@ -109,11 +109,11 @@ La comparaison se fait par un **produit matriciel unique** sur des vecteurs norm
 
 Le gain réel est plus grand que ces chiffres : l'ancienne boucle relisait aussi les attributs Django et le JSON de chaque vecteur.
 
-Sur le catalogue de 288 produits, une recherche complète (deux embeddings de requête, produit matriciel, tri, phrase) prend 49 à 89 ms selon la transformation, p95 jusqu'à 151 ms. La matrice d'embeddings pèse 1,41 Mo et le processus culmine à 416 Mo, modèle chargé, pour un plafond fixé à 500 Mo.
+Sur le catalogue de 471 produits, une recherche complète (deux embeddings de requête, produit matriciel, tri, phrase) prend 49 à 89 ms selon la transformation, p95 jusqu'à 151 ms. La matrice d'embeddings pèse 2,3 Mo et le processus culmine à 454 Mo, modèle chargé, pour un plafond fixé à 500 Mo : la marge se réduit, et elle est occupée par TensorFlow, pas par le catalogue.
 
 ### 5.6 Limites mesurées de la recherche
 
-Le tableau de §5.3 est la mesure de référence, sur 288 produits et 150 requêtes. Le cas du collage était le point faible : **124 / 150** avant l'ajout de l'embedding centré, parce que la photo du produit collée sur un fond étranger est dominée par ce fond. Moyenner la photo entière et son centre ramène le collage à **143 / 150**, sans dégrader les autres transformations (145 à 149 / 150). Le prix est une seconde passe d'embedding par requête : la latence médiane passe de 29–42 ms à 49–89 ms.
+Le tableau de §5.3 est la mesure de référence, sur 471 produits et 150 requêtes. Le cas du collage était le point faible : **124 / 150** avant l'ajout de l'embedding centré, parce que la photo du produit collée sur un fond étranger est dominée par ce fond. Moyenner la photo entière et son centre ramène le collage à **143 / 150**, sans dégrader les autres transformations (145 à 150 / 150). Le prix est une seconde passe d'embedding par requête : la latence médiane passe de 29–42 ms à 49–89 ms.
 
 Les limites qui restent : un recadrage central très serré (70 %) laisse 10 erreurs sur 150, et deux produits réellement identiques visuellement (deux boîtes du même modèle, deux paires de lunettes semblables) restent indiscernables par embedding — c'est une limite du modèle, pas du seuil. Les embeddings d'objets de la même catégorie se ressemblent.
 

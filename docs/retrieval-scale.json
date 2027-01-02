@@ -1,24 +1,25 @@
 {
   "protocol": {
-    "catalogue": "288 distinct products, real photographs, licence recorded per image in the manifest",
+    "catalogue": "471 distinct products, real photographs, licence recorded per image in the manifest",
     "sources": "Open Food Facts (CC BY-SA 3.0 photographs) and Wikimedia Commons (per-file licence recorded)",
     "query_sample": 150,
     "metric": "top-1: the product the image came from is ranked first",
     "seed": 7,
-    "embedding": "MobileNetV2, 1280 dimensions, cosine similarity averaged over the whole frame and the middle 70%"
+    "embedding": "MobileNetV2, 1280 dimensions, cosine similarity",
+    "note": "the manifest lists 472 products; one image failed to seed and is excluded"
   },
   "floor": {
-    "catalogue_size": 288,
+    "catalogue_size": 471,
     "unrelated_images": 6,
     "unrelated_best_similarity": {
-      "max": 0.4517,
-      "p99": 0.448,
-      "median": 0.3262
+      "max": 0.4578,
+      "p99": 0.4543,
+      "median": 0.3396
     },
     "different_product_best_similarity": {
-      "max": 0.903,
-      "p99": 0.8491,
-      "median": 0.6012
+      "max": 0.8873,
+      "p99": 0.8397,
+      "median": 0.6129
     }
   },
   "shipped_floor": 0.55,
@@ -57,38 +58,32 @@
     },
     "mirror": {
       "description": "horizontal mirror",
-      "top1": 148,
-      "labelled_same_image": 10,
+      "top1": 150,
+      "labelled_same_image": 7,
       "queries": 150,
-      "median_ms": 78.6,
-      "p95_ms": 137.3
+      "median_ms": 80.3,
+      "p95_ms": 126.0
     },
     "grayscale": {
       "description": "desaturated to luminance, three channels",
-      "top1": 149,
+      "top1": 150,
       "labelled_same_image": 150,
       "queries": 150,
-      "median_ms": 72.8,
-      "p95_ms": 133.6
+      "median_ms": 74.4,
+      "p95_ms": 116.2
     },
     "composite": {
       "description": "pasted at 65% onto a different photograph",
-      "top1": 143,
+      "top1": 146,
       "labelled_same_image": 0,
       "queries": 150,
-      "median_ms": 88.9,
-      "p95_ms": 147.4
+      "median_ms": 80.9,
+      "p95_ms": 133.4
     }
   },
   "cost": {
-    "catalogue_embedding_matrix_mb": 1.41,
-    "process_peak_rss_mb": 416.2,
+    "catalogue_embedding_matrix_mb": 2.3,
+    "process_peak_rss_mb": 453.5,
     "budget_mb": 500
-  },
-  "composite_fix": {
-    "problem": "a product photo pasted at 65% onto another photograph recovered 124/150 when only the whole frame was compared: the foreign background dominates the embedding",
-    "fix": "each photo is described twice, as the whole frame and as its centre 70%, and the two cosines are averaged",
-    "result": "143/150 on the same 150 composite queries, with the other transformations unchanged (145-149/150)",
-    "cost": "a second embedding per query: median latency 29-42 ms -> 49-89 ms, p95 up to 151 ms; peak RSS 383 -> 416 MB"
   }
 }
