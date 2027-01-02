@@ -69,7 +69,8 @@ annonces. Un moteur de risque pondère les signaux et produit un verdict lisible
 des preuves qui le justifient. Évalué en validation croisée groupée par domaine, le modèle
 d'URL atteint une exactitude de 0,860 (IC à 95\,\% : 0,856--0,864) et une AUC de 0,904 ; le
 classifieur d'annonces atteint 0,922 d'exactitude et 0,984 d'AUC en validation croisée groupée
-par domaine ; le modèle de prix obtient un $R^2$ de 0,849. L'article documente aussi les limites
+par domaine ; le modèle de prix, lui, ne tient que 0,18 de $R^2$ sur des familles de produits
+qu'il n'a jamais vues, contre 0,85 en découpage aléatoire. L'article documente aussi les limites
 du système, en particulier sa dépendance à la couverture de l'index et la difficulté du cas
 où une boutique frauduleuse recycle des visuels légitimes sans les copier à l'identique.\par
 \vspace{0.45em}
@@ -82,11 +83,12 @@ is a web application that answers one operational question: \emph{does this link
 fraudulent shop?} It combines three signals: image reuse, measured with a MobileNetV2-based
 CBIR descriptor and a similarity search over every indexed listing; URL character, learned
 on 7,577 domains of which 2,264 are fraudulent; and price plausibility, estimated by a
-regression model trained on 149,094 listings. A risk engine weights the signals and produces
+regression model trained on 539,361 sale lines. A risk engine weights the signals and produces
 a readable verdict together with the evidence behind it. Under domain-grouped
 cross-validation the URL model reaches 0.860 accuracy (95\,\% CI: 0.856--0.864) and 0.904
 AUC; the listing classifier reaches 0.922 accuracy and 0.984 AUC under domain-grouped
-cross-validation; the price model reaches an $R^2$ of 0.849. The paper also documents the system's limits, notably
+cross-validation; the price model reaches only 0.18 $R^2$ on product families it never saw,
+against 0.85 under a random row split. The paper also documents the system's limits, notably
 its dependence on index coverage and the hard case of a fraudulent shop that recycles
 legitimate visuals without copying them exactly.\par
 \vspace{0.45em}
@@ -425,15 +427,52 @@ groupé est le bon réflexe ; il n'est pas ici un test de robustesse.
 
 \subsection{Modèle de prix}
 
-Le modèle de prix estime le prix attendu d'un produit à partir de son image et de son
-intitulé, puis compare l'estimation au prix demandé. Il a été entraîné sur 149\,094
-annonces, réparties en 119\,275 exemples d'entraînement et 29\,819 de test, et atteint un
-$R^2$ de 0,849 pour une erreur absolue moyenne de 0,183 en échelle logarithmique et une
-erreur relative médiane de 13,7\,\%. Les résidus sont asymétriques : le 5\textsuperscript{e}
-centile vaut $-0,251$, la médiane $-0,074$ et le 95\textsuperscript{e} centile $+0,495$.
-Autrement dit, le modèle sous-estime plus souvent qu'il ne surestime, et sa queue haute est
-plus épaisse que sa queue basse ; un écart de prix n'est donc interprété comme un signal
-que lorsqu'il dépasse largement l'intervalle interquartile des résidus.
+Le modèle de prix estime le prix attendu d'un produit à partir de son intitulé, puis
+compare l'estimation au prix demandé. Il a été entraîné sur la table \emph{Online Retail}
+du dépôt UCI (CC BY 4.0) : 539\,361 lignes de vente et 4\,022 descriptions distinctes.
+
+Le $R^2$ de 0,849 publié jusqu'ici venait d'un découpage aléatoire des lignes, où la même
+description se retrouve dans l'apprentissage et dans le test : le modèle la mémorise. Trois
+protocoles mesurent le même modèle sur la même table (tableau~\ref{tab:prix}) : 0,852 en
+découpage aléatoire, 0,581 sur des produits jamais vus dans des familles déjà vues, et
+0,182 quand les familles de produits sont elles-mêmes inconnues, en validation croisée
+groupée par catégorie. C'est le dernier qui décrit l'outil, parce qu'un outil anti-arnaque
+rencontre chaque jour des familles nouvelles : 0,85 mesure un test que le modèle était
+certain de réussir.
+
+
+Le remède est un changement de comportement, pas de modèle : une description dont les mots
+n'ont pas été vus à l'apprentissage est rapprochée du prix moyen et reçoit une fourchette
+plus large, et la sortie porte la fraction de mots inconnus et le poids donné au modèle. La
+mesure sur familles inconnues passe de 0,161 à 0,182, mais l'essentiel est ailleurs : un
+article bon marché décrit dans un vocabulaire inconnu n'est plus présenté comme très en
+dessous du marché.
+
+Les métriques de référence suivent : erreur absolue moyenne de 0,169 en échelle
+logarithmique, erreur relative médiane de 11,6\,\%, et des résidus asymétriques dont les
+quantiles 5 \%, 50 \% et 95 \% valent $-0,236$, $-0,069$ et $+0,483$, la queue haute plus
+épaisse que la queue basse ; un écart de prix n'est donc interprété comme un signal que
+lorsqu'il dépasse largement l'intervalle interquartile des résidus. Trois réserves restent
+visibles : la carte des catégories est déduite par mots-clés de la description, le vocabulaire
+vient d'un seul marchand britannique de 2011, et les plis groupés sont inégaux. Le compte de
+lignes a changé au passage, de 149\,094 à 539\,361, parce que le filtre de lignes de
+l'ancien chiffre ne se reproduit pas depuis l'artefact livré.
+
+\begin{table}[h]
+\centering
+\caption{Le modèle de prix sous trois protocoles, même table.}
+\label{tab:prix}
+\footnotesize
+\begin{tabular}{@{}lc@{}}
+\toprule
+\textbf{Protocole} & \textbf{$R^2$} \\
+\midrule
+Découpage aléatoire des lignes & 0,852 \\
+Produits jamais vus, familles vues & 0,581 \\
+Familles jamais vues (5 plis groupés) & \textbf{0,182} \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Moteur de risque}
 
@@ -503,7 +542,8 @@ avec des outils standards. Le système combine ce signal avec deux autres, l'URL
 dans un verdict lisible et documenté. Les résultats obtenus en conditions honnêtes
 (validation croisée groupée par domaine, seuils réglés hors pli) situent le modèle
 d'URL à 0,860 d'exactitude et 0,904 d'AUC, le classifieur d'annonces à 0,922 d'exactitude
-et 0,984 d'AUC, et le modèle de prix à un $R^2$ de 0,849. Une expérience de volume sur
+et 0,984 d'AUC, et le modèle de prix à 0,18 de $R^2$ sur des familles de produits inconnues,
+contre 0,85 en découpage aléatoire. Une expérience de volume sur
 180\,268 domaines montre que la taille ne remplace pas la pertinence : le modèle agrégé
 tombe au hasard sur les boutiques là où le modèle curé atteint 0,818 d'AUC.
 

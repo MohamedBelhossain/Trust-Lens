@@ -6,12 +6,12 @@
 \addvspace {10\p@ }
 \contentsline {figure}{\numberline {4.1}{\ignorespaces Chaîne de traitement d'une image. Deux signatures complémentaires répondent à deux questions différentes.}}{10}{figure.caption.18}%
 \contentsline {figure}{\numberline {4.2}{\ignorespaces Temps de recherche avant et après le passage au produit matriciel.}}{12}{figure.caption.21}%
-\contentsline {figure}{\numberline {4.3}{\ignorespaces Composition du jeu de données du modèle d'URL par source et par classe.}}{15}{figure.caption.24}%
+\contentsline {figure}{\numberline {4.3}{\ignorespaces Composition du jeu de données du modèle d'URL par source et par classe.}}{15}{figure.caption.25}%
 \addvspace {10\p@ }
-\contentsline {figure}{\numberline {5.1}{\ignorespaces Métriques du modèle d'URL avec leur dispersion entre plis. Le rappel de l'ensemble complet est la faiblesse visible du modèle.}}{16}{figure.caption.27}%
-\contentsline {figure}{\numberline {5.2}{\ignorespaces Probabilité d'arnaque du modèle d'URL après l'ajout de 2\,977 domaines populaires comme négatifs difficiles. Les deux domaines ordinaires restent au niveau bas ; une adresse construite comme une fausse boutique passe le seuil de 0,35.}}{17}{figure.caption.28}%
-\contentsline {figure}{\numberline {5.3}{\ignorespaces Captures réelles de l'application : page d'accueil publique, verdict d'une image réutilisée, historique.}}{20}{figure.caption.33}%
-\contentsline {figure}{\numberline {5.4}{\ignorespaces Le dépôt d'une offre et le détail d'un verdict, y compris le signal d'adresse.}}{20}{figure.caption.34}%
+\contentsline {figure}{\numberline {5.1}{\ignorespaces Métriques du modèle d'URL avec leur dispersion entre plis. Le rappel de l'ensemble complet est la faiblesse visible du modèle.}}{17}{figure.caption.28}%
+\contentsline {figure}{\numberline {5.2}{\ignorespaces Probabilité d'arnaque du modèle d'URL après l'ajout de 2\,977 domaines populaires comme négatifs difficiles. Les deux domaines ordinaires restent au niveau bas ; une adresse construite comme une fausse boutique passe le seuil de 0,35.}}{18}{figure.caption.29}%
+\contentsline {figure}{\numberline {5.3}{\ignorespaces Captures réelles de l'application : page d'accueil publique, verdict d'une image réutilisée, historique.}}{21}{figure.caption.34}%
+\contentsline {figure}{\numberline {5.4}{\ignorespaces Le dépôt d'une offre et le détail d'un verdict, y compris le signal d'adresse.}}{22}{figure.caption.35}%
 \addvspace {10\p@ }
 \addvspace {10\p@ }
 \addvspace {10\p@ }

@@ -11,16 +11,17 @@
 \contentsline {table}{\numberline {4.1}{\ignorespaces Comparaison des deux extracteurs sur les 24 produits du catalogue de démonstration.}}{11}{table.caption.19}%
 \contentsline {table}{\numberline {4.2}{\ignorespaces Coût d'une recherche selon la taille du catalogue, par requête.}}{12}{table.caption.20}%
 \contentsline {table}{\numberline {4.3}{\ignorespaces Ré-identification à l'échelle : 150 requêtes contre 288 produits, au plancher précédent (0,78) et au plancher livré (0,55).}}{13}{table.caption.22}%
-\contentsline {table}{\numberline {4.4}{\ignorespaces Composition du jeu de données du modèle d'URL.}}{14}{table.caption.23}%
-\contentsline {table}{\numberline {4.5}{\ignorespaces Poids du moteur de risque et seuils de priorité.}}{15}{table.caption.25}%
+\contentsline {table}{\numberline {4.4}{\ignorespaces Le modèle de prix sous trois protocoles, sur la même table.}}{14}{table.caption.23}%
+\contentsline {table}{\numberline {4.5}{\ignorespaces Composition du jeu de données du modèle d'URL.}}{15}{table.caption.24}%
+\contentsline {table}{\numberline {4.6}{\ignorespaces Poids du moteur de risque et seuils de priorité.}}{16}{table.caption.26}%
 \addvspace {10\p@ }
-\contentsline {table}{\numberline {5.1}{\ignorespaces Validation croisée à cinq plis groupée par domaine. Moyenne $\pm $ écart-type sur les plis.}}{16}{table.caption.26}%
-\contentsline {table}{\numberline {5.2}{\ignorespaces Expérience de volume : résultat hors pli par source au sein de l'agrégat de 180\,268 domaines.}}{18}{table.caption.29}%
-\contentsline {table}{\numberline {5.3}{\ignorespaces Classifieur d'annonces : validation croisée à cinq plis groupée par domaine (1\,140 boutiques, 1\,140 domaines), seuil 0,5996.}}{18}{table.caption.30}%
-\contentsline {table}{\numberline {5.4}{\ignorespaces Modèle de prix attendu : métriques sur 20 \% de test.}}{19}{table.caption.31}%
-\contentsline {table}{\numberline {5.5}{\ignorespaces Synthèse des mesures de la chaîne visuelle.}}{19}{table.caption.32}%
+\contentsline {table}{\numberline {5.1}{\ignorespaces Validation croisée à cinq plis groupée par domaine. Moyenne $\pm $ écart-type sur les plis.}}{17}{table.caption.27}%
+\contentsline {table}{\numberline {5.2}{\ignorespaces Expérience de volume : résultat hors pli par source au sein de l'agrégat de 180\,268 domaines.}}{19}{table.caption.30}%
+\contentsline {table}{\numberline {5.3}{\ignorespaces Classifieur d'annonces : validation croisée à cinq plis groupée par domaine (1\,140 boutiques, 1\,140 domaines), seuil 0,5996.}}{19}{table.caption.31}%
+\contentsline {table}{\numberline {5.4}{\ignorespaces Modèle de prix attendu : trois protocoles sur la même table, et métriques de référence.}}{20}{table.caption.32}%
+\contentsline {table}{\numberline {5.5}{\ignorespaces Synthèse des mesures de la chaîne visuelle.}}{21}{table.caption.33}%
 \addvspace {10\p@ }
-\contentsline {table}{\numberline {6.1}{\ignorespaces Répartition des 43 tests Django par domaine.}}{21}{table.caption.35}%
+\contentsline {table}{\numberline {6.1}{\ignorespaces Répartition des 43 tests Django par domaine.}}{23}{table.caption.36}%
 \addvspace {10\p@ }
-\contentsline {table}{\numberline {7.1}{\ignorespaces Limites du projet, conséquence et piste.}}{23}{table.caption.36}%
+\contentsline {table}{\numberline {7.1}{\ignorespaces Limites du projet, conséquence et piste.}}{25}{table.caption.37}%
 \addvspace {10\p@ }

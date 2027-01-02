@@ -770,11 +770,48 @@ probabilité.
 
 Le \emph{prix attendu} est estimé par une régression Ridge \cite{hoerl1970} sur des
 caractéristiques TF-IDF \cite{sparckjones1972} de la description, entraînée sur des prix de détail
-réels : la table \emph{Online Retail} du dépôt UCI, un marchand britannique de 2011, soit 149\,094
-lignes de vente exploitables \cite{chen2012}. Sur 20 \% de test, le modèle atteint un
-R\textsuperscript{2} de 0,849, une erreur absolue moyenne de 0,183 en logarithme de prix et une
-erreur relative médiane de 13,7 \%. Les quantiles des résidus (5 \%, 50 \%, 95 \%) fournissent une
-fourchette plausible, et le rapport indique si le prix affiché tombe sous cette fourchette.
+réels : la table \emph{Online Retail} du dépôt UCI, un marchand britannique de 2011, soit 539\,361
+lignes de vente et 4\,022 descriptions distinctes \cite{chen2012}.
+
+Le chiffre publié jusqu'ici, un R\textsuperscript{2} de 0,849, venait d'un découpage aléatoire des
+lignes : la même description se retrouvait dans l'apprentissage et dans le test, et le modèle la
+mémorisait. Trois protocoles mesurent désormais le même modèle sur la même table
+(tableau \ref{tab:prix-protocoles}), et c'est le plus dur qui décrit l'outil : un outil anti-arnaque
+rencontre chaque jour des familles de produits qu'il n'a jamais vues.
+
+\begin{table}[H]
+\centering
+\caption{Le modèle de prix sous trois protocoles, sur la même table.}
+\label{tab:prix-protocoles}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}Xc@{}}
+\toprule
+\textbf{Protocole} & \textbf{R\textsuperscript{2}} \\
+\midrule
+Découpage aléatoire des lignes (protocole publié jusqu'ici) & 0,852 \\
+Produits jamais vus, familles de produits déjà vues & 0,581 \\
+Familles jamais vues : validation croisée groupée par catégorie, 5 plis & \textbf{0,182} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Le R\textsuperscript{2} qui décrit le produit est donc 0,182, pas 0,852 : 0,85 mesure un test que le
+modèle était certain de réussir. Le remède est un changement de comportement et non de modèle : une
+description dont les mots n'ont pas été vus à l'apprentissage est rapprochée du prix moyen et reçoit
+une fourchette plus large, et la sortie porte désormais la fraction de mots inconnus et le poids
+effectivement donné au modèle. Sur familles inconnues, la mesure passe de 0,161 à 0,182 ; le gain
+réel est ailleurs, dans le fait qu'un article bon marché décrit dans un vocabulaire inconnu n'est
+plus présenté comme très en dessous du marché.
+
+Les métriques de référence suivent : erreur absolue moyenne de 0,169 en logarithme de prix, erreur
+relative médiane de 11,6 \%, quantiles des résidus (5 \%, 50 \%, 95 \%) à $-0,236$, $-0,069$ et
+$0,483$, qui fournissent la fourchette plausible et décident si le prix affiché tombe dessous.
+
+Trois réserves restent écrites. La carte des catégories est déduite par mots-clés de la description,
+le vocabulaire vient d'un seul marchand britannique de 2011, et les plis groupés sont inégaux. Le
+nombre de lignes a changé au passage, de 149\,094 à 539\,361 : le filtre de lignes de l'ancien
+chiffre ne se reproduit pas depuis l'artefact livré, et le rapport le dit plutôt que de le
+maquiller.
 
 \subsection{URL : données et validation groupée}
 

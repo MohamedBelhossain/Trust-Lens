@@ -237,7 +237,8 @@ la transformation ; la composition sur un fond étranger, longtemps le point fai
 
 Le second volet est un ensemble de modèles de fraude : un classifieur d'annonces en forêt
 aléatoire calibrée (exactitude 0,922 en validation croisée groupée), un modèle d'anomalie de prix non supervisé et un
-modèle de prix attendu par régression Ridge sur TF-IDF (R\textsuperscript{2} = 0,849), un modèle
+modèle de prix attendu par régression Ridge sur TF-IDF, dont le R\textsuperscript{2} tombe de 0,85
+en découpage aléatoire à 0,18 sur des familles de produits jamais vues, un modèle
 d'URL en gradient boosting entraîné sur 7\,577 domaines, et un moteur de risque
 qui renormalise les signaux disponibles. L'évaluation du modèle d'URL utilise une validation
 croisée à cinq plis groupée par domaine, afin qu'un site ne soit jamais des deux côtés de la
@@ -271,7 +272,8 @@ transformation; compositing onto a foreign background, long the weak point at 12
 
 The second part is a set of fraud models: a calibrated random-forest listing classifier (grouped
 cross-validation accuracy 0.922), an unsupervised price-anomaly model and a Ridge expected-price model on TF-IDF
-features (R\textsuperscript{2} = 0.849), a gradient-boosting URL model trained on 7,577 domains, and a risk engine that renormalises the
+features, whose R\textsuperscript{2} falls from 0.85 under a random row split to 0.18 on product
+families it never saw, a gradient-boosting URL model trained on 7,577 domains, and a risk engine that renormalises the
 available signals. The URL model is evaluated with five-fold cross-validation grouped by
 registrable domain, so a site is never on both sides of the split: accuracy 0.860 $\pm$ 0.004,
 F1 0.741, ROC-AUC 0.904, with a lower and acknowledged recall of 0.673.

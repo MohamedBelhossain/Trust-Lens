@@ -215,45 +215,58 @@ il n'est pas ici un test de robustesse.
 
 \begin{table}[H]
 \centering
-\caption{Modèle de prix attendu : métriques sur 20 \% de test.}
+\caption{Modèle de prix attendu : trois protocoles sur la même table, et métriques de référence.}
 \label{tab:prix}
 \small
 \begin{tabular}{@{}lc@{}}
 \toprule
 \textbf{Mesure} & \textbf{Valeur} \\
 \midrule
-Lignes exploitables & 149\,094 \\
-Lignes d'apprentissage / de test & 119\,275 / 29\,819 \\
-R\textsuperscript{2} sur $\log(1+\text{prix})$ & 0,849 \\
-Erreur absolue moyenne (log) & 0,183 \\
-Erreur relative médiane & 13,7 \% \\
-Quantiles des résidus (5 \% / 50 \% / 95 \%) & $-0,251$ / $-0,074$ / $0,495$ \\
+\multicolumn{2}{@{}l}{\emph{Trois protocoles, même table}} \\
+Découpage aléatoire des lignes (publié jusqu'ici) & 0,852 \\
+Produits jamais vus, familles déjà vues & 0,581 \\
+Familles jamais vues (5 plis groupés par catégorie) & \textbf{0,182} \\
+\midrule
+\multicolumn{2}{@{}l}{\emph{Métriques de référence}} \\
+Erreur absolue moyenne (log) & 0,169 \\
+Erreur relative médiane & 11,6 \% \\
+Quantiles des résidus (5 \% / 50 \% / 95 \%) & $-0,236$ / $-0,069$ / $0,483$ \\
+Lignes préparées / descriptions distinctes & 539\,361 / 4\,022 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-La fourchette plausible est construite à partir de ces résidus. Elle répond à la question \og ce prix
-est-il plausible pour un produit décrit ainsi ? \fg{}, qui est plus étroite qu'une cotation de
-marché, et le rapport le dit. Le modèle a appris les prix d'un seul marchand britannique de 2011 :
-il ne connaît pas le marché d'aujourd'hui, et cette limite est écrite plutôt que masquée.
+Le premier chiffre est celui qui a été publié, et c'est le plus flatteur : la même description
+figure dans l'apprentissage et dans le test, et le modèle la mémorise. Le chiffre qui décrit le
+produit est 0,182, parce qu'un outil anti-arnaque rencontre chaque jour des familles de produits
+nouvelles. Le remède est un changement de comportement, pas de modèle : une description dont les
+mots n'ont pas été vus à l'apprentissage est rapprochée du prix moyen et reçoit une fourchette plus
+large, et la sortie porte désormais la fraction de mots inconnus et le poids donné au modèle. La
+mesure sur familles inconnues passe de 0,161 à 0,182, mais l'essentiel est ailleurs : un article bon
+marché décrit dans un vocabulaire inconnu n'est plus présenté comme très en dessous du marché.
 
+La fourchette plausible est construite à partir des résidus. Elle répond à la question \og ce prix
+est-il plausible pour un produit décrit ainsi ? \fg{}, qui est plus étroite qu'une cotation de
+marché, et le rapport le dit. Trois réserves restent visibles : la carte des catégories est déduite
+par mots-clés de la description, le vocabulaire vient d'un seul marchand britannique de 2011, et les
+plis groupés sont inégaux. Le compte de lignes a changé au passage, de 149\,094 à 539\,361, parce
+que le filtre de lignes de l'ancien chiffre ne se reproduit pas depuis l'artefact livré.
+
+\needspace{9.5cm}
 \section{La recherche d'images}
 
-Le tableau \ref{tab:synthese-image} rassemble les mesures de la chaîne visuelle, dispersées dans le
-chapitre précédent, pour les rendre comparables d'un coup d'œil.
+Le tableau \ref{tab:synthese-image} réunit les mesures de la chaîne visuelle dispersées plus haut.
 
 \begin{table}[H]
 \centering
 \caption{Synthèse des mesures de la chaîne visuelle.}
 \label{tab:synthese-image}
-\small
+\footnotesize
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.38\linewidth}X@{}}
 \toprule
 \textbf{Mesure} & \textbf{Résultat} \\
 \midrule
-Empreinte perceptuelle & 64 bits (DCT 8$\times$8 sur 32$\times$32) \\
-Seuil \og même image \fg{} & 6 bits sur 64 \\
-Marge disponible sur le catalogue & paire distincte la plus proche à 10 bits \\
+Empreinte perceptuelle et seuil & 64 bits ; 6 bits sur 64, marge de 10 bits sur le catalogue \\
 Copie redimensionnée et recompressée & médiane 0 bit, maximum 2 bits \\
 Recadrage de 20 \% (empreinte) & médiane 28 bits \\
 Vecteur visuel & 1\,280-D (MobileNetV2) ou 2\,048-D (ResNet50), normé L2 \\
@@ -270,8 +283,6 @@ Temps de recherche, 5\,000 produits & 0,96 ms (contre 4,37 ms en boucle) \\
 \bottomrule
 \end{tabularx}
 \end{table}
-
-
 
 \section{Le verdict en pratique}
 
@@ -315,6 +326,7 @@ réutilisée, historique.}
 \caption{Le dépôt d'une offre et le détail d'un verdict, y compris le signal d'adresse.}
 \label{fig:ecrans2}
 \end{figure}
+
 
 % =====================================================================
 \chapter{Tests et qualité}
@@ -439,9 +451,9 @@ relatif des deux erreurs \\
 Les deux classifieurs ne sont pas comparables &
 0,922 et 0,860 mesurent des méthodes et des données différentes & Ne jamais présenter l'écart comme
 un progrès du modèle \\
-Le modèle de prix a appris un seul marchand de 2011 &
-La fourchette est plausible pour ce catalogue, pas pour le marché d'aujourd'hui & Réentraîner sur
-des prix contemporains \\
+Le modèle de prix ne généralise pas aux familles inconnues &
+0,182 de R\textsuperscript{2} sur familles jamais vues, contre 0,852 en découpage aléatoire, et un
+seul marchand de 2011 & Réentraîner sur des prix contemporains et plusieurs marchands \\
 La vérification Turnstile n'a pas été prouvée de bout en bout dans l'environnement de
 développement &
 Le rejet d'un jeton forgé est prouvé contre l'API réelle ; l'acceptation d'un jeton valide ne l'est
