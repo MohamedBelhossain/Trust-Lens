@@ -39,10 +39,60 @@ class ShopSignalsSerializer(serializers.Serializer):
 
 
 class UserSerializer(serializers.ModelSerializer):
+    email_verified = serializers.SerializerMethodField()
+    name = serializers.SerializerMethodField()
+
     class Meta:
         model = User
-        fields = ("id", "username", "email")
-        read_only_fields = fields
+        fields = ("id", "username", "email", "first_name", "last_name", "name", "is_staff", "email_verified", "date_joined")
+        read_only_fields = ("id", "username", "is_staff", "email_verified", "date_joined", "name")
+
+    def get_email_verified(self, obj) -> bool:
+        profile = getattr(obj, "profile", None)
+        return bool(profile and profile.email_verified)
+
+    def get_name(self, obj) -> str:
+        return obj.get_full_name() or obj.get_username()
+
+
+class ProfileUpdateSerializer(serializers.Serializer):
+    """Profile edits: name always, email only through the verification flow."""
+
+    first_name = serializers.CharField(max_length=150, required=False, allow_blank=True)
+    last_name = serializers.CharField(max_length=150, required=False, allow_blank=True)
+    email = serializers.EmailField(required=False)
+
+    def validate_email(self, value: str) -> str:
+        value = value.strip().lower()
+        if User.objects.filter(email__iexact=value).exclude(pk=self.context["user"].pk).exists():
+            raise serializers.ValidationError("That email address is already in use.")
+        return value
+
+
+class PasswordChangeSerializer(serializers.Serializer):
+    current_password = serializers.CharField(trim_whitespace=False)
+    new_password = serializers.CharField(trim_whitespace=False)
+
+    def validate(self, attrs):
+        user = self.context["user"]
+        if not user.check_password(attrs["current_password"]):
+            raise serializers.ValidationError({"current_password": "Your current password is not correct."})
+        validate_password(attrs["new_password"], user)
+        return attrs
+
+
+class AdminUserSerializer(serializers.ModelSerializer):
+    email_verified = serializers.SerializerMethodField()
+    report_count = serializers.IntegerField(read_only=True, required=False)
+
+    class Meta:
+        model = User
+        fields = ("id", "username", "email", "first_name", "last_name", "is_active", "is_staff", "date_joined", "last_login", "email_verified", "report_count")
+        read_only_fields = ("id", "username", "date_joined", "last_login", "email_verified", "report_count")
+
+    def get_email_verified(self, obj) -> bool:
+        profile = getattr(obj, "profile", None)
+        return bool(profile and profile.email_verified)
 
 
 class RegistrationSerializer(serializers.ModelSerializer):

@@ -134,3 +134,16 @@ class RiskIndicator(models.Model):
 
     def __str__(self) -> str:
         return f"{self.source}: {self.code}"
+
+
+class UserProfile(models.Model):
+    """Account state that Django's built-in user model does not carry."""
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="profile")
+    email_verified = models.BooleanField(default=False)
+    email_verified_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self) -> str:
+        return f"{self.user.get_username()} ({'verified' if self.email_verified else 'unverified'})"
