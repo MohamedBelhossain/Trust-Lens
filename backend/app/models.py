@@ -51,6 +51,12 @@ class Product(models.Model):
             self.embedding_model = embedding_model_name()
             bits = perceptual_hash(self.image.path)
             self.image_hash = hash_to_hex(bits)
+        if self.image and self.image_embedding and not self.embedding_model:
+            # Rows created before the model name was stored would otherwise be skipped
+            # by the catalogue query, which reads as "no match" instead of an error.
+            from .services.visual_search import embedding_model_name
+
+            self.embedding_model = embedding_model_name()
         if self.image and not self.tile_hashes:
             # Local tiles survive a crop that defeats the whole-image hash. Computed
             # for rows that predate the field, so an existing catalogue self-heals.
