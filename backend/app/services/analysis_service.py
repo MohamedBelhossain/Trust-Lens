@@ -17,6 +17,7 @@ from backend.app.models import AnalysisReport, Product, ProductListing, RiskIndi
 from .fraud_service import FraudAnalysisService
 from person2_fraud_intelligence.src.fraud_classifier import FraudClassifier
 from person2_fraud_intelligence.src.price_anomaly import PriceAnomalyDetector
+from person2_fraud_intelligence.src.price_model import PriceEstimator
 
 
 class ModelsUnavailable(RuntimeError):
@@ -48,6 +49,18 @@ def get_price_detector() -> PriceAnomalyDetector | None:
 
 
 @lru_cache(maxsize=1)
+def get_price_estimator() -> PriceEstimator | None:
+    """Load the expected-price model once per worker; optional, like the detector."""
+    path = _model_path("TRUSTLENS_PRICE_ESTIMATOR", "price_estimator_v1.joblib")
+    if not Path(path).is_file():
+        return None
+    try:
+        return PriceEstimator.load(path)
+    except Exception as exc:
+        raise ModelsUnavailable("The configured price estimator could not be loaded.") from exc
+
+
+@lru_cache(maxsize=1)
 def get_model_service() -> FraudAnalysisService:
     """Compose cached estimators into the unified listing service."""
     try:
@@ -61,6 +74,7 @@ def clear_model_service_cache() -> None:
     get_model_service.cache_clear()
     get_classifier.cache_clear()
     get_price_detector.cache_clear()
+    get_price_estimator.cache_clear()
 
 
 def _model_path(environment_name: str, default_name: str) -> str:

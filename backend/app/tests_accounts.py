@@ -259,3 +259,42 @@ class ImageReuseTests(APITestCase):
         big = SimpleUploadedFile("big.png", b"0" * (11 * 1024 * 1024), content_type="image/png")
         response = self.client.post(reverse("analysis-scan-image"), {"image": big}, format="multipart")
         self.assertEqual(response.status_code, status.HTTP_413_REQUEST_ENTITY_TOO_LARGE)
+
+
+class PriceExpectationTests(APITestCase):
+    """The trained expected-price model is loaded and answers in a usable shape."""
+
+    def test_estimator_returns_an_expected_price_and_a_band(self):
+        from person2_fraud_intelligence.src.price_model import PriceEstimator
+
+        model = PriceEstimator.load("person2_fraud_intelligence/models/price_estimator_v1.joblib")
+        result = model.estimate("white hanging heart t-light holder", price=1.0, currency="USD")
+        self.assertTrue(result["available"])
+        low, high = result["expected_range"]
+        self.assertLessEqual(low, result["expected_price"])
+        self.assertLessEqual(result["expected_price"], high)
+        self.assertTrue(result["below_expectation"])
+        self.assertLess(result["relative_deviation"], -0.5)
+
+    def test_price_endpoint_includes_the_model_expectation(self):
+        from unittest.mock import patch
+
+        class FakeDetector:
+            def analyze(self, listing):
+                return {"anomaly_score": 0.9, "is_anomaly": True, "reason": "test detector"}
+
+        user = User.objects.create_user(username="pricer", password="SafePassword123!")
+        UserProfile.objects.create(user=user, email_verified=True)
+        token = Token.objects.create(user=user)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {token.key}")
+        with patch("backend.app.services.ml_services.get_price_detector", return_value=FakeDetector()):
+            response = self.client.post(
+                reverse("analysis-price"),
+                {"price": "1.00", "currency": "USD", "title": "white hanging heart t-light holder"},
+                format="json",
+            )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        expectation = response.data["price_expectation"]
+        self.assertTrue(expectation["available"])
+        self.assertGreater(expectation["expected_price"], 0)
+        self.assertTrue(expectation["below_expectation"])

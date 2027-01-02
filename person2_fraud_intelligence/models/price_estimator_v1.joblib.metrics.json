@@ -1,0 +1,17 @@
+{
+  "dataset": "UCI Online Retail (Online Retail.xlsx), real sales of a UK online gift retailer",
+  "licence": "CC BY 4.0",
+  "doi": "10.17632/... (UCI ML Repository, dataset 352)",
+  "rows_used": 149094,
+  "rows_train": 119275,
+  "rows_test": 29819,
+  "mae_log_price": 0.1826,
+  "median_relative_error": 0.1367,
+  "r2_test": 0.8494,
+  "residual_quantiles": {
+    "p05": -0.2510085780010265,
+    "p50": -0.07396282845858382,
+    "p95": 0.49472805068045894
+  },
+  "note": "Ridge regression on TF-IDF of the product description, target log(1+unit price)."
+}

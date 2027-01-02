@@ -5,15 +5,33 @@ from typing import Any, Mapping
 from person2_fraud_intelligence.src.seller_analysis import analyze_seller as _analyze_seller
 from person2_fraud_intelligence.src.url_risk import analyze_url_risk as _analyze_url
 
-from .analysis_service import ModelsUnavailable, get_classifier, get_model_service, get_price_detector
+from .analysis_service import ModelsUnavailable, get_classifier, get_model_service, get_price_detector, get_price_estimator
 from .image_service import normalize_image_results
 
 
 def analyze_price(listing: Mapping[str, Any]) -> dict[str, Any]:
+    """Price anomaly signal, plus what the trained expected-price model makes of it."""
     detector = get_price_detector()
     if detector is None:
         raise ModelsUnavailable("Price model is not installed. Train it before calling this endpoint.")
-    return detector.analyze(dict(listing))
+    record = dict(listing)
+    result = detector.analyze(record)
+    estimator = get_price_estimator()
+    description = " ".join(str(record.get(key) or "") for key in ("title", "category", "brand")).strip()
+    if estimator is not None and description:
+        price = record.get("price")
+        try:
+            result["price_expectation"] = estimator.estimate(
+                description, price=float(price) if price is not None else None, currency=record.get("currency")
+            )
+        except (TypeError, ValueError):
+            result["price_expectation"] = {"available": False, "reason": "The price could not be evaluated"}
+    else:
+        result["price_expectation"] = {
+            "available": False,
+            "reason": "No trained expected-price model is installed, or the listing has no title to describe the product.",
+        }
+    return result
 
 
 def classify_listing(listing: Mapping[str, Any]) -> dict[str, Any]:

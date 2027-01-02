@@ -157,6 +157,12 @@ python -m person2_fraud_intelligence.main train --input /tmp/trustlens-listings.
 
 Synthetic data and its metrics are not evidence of real-world performance. Model outputs are screening signals, not proof of fraud.
 
+### Committed expected-price model
+
+`person2_fraud_intelligence/models/price_estimator_v1.joblib` is a ridge regression on TF-IDF features of the product description, trained on **real retail unit prices** from the UCI "Online Retail" table (a UK online gift retailer, 2011, CC BY 4.0): 149,094 usable sale lines, median unit price 2.46. On a held-out 20% split it reaches R² 0.849, MAE 0.183 in log-price, and a median relative error of 13.7%; the numbers and the residual quantiles are in `price_estimator_v1.joblib.metrics.json`. A 3,000-line sample of the prepared data is committed at `datasets/processed/trustlens_retail_prices_sample.csv`.
+
+`POST /api/analysis/price/` now returns `price_expectation` next to the anomaly signal: the expected price for the description, a plausible range from the residual quantiles, and whether the listed price falls below that range. It answers "is this price plausible for a product described this way?", which is narrower than a market quote, and the response says so.
+
 ## Checks and tests
 
 ```bash
@@ -165,7 +171,7 @@ python manage.py test backend.app --settings=backend.config.test_settings
 python -m pytest person2_fraud_intelligence/tests -q
 ```
 
-28 Django tests cover the account flow (activation required before login, invalid and expired links, Turnstile refusal and fail-closed behaviour), the profile (name, email change resetting verification, password change), admin permissions (regular accounts are refused, staff can manage products), image reuse (a catalogue image is found again and raises the priority; an unknown image is not reported as a match), plus the existing endpoint and persistence tests.
+30 Django tests cover the account flow (activation required before login, invalid and expired links, Turnstile refusal and fail-closed behaviour), the profile (name, email change resetting verification, password change), admin permissions (regular accounts are refused, staff can manage products), image reuse (a catalogue image is found again and raises the priority; an unknown image is not reported as a match), the expected-price model, plus the existing endpoint and persistence tests.
 
 Build the frontend:
 

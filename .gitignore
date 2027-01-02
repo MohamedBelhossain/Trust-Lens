@@ -35,6 +35,8 @@ datasets/*
 !datasets/processed/**
 person2_fraud_intelligence/models/*
 !person2_fraud_intelligence/models/fraud_classifier_v2.joblib
+!person2_fraud_intelligence/models/price_estimator_v1.joblib
+!person2_fraud_intelligence/models/price_estimator_v1.joblib.metrics.json
 !person2_fraud_intelligence/models/fraud_classifier_v2.joblib.metrics.json
 person2_fraud_intelligence/reports/
 

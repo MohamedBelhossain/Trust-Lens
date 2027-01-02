@@ -109,7 +109,8 @@ Le rapport conserve la trace des images comparées et le nombre de correspondanc
 | Signal | Méthode | Sortie |
 | --- | --- | --- |
 | Annonce | Random Forest calibré, 1 140 boutiques étiquetées (CC BY 4.0) | probabilité, seuil 0,5996, accuracy 0,921 / F1 0,920 / ROC-AUC 0,979 sur le test |
-| Prix | Isolation Forest non supervisé, groupes par devise et catégorie | score d'anomalie, comparaison au prix de marché fourni |
+| Prix (anomalie) | Isolation Forest non supervisé, groupes par devise et catégorie | score d'anomalie, comparaison au prix de marché fourni |
+| Prix (attente) | Ridge sur TF-IDF de la description, entraîné sur des prix réels (UCI *Online Retail*, CC BY 4.0, 149 094 lignes) | prix attendu, fourchette plausible, écart du prix observé |
 | Vendeur | Règles transparentes (âge du compte, nombre d'annonces, signalements) | niveau + faits observés |
 | URL | Analyse structurelle hors ligne (IP littérale, identifiants, TLD, longueur) | niveau + indicateurs |
 | Image | Hash perceptif + embedding | correspondances + priorité |
@@ -153,7 +154,7 @@ Les sorties sont des signaux de tri, pas des preuves. Le rapport le dit à chaqu
 1. **Le catalogue est un jeu de démonstration.** Les chiffres de la section 5 valent pour 24 produits ; ils ne disent rien de la performance sur un catalogue réel de plusieurs dizaines de milliers d'articles, où une recherche exhaustive serait à remplacer par un index vectoriel (FAISS).
 2. **Le hash n'est pas invariant au cadrage.** Un index multi-échelles ou un détecteur de points d'intérêt (SIFT, ORB) améliorerait la robustesse au recadrage.
 3. **Le classifieur décrit des boutiques, pas des annonces.** Ses 0,921 d'accuracy portent sur des URL de boutiques étiquetées, pas sur des annonces isolées.
-4. **Le signal de prix dépend d'un prix de marché fourni.** Le modèle d'anomalie est non supervisé et n'a pas été entraîné sur un jeu de prix public vérifié ; c'est la prochaine étape naturelle.
+4. **Le signal de prix dépend encore d'un prix de marché fourni pour l'escalade.** Le modèle d'attente comble une partie du manque : entraîné sur des prix réels (R² 0,849 sur 20 % de test, erreur relative médiane 13,7 %), il donne un prix attendu et une fourchette pour un produit décrit. Mais il a appris les prix d'un seul marchand britannique de 2011, pas le marché d'aujourd'hui, et le rapport l'indique au lieu de le masquer.
 5. **Aucun test d'utilisabilité** n'a été mené ; la lisibilité du verdict est une conception, pas un résultat mesuré.
 
 ## 13. Conclusion
