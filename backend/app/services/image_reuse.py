@@ -17,7 +17,7 @@ import logging
 from typing import Any
 
 from backend.app.models import AnalysisReport, Product
-from backend.app.services.visual_search import VisualModelUnavailable, cosine_similarity, extract_feature_vector
+from backend.app.services.visual_search import VisualModelUnavailable, cosine_similarity, embedding_model_name, extract_feature_vector
 from person1_image_intelligence.src.image_hashing import hamming_distance, hash_to_hex, perceptual_hash
 
 logger = logging.getLogger(__name__)
@@ -71,8 +71,9 @@ def search_reuse(image, *, user, request=None, limit: int = MAX_MATCHES) -> dict
 
     catalog_matches: list[dict[str, Any]] = []
     compared_products = 0
+    active_model = embedding_model_name()
     for product in Product.objects.filter(is_active=True).only(
-        "id", "external_id", "title", "category", "price", "currency", "image", "image_hash", "image_embedding"
+        "id", "external_id", "title", "category", "price", "currency", "image", "image_hash", "image_embedding", "embedding_model"
     ):
         if not product.image:
             continue
@@ -80,7 +81,8 @@ def search_reuse(image, *, user, request=None, limit: int = MAX_MATCHES) -> dict
         distance = None
         if product.image_hash and len(product.image_hash) == HASH_LENGTH:
             distance = hamming_distance(bits, _bits_from_hex(product.image_hash))
-        similarity = _similarity(embedding, product.image_embedding)
+        # Only compare vectors produced by the same model: dimensions and spaces differ.
+        similarity = _similarity(embedding, product.image_embedding) if product.embedding_model == active_model else None
         same_image = distance is not None and distance <= SAME_IMAGE_MAX_DISTANCE
         close_visual = similarity is not None and similarity >= CLOSE_VISUAL_SIMILARITY
         if not (same_image or close_visual):

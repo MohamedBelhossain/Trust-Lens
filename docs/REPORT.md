@@ -79,7 +79,18 @@ Mesures réalisées sur les 24 produits du catalogue de démonstration :
 
 Et sur les paires de produits **différents** du catalogue, la distance minimale observée est de **10 bits** : avec un seuil à 6, aucun faux « même image » n'est produit sur ce catalogue. C'est cette marge qui justifie le seuil, pas une valeur choisie à vue.
 
-### 5.4 Limites mesurées de la recherche
+### 5.4 Comparaison des deux modèles d'embedding
+
+Le sujet cite MobileNetV2 et ResNet50 ; les deux sont implémentés et mesurés sur les 24 produits du catalogue (CPU, mêmes transformations) :
+
+| Modèle | Top-1 (redimensionné) | Top-1 (recadré 20 %) | Similarité à soi-même | Marge sur le plus proche autre | Similarité moyenne entre produits différents |
+| --- | --- | --- | --- | --- | --- |
+| MobileNetV2 (1 280-D) | 1,00 | 1,00 | 0,83 / 0,86 | 0,27 / 0,28 | 0,30 |
+| ResNet50 (2 048-D) | 1,00 | 1,00 | 0,85 / 0,90 | 0,25 / 0,31 | 0,26 |
+
+Les deux réseaux retrouvent parfaitement la copie transformée sur ce catalogue : l'exactitude ne les sépare pas. **MobileNetV2 reste le modèle par défaut** (plus léger, plus rapide sur CPU, vecteurs déjà stockés), ResNet50 est disponible par `TRUSTLENS_EMBEDDING_MODEL=resnet50`. Chaque produit mémorise le modèle qui a produit son vecteur, et une recherche ne compare que des vecteurs issus du même modèle. Un catalogue de plusieurs milliers d'articles serait l'expérience qui trancherait.
+
+### 5.5 Limites mesurées de la recherche
 
 Test de ré-identification : chaque image du catalogue est envoyée à l'API après transformation, et on regarde si le produit d'origine est classé premier.
 
@@ -108,7 +119,8 @@ Le rapport conserve la trace des images comparées et le nombre de correspondanc
 
 | Signal | Méthode | Sortie |
 | --- | --- | --- |
-| Annonce | Random Forest calibré, 1 140 boutiques étiquetées (CC BY 4.0) | probabilité, seuil 0,5996, accuracy 0,921 / F1 0,920 / ROC-AUC 0,979 sur le test |
+| Annonce (URL + signaux) | Random Forest calibré, 1 140 boutiques étiquetées (CC BY 4.0) | probabilité, seuil 0,5996, accuracy 0,921 / F1 0,920 / ROC-AUC 0,979 sur un découpage aléatoire |
+| URL seule (nouveau) | Gradient boosting sur la structure d'URL, 4 949 sites de 4 600 domaines (ScamFerret GPL-3.0, Mendeley CC BY 4.0, OpenPhish) | probabilité, validation croisée 5 plis groupée par domaine : accuracy 0,833 ± 0,012 (IC 95 % 0,822–0,844), F1 0,846 ± 0,011, ROC-AUC 0,926 ± 0,009 ; sous-ensemble « e-commerce » seul (1 139 lignes) : accuracy 0,762 ± 0,018, ROC-AUC 0,815 ± 0,025 |
 | Prix (anomalie) | Isolation Forest non supervisé, groupes par devise et catégorie | score d'anomalie, comparaison au prix de marché fourni |
 | Prix (attente) | Ridge sur TF-IDF de la description, entraîné sur des prix réels (UCI *Online Retail*, CC BY 4.0, 149 094 lignes) | prix attendu, fourchette plausible, écart du prix observé |
 | Vendeur | Règles transparentes (âge du compte, nombre d'annonces, signalements) | niveau + faits observés |
@@ -130,7 +142,7 @@ Les sorties sont des signaux de tri, pas des preuves. Le rapport le dit à chaqu
 
 ## 9. Tests
 
-- **30 tests Django** (`backend.app`) : parcours de compte complet (inscription → refus avant activation → activation → connexion), jeton d'activation invalide, refus Turnstile et comportement *fail-closed*, profil (nom, changement de courriel qui réinitialise la vérification, mot de passe), permissions d'administration, modèle de prix attendu, et **réutilisation d'image** : une image du catalogue est retrouvée et fait monter la priorité, une image inconnue n'est pas présentée comme une correspondance, un fichier trop volumineux est refusé.
+- **34 tests Django** (`backend.app`) : parcours de compte complet (inscription → refus avant activation → activation → connexion), jeton d'activation invalide, refus Turnstile et comportement *fail-closed*, profil (nom, changement de courriel qui réinitialise la vérification, mot de passe), permissions d'administration, modèle de prix attendu, classifieur d'URL, et **réutilisation d'image** : une image du catalogue est retrouvée et fait monter la priorité, une image inconnue n'est pas présentée comme une correspondance, un fichier trop volumineux est refusé.
 - Tests unitaires des modules de la couche fraude (`pytest person2_fraud_intelligence/tests`).
 - Vérification de bout en bout : application lancée, compte créé, image déposée, verdict et historique capturés en images dans `docs/screenshots/`.
 - Build frontend vérifié.
@@ -154,7 +166,8 @@ Les sorties sont des signaux de tri, pas des preuves. Le rapport le dit à chaqu
 1. **Le catalogue est un jeu de démonstration.** Les chiffres de la section 5 valent pour 24 produits ; ils ne disent rien de la performance sur un catalogue réel de plusieurs dizaines de milliers d'articles, où une recherche exhaustive serait à remplacer par un index vectoriel (FAISS).
 2. **Le hash n'est pas invariant au cadrage.** Un index multi-échelles ou un détecteur de points d'intérêt (SIFT, ORB) améliorerait la robustesse au recadrage.
 3. **Le classifieur décrit des boutiques, pas des annonces.** Ses 0,921 d'accuracy portent sur des URL de boutiques étiquetées, pas sur des annonces isolées.
-4. **Le signal de prix dépend encore d'un prix de marché fourni pour l'escalade.** Le modèle d'attente comble une partie du manque : entraîné sur des prix réels (R² 0,849 sur 20 % de test, erreur relative médiane 13,7 %), il donne un prix attendu et une fourchette pour un produit décrit. Mais il a appris les prix d'un seul marchand britannique de 2011, pas le marché d'aujourd'hui, et le rapport l'indique au lieu de le masquer.
+4. **Les chiffres ne sont pas comparables entre les deux classifieurs.** L'ancien (0,921) utilise des signaux de boutique et un découpage aléatoire par ligne, où un même domaine peut se retrouver des deux côtés ; le nouveau (0,833) n'utilise que l'URL et sépare par domaine, ce qui est plus dur et plus honnête. La comparaison « avant/après » porte donc sur la méthode autant que sur les données.
+5. **Le signal de prix dépend encore d'un prix de marché fourni pour l'escalade.** Le modèle d'attente comble une partie du manque : entraîné sur des prix réels (R² 0,849 sur 20 % de test, erreur relative médiane 13,7 %), il donne un prix attendu et une fourchette pour un produit décrit. Mais il a appris les prix d'un seul marchand britannique de 2011, pas le marché d'aujourd'hui, et le rapport l'indique au lieu de le masquer.
 5. **Aucun test d'utilisabilité** n'a été mené ; la lisibilité du verdict est une conception, pas un résultat mesuré.
 
 ## 13. Conclusion

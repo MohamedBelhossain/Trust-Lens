@@ -1,6 +1,7 @@
 """Pretrained MobileNetV2 image embeddings and catalog ranking."""
 from __future__ import annotations
 
+import os
 from functools import lru_cache
 from pathlib import Path
 from typing import BinaryIO
@@ -13,27 +14,57 @@ class VisualModelUnavailable(RuntimeError):
     """Raised when the pretrained feature extractor cannot be loaded."""
 
 
-@lru_cache(maxsize=1)
-def _model_and_transform():
+#: Embedding models this project can produce. The default is chosen by
+#: notebooks/compare_embedding_models.ipynb; see docs/REPORT.md for the numbers.
+EMBEDDING_MODELS = {
+    "mobilenet_v2": {"dimensions": 1280, "input": 224},
+    "resnet50": {"dimensions": 2048, "input": 224},
+}
+DEFAULT_EMBEDDING_MODEL = os.getenv("TRUSTLENS_EMBEDDING_MODEL", "mobilenet_v2")
+
+
+def embedding_model_name(name: str | None = None) -> str:
+    chosen = (name or DEFAULT_EMBEDDING_MODEL or "mobilenet_v2").strip().lower()
+    if chosen not in EMBEDDING_MODELS:
+        raise ValueError(f"Unknown embedding model: {chosen}")
+    return chosen
+
+
+@lru_cache(maxsize=2)
+def _model_and_transform(model_name: str = "mobilenet_v2"):
+    """Load a pretrained backbone with its own preprocessing, once per process."""
     try:
         import torch
         from torch import nn
-        from torchvision.models import MobileNet_V2_Weights, mobilenet_v2
     except Exception as exc:
         raise VisualModelUnavailable("Install the CBIR requirements (torch and torchvision) to enable visual search.") from exc
     try:
-        weights = MobileNet_V2_Weights.DEFAULT
-        model = mobilenet_v2(weights=weights)
-        model.classifier = nn.Identity()  # 1,280-D penultimate feature vector, no ImageNet class head.
+        if model_name == "resnet50":
+            from torchvision.models import ResNet50_Weights, resnet50
+
+            weights = ResNet50_Weights.DEFAULT
+            model = resnet50(weights=weights)
+            model.fc = nn.Identity()  # 2,048-D pooled features, no ImageNet class head.
+            transform = weights.transforms()  # 224x224 resize, crop and ImageNet normalisation
+        else:
+            from torchvision.models import MobileNet_V2_Weights, mobilenet_v2
+
+            weights = MobileNet_V2_Weights.DEFAULT
+            model = mobilenet_v2(weights=weights)
+            model.classifier = nn.Identity()  # 1,280-D penultimate feature vector, no ImageNet class head.
+            transform = weights.transforms()
         model.eval()
-        return torch, model, weights.transforms()
+        return torch, model, transform
     except Exception as exc:
-        raise VisualModelUnavailable("The pretrained MobileNetV2 weights could not be loaded. Check the model cache or network access.") from exc
+        raise VisualModelUnavailable(
+            f"The pretrained {model_name} weights could not be loaded. Check the model cache or network access."
+        ) from exc
 
 
-def extract_feature_vector(source: str | Path | BinaryIO) -> list[float]:
-    """Decode, normalize and embed one image with pretrained MobileNetV2."""
-    torch, model, transform = _model_and_transform()
+def extract_feature_vector(source: str | Path | BinaryIO, model_name: str | None = None) -> list[float]:
+    """Decode, normalise and embed one image with the selected pretrained CNN."""
+    chosen = embedding_model_name(model_name)
+    torch, model, transform = _model_and_transform(chosen)
     try:
         if hasattr(source, "seek"):
             source.seek(0)

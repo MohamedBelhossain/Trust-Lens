@@ -1,0 +1,51 @@
+{
+  "products": 24,
+  "results": {
+    "mobilenet_v2": {
+      "resize_jpeg": {
+        "top1": 1.0,
+        "top5": 1.0,
+        "precision_at_5": 0.2,
+        "mean_self_similarity": 0.8318,
+        "mean_best_other_similarity": 0.5633,
+        "mean_margin": 0.2684
+      },
+      "crop20": {
+        "top1": 1.0,
+        "top5": 1.0,
+        "precision_at_5": 0.2,
+        "mean_self_similarity": 0.8629,
+        "mean_best_other_similarity": 0.5817,
+        "mean_margin": 0.2812
+      },
+      "distinct_products": {
+        "mean_similarity": 0.3,
+        "p95_similarity": 0.5003,
+        "dimensions": 1280
+      }
+    },
+    "resnet50": {
+      "resize_jpeg": {
+        "top1": 1.0,
+        "top5": 1.0,
+        "precision_at_5": 0.2,
+        "mean_self_similarity": 0.846,
+        "mean_best_other_similarity": 0.5911,
+        "mean_margin": 0.2549
+      },
+      "crop20": {
+        "top1": 1.0,
+        "top5": 1.0,
+        "precision_at_5": 0.2,
+        "mean_self_similarity": 0.8976,
+        "mean_best_other_similarity": 0.5903,
+        "mean_margin": 0.3074
+      },
+      "distinct_products": {
+        "mean_similarity": 0.2631,
+        "p95_similarity": 0.5446,
+        "dimensions": 2048
+      }
+    }
+  }
+}

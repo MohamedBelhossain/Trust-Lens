@@ -163,6 +163,36 @@ Synthetic data and its metrics are not evidence of real-world performance. Model
 
 `POST /api/analysis/price/` now returns `price_expectation` next to the anomaly signal: the expected price for the description, a plausible range from the residual quantiles, and whether the listed price falls below that range. It answers "is this price plausible for a product described this way?", which is narrower than a market quote, and the response says so.
 
+### Embedding model: MobileNetV2 by default, ResNet50 available
+
+Both pretrained networks are supported (`TRUSTLENS_EMBEDDING_MODEL=resnet50` switches). Measured on the 24-product demo catalogue, CPU, with the same transforms (resize + JPEG q70, and a 20% crop):
+
+| Model | Top-1 (resize) | Top-1 (crop) | Self similarity | Margin vs closest other | Mean similarity between different products |
+| --- | --- | --- | --- | --- | --- |
+| MobileNetV2 (1,280-D) | 1.00 | 1.00 | 0.83 / 0.86 | 0.27 / 0.28 | 0.30 |
+| ResNet50 (2,048-D) | 1.00 | 1.00 | 0.85 / 0.90 | 0.25 / 0.31 | 0.26 |
+
+Both are perfect at top-1 on this catalogue, so accuracy cannot separate them: MobileNetV2 stays the default (smaller, faster on CPU, vectors already stored) and ResNet50 is the documented option. Products store the model that produced their vector, and a search only compares vectors from the same model, so switching the setting requires re-embedding the catalogue (`seed_demo_catalog` or an admin re-save). The comparison is reproducible in [notebooks/compare_embedding_models.ipynb](notebooks/compare_embedding_models.ipynb) (Colab ready) and its raw output is `docs/embedding-model-comparison.json`.
+
+### Committed URL-risk model, trained on 4,949 verified sites
+
+`person2_fraud_intelligence/models/url_risk_classifier_v1.joblib` is a gradient-boosting classifier on URL-structure features, trained on **4,949 rows from 4,600 domains**:
+
+| Source | Licence | Rows (legit / scam) |
+| --- | --- | --- |
+| ScamFerret/artifact `expanded_dataset` (DIMVA 2025 artefact) | GPL-3.0 | 1,796 / 1,798 |
+| Mendeley Fraudulent and Legitimate Online Shops | CC BY 4.0 | 560 / 579 |
+| OpenPhish public feed (phishing links, not necessarily shops) | public feed | 0 / 216 |
+
+Evaluation uses **5-fold cross-validation grouped by registrable domain**, so a site never appears in both training and test folds:
+
+| Evaluation set | Accuracy | F1 | ROC-AUC |
+| --- | --- | --- | --- |
+| All 4,949 rows | 0.833 ± 0.012 (95% CI 0.822–0.844) | 0.846 ± 0.011 | 0.926 ± 0.009 |
+| Online-shopping subset only (1,139 rows) | 0.762 ± 0.018 (95% CI 0.746–0.778) | 0.773 ± 0.017 | 0.815 ± 0.025 |
+
+The earlier listing classifier reports higher numbers (accuracy 0.921, F1 0.920, ROC-AUC 0.979) but on a single row-level split with richer shop signals; the two are not directly comparable, and the report says why. `POST /api/analysis/url/` returns this model's probability as `url_model` next to the heuristic indicators.
+
 ## Checks and tests
 
 ```bash
@@ -171,7 +201,7 @@ python manage.py test backend.app --settings=backend.config.test_settings
 python -m pytest person2_fraud_intelligence/tests -q
 ```
 
-30 Django tests cover the account flow (activation required before login, invalid and expired links, Turnstile refusal and fail-closed behaviour), the profile (name, email change resetting verification, password change), admin permissions (regular accounts are refused, staff can manage products), image reuse (a catalogue image is found again and raises the priority; an unknown image is not reported as a match), the expected-price model, plus the existing endpoint and persistence tests.
+34 Django tests cover the account flow (activation required before login, invalid and expired links, Turnstile refusal and fail-closed behaviour), the profile (name, email change resetting verification, password change), admin permissions (regular accounts are refused, staff can manage products), image reuse (a catalogue image is found again and raises the priority; an unknown image is not reported as a match), the expected-price model, plus the existing endpoint and persistence tests.
 
 Build the frontend:
 

@@ -332,3 +332,27 @@ class EmailOnlyRegistrationTests(APITestCase):
         self.assertEqual(self.client.post(reverse("auth-register"), payload, format="json").status_code, 201)
         second = self.client.post(reverse("auth-register"), payload, format="json")
         self.assertEqual(second.status_code, status.HTTP_400_BAD_REQUEST)
+
+
+class UrlClassifierTests(APITestCase):
+    """The merged URL model is installed, scored, and attached to the URL endpoint."""
+
+    def test_model_reports_cross_validated_metrics(self):
+        from person2_fraud_intelligence.src.url_classifier import UrlRiskClassifier
+
+        model = UrlRiskClassifier.load("person2_fraud_intelligence/models/url_risk_classifier_v1.joblib")
+        self.assertGreaterEqual(model.metrics["rows"], 4000)
+        self.assertGreater(model.metrics["roc_auc"]["mean"], 0.85)
+        self.assertEqual(len(model.metrics["folds"]), 5)
+
+    def test_url_endpoint_includes_the_model_probability(self):
+        user = User.objects.create_user(username="urler", password="SafePassword123!")
+        UserProfile.objects.create(user=user, email_verified=True)
+        token = Token.objects.create(user=user)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {token.key}")
+        response = self.client.post(
+            reverse("analysis-url"), {"url": "http://198.51.100.9/login/verify-account-now"}, format="json"
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertTrue(response.data["url_model"]["available"])
+        self.assertGreater(response.data["url_model"]["scam_probability"], 0.5)

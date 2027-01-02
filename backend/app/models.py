@@ -23,6 +23,7 @@ class Product(models.Model):
     image = models.ImageField(upload_to="catalog/products/", blank=True, validators=[FileExtensionValidator(("jpg", "jpeg", "png", "webp"))])
     image_embedding = models.JSONField(null=True, blank=True, editable=False)
     image_hash = models.CharField(max_length=32, blank=True, default="", editable=False)
+    embedding_model = models.CharField(max_length=32, blank=True, default="", editable=False)
     is_active = models.BooleanField(default=True, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -42,12 +43,16 @@ class Product(models.Model):
             from .services.visual_search import extract_feature_vector
             from person1_image_intelligence.src.image_hashing import hash_to_hex, perceptual_hash
 
+            from .services.visual_search import embedding_model_name
+
             self.image_embedding = extract_feature_vector(self.image.path)
+            self.embedding_model = embedding_model_name()
             bits = perceptual_hash(self.image.path)
             self.image_hash = hash_to_hex(bits)
         elif not self.image:
             self.image_embedding = None
             self.image_hash = ""
+            self.embedding_model = ""
         super().save(*args, **kwargs)
 
     def __str__(self) -> str:
