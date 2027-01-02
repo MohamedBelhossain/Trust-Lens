@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import threading
 from functools import lru_cache
 from pathlib import Path
 from typing import BinaryIO
@@ -30,6 +31,14 @@ def embedding_model_name(name: str | None = None) -> str:
     return chosen
 
 
+#: One inference at a time per process. PyTorch already uses every core inside one
+#: forward pass, so letting several uploads run their own pass at once multiplies the
+#: memory and makes each one slower: measured with four concurrent uploads, peak RSS
+#: went from 128 MB to 498 MB against a 500 MB ceiling and each search took 850 ms
+#: instead of 50 ms. Serialising the forward pass keeps the process inside its budget.
+_INFERENCE_LOCK = threading.Semaphore(1)
+
+
 @lru_cache(maxsize=2)
 def _model_and_transform(model_name: str = "mobilenet_v2"):
     """Load a pretrained backbone with its own preprocessing, once per process."""
@@ -54,6 +63,13 @@ def _model_and_transform(model_name: str = "mobilenet_v2"):
             model.classifier = nn.Identity()  # 1,280-D penultimate feature vector, no ImageNet class head.
             transform = weights.transforms()
         model.eval()
+        # One intra-op thread: a forward pass on one image is small, and letting every
+        # upload fan out over all cores costs more memory per request than it saves in
+        # time once two uploads overlap.
+        try:
+            torch.set_num_threads(1)
+        except Exception:  # pragma: no cover - older torch builds
+            pass
         return torch, model, transform
     except Exception as exc:
         raise VisualModelUnavailable(
@@ -74,7 +90,7 @@ def extract_feature_vector(source: str | Path | BinaryIO, model_name: str | None
             if image.width * image.height > 40_000_000:
                 raise ValueError("Image dimensions are too large; use an image below 40 megapixels.")
         tensor = transform(image).unsqueeze(0)
-        with torch.inference_mode():
+        with _INFERENCE_LOCK, torch.inference_mode():
             vector = model(tensor).squeeze(0).float().cpu().numpy()
         norm = float(np.linalg.norm(vector))
         if not np.isfinite(norm) or norm == 0:

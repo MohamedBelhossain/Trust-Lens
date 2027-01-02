@@ -84,7 +84,36 @@
   "cost": {
     "catalogue_embedding_matrix_mb": 2.3,
     "process_peak_rss_mb": 453.5,
-    "budget_mb": 500
+    "budget_mb": 500,
+    "concurrency": {
+      "protocol": "four uploads searched at once, three searches each, catalogue of 471 products",
+      "before": {
+        "peak_rss_mb": 497.9,
+        "per_search_ms": [
+          828.5,
+          844.5,
+          855.3,
+          856.5
+        ]
+      },
+      "after": {
+        "peak_rss_mb": 453.4,
+        "per_search_ms": [
+          275.9,
+          284.3,
+          308.6,
+          314.1
+        ]
+      },
+      "fix": "one forward pass at a time per process (a semaphore around the embedding) and one PyTorch intra-op thread",
+      "steady_state_single_search_ms": [
+        73.9,
+        76.9,
+        77.0,
+        77.0,
+        78.3
+      ]
+    }
   },
   "catalogue_picture_reuse": {
     "protocol": "each of the 471 catalogue photos searched against the catalogue itself; a product counts when another product is labelled same image",
