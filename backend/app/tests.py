@@ -27,7 +27,11 @@ class TrustlensAPITests(APITestCase):
         response = self.client.post(reverse("analysis-seller"), {"seller": {"seller_account_age": 900}}, format="json")
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
-    def test_registration_and_token_login(self):
+    def test_registration_then_activation_then_token_login(self):
+        from django.core import mail
+
+        from backend.app.services.email_verification import read_token
+
         self.client.credentials()
         registration = self.client.post(reverse("auth-register"), {
             "username": "new-analyst",
@@ -35,13 +39,26 @@ class TrustlensAPITests(APITestCase):
             "password": "A-Strong-Password-48!",
         }, format="json")
         self.assertEqual(registration.status_code, status.HTTP_201_CREATED)
-        self.assertTrue(registration.data["token"])
+        self.assertFalse(registration.data["email_verified"])
+        self.assertEqual(len(mail.outbox), 1)
+
+        blocked = self.client.post(reverse("auth-login"), {
+            "username": "new-analyst", "password": "A-Strong-Password-48!",
+        }, format="json")
+        self.assertEqual(blocked.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(blocked.data["code"], "email_not_verified")
+
+        link = mail.outbox[0].body.split("/verify/")[1].split()[0]
+        verified = self.client.get(reverse("auth-verify", kwargs={"token": link}))
+        self.assertEqual(verified.status_code, status.HTTP_200_OK)
+        self.assertTrue(verified.data["verified"])
 
         login = self.client.post(reverse("auth-login"), {
             "username": "new-analyst", "password": "A-Strong-Password-48!",
         }, format="json")
         self.assertEqual(login.status_code, status.HTTP_200_OK)
         self.assertEqual(login.data["user"]["username"], "new-analyst")
+        self.assertTrue(login.data["user"]["email_verified"])
 
     def test_seller_and_url_analysis(self):
         seller = self.client.post(reverse("analysis-seller"), {

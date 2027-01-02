@@ -47,6 +47,7 @@ def activation_link(user) -> str:
 
 def send_activation_email(user) -> str:
     """Send the activation link and return it (also logged while DEBUG is on)."""
+    profile_for(user)  # every account carries its verification state from the start
     link = activation_link(user)
     send_mail(
         subject="Activate your TRUSTLENS account",

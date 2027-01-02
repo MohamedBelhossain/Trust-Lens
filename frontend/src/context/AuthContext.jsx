@@ -34,11 +34,16 @@ export function AuthProvider({ children }) {
     return data.user;
   }, []);
 
+  /** Create the account. Signing in is only possible after the email is confirmed. */
   const register = useCallback(async (details) => {
     const { data } = await api.post("/auth/register/", details);
-    localStorage.setItem("trustlens.token", data.token);
-    setUser(data.user);
-    return data.user;
+    return data;
+  }, []);
+
+  const refreshUser = useCallback(async () => {
+    const { data } = await api.get("/auth/me/");
+    setUser(data);
+    return data;
   }, []);
 
   const logout = useCallback(async () => {
@@ -49,7 +54,7 @@ export function AuthProvider({ children }) {
     }
   }, [clearSession]);
 
-  const value = useMemo(() => ({ user, loading, login, register, logout }), [user, loading, login, register, logout]);
+  const value = useMemo(() => ({ user, loading, login, register, logout, refreshUser }), [user, loading, login, register, logout, refreshUser]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

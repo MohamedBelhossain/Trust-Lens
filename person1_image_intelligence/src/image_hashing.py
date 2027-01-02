@@ -39,3 +39,14 @@ def hash_similarity(first: np.ndarray, second: np.ndarray) -> float:
     if a.size == 0:
         raise ValueError("Hashes must not be empty")
     return 1.0 - hamming_distance(a, second) / a.size
+
+
+def hash_to_hex(bits) -> str:
+    """Pack a boolean hash into 16 hex characters (64 bits for an 8x8 hash).
+
+    ``bits.astype("uint8").tobytes()`` would give one byte per bit (64 bytes,
+    128 hex characters) and silently break every 64-bit comparison, so the bits
+    are packed first.
+    """
+    packed = np.packbits(np.asarray(bits, dtype=bool).astype("uint8"))
+    return f"{int.from_bytes(packed.tobytes(), 'big'):016x}"

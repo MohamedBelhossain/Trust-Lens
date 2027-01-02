@@ -1,0 +1,261 @@
+"""Account, verification, profile, administration, and image-reuse tests."""
+
+import tempfile
+from io import BytesIO
+from unittest.mock import patch
+
+from django.contrib.auth import get_user_model
+from django.core import mail
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import override_settings
+from django.urls import reverse
+from PIL import Image
+from rest_framework import status
+from rest_framework.authtoken.models import Token
+from rest_framework.test import APITestCase
+
+from backend.app.models import Product, UserProfile
+
+User = get_user_model()
+
+
+def png_bytes(colour=(200, 40, 40), size=(96, 96), seed=0) -> bytes:
+    image = Image.new("RGB", size, colour)
+    for offset in range(0, size[0], 12):
+        for row in range(0, size[1], 12):
+            image.putpixel(((offset + seed) % size[0], (row + seed) % size[1]), (10, 10, 10))
+    buffer = BytesIO()
+    image.save(buffer, format="PNG")
+    return buffer.getvalue()
+
+
+class AccountFlowTests(APITestCase):
+    def setUp(self):
+        mail.outbox.clear()
+
+    def register(self, username="new-user", email="new@example.test"):
+        return self.client.post(
+            reverse("auth-register"),
+            {"username": username, "email": email, "password": "A-Strong-Password-48!"},
+            format="json",
+        )
+
+    def activation_token(self, message):
+        return message.body.split("/verify/")[1].split()[0]
+
+    def test_registration_creates_unverified_account_and_sends_link(self):
+        response = self.register()
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertFalse(response.data["email_verified"])
+        self.assertNotIn("token", response.data)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("/verify/", mail.outbox[0].body)
+        profile = UserProfile.objects.get(user__username="new-user")
+        self.assertFalse(profile.email_verified)
+
+    def test_login_is_refused_until_the_email_is_confirmed(self):
+        self.register()
+        blocked = self.client.post(
+            reverse("auth-login"), {"username": "new-user", "password": "A-Strong-Password-48!"}, format="json"
+        )
+        self.assertEqual(blocked.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(blocked.data["code"], "email_not_verified")
+
+        token = self.activation_token(mail.outbox[0])
+        self.assertEqual(self.client.get(reverse("auth-verify", kwargs={"token": token})).status_code, 200)
+
+        allowed = self.client.post(
+            reverse("auth-login"), {"username": "new-user", "password": "A-Strong-Password-48!"}, format="json"
+        )
+        self.assertEqual(allowed.status_code, status.HTTP_200_OK)
+        self.assertTrue(allowed.data["token"])
+
+    def test_invalid_activation_token_is_rejected(self):
+        response = self.client.get(reverse("auth-verify", kwargs={"token": "not-a-real-token"}))
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertFalse(response.data["verified"])
+
+    @override_settings(TURNSTILE_ENABLED=True, TURNSTILE_SECRET_KEY="test-secret")
+    @patch("backend.app.api.auth_routes.verify_token")
+    def test_registration_requires_a_successful_human_verification(self, verify):
+        verify.return_value = {"success": False, "error_codes": ["invalid-input-response"], "hostname": None}
+        failed = self.client.post(
+            reverse("auth-register"),
+            {"username": "bot", "email": "bot@example.test", "password": "A-Strong-Password-48!", "turnstile_token": "x"},
+            format="json",
+        )
+        self.assertEqual(failed.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(failed.data["code"], "turnstile_failed")
+        self.assertFalse(User.objects.filter(username="bot").exists())
+
+        verify.return_value = {"success": True, "error_codes": [], "hostname": "localhost"}
+        ok = self.client.post(
+            reverse("auth-register"),
+            {"username": "human", "email": "human@example.test", "password": "A-Strong-Password-48!", "turnstile_token": "good"},
+            format="json",
+        )
+        self.assertEqual(ok.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(len(mail.outbox), 1)
+
+    @override_settings(TURNSTILE_ENABLED=True, TURNSTILE_SECRET_KEY="")
+    def test_registration_fails_closed_when_verification_is_unconfigured(self):
+        response = self.client.post(
+            reverse("auth-register"),
+            {"username": "nokey", "email": "nokey@example.test", "password": "A-Strong-Password-48!", "turnstile_token": "x"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
+        self.assertEqual(response.data["code"], "turnstile_unavailable")
+        self.assertFalse(User.objects.filter(username="nokey").exists())
+
+
+class ProfileTests(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="analyst", password="SafePassword123!", email="analyst@example.test")
+        UserProfile.objects.create(user=self.user, email_verified=True)
+        self.token = Token.objects.create(user=self.user)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {self.token.key}")
+        mail.outbox.clear()
+
+    def test_profile_reads_and_updates_the_name(self):
+        response = self.client.patch(reverse("auth-profile"), {"first_name": "Amina", "last_name": "Raji"}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["user"]["name"], "Amina Raji")
+        self.assertTrue(response.data["user"]["email_verified"])
+
+    def test_changing_the_email_requires_a_new_confirmation(self):
+        response = self.client.patch(reverse("auth-profile"), {"email": "other@example.test"}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertTrue(response.data["email_changed"])
+        self.assertFalse(response.data["user"]["email_verified"])
+        self.assertEqual(len(mail.outbox), 1)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.email, "other@example.test")
+
+    def test_email_cannot_be_taken_by_another_account(self):
+        User.objects.create_user(username="other", password="SafePassword123!", email="taken@example.test")
+        response = self.client.patch(reverse("auth-profile"), {"email": "taken@example.test"}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_password_change_needs_the_current_password(self):
+        wrong = self.client.post(
+            reverse("auth-password"),
+            {"current_password": "not-it", "new_password": "Another-Strong-49!"},
+            format="json",
+        )
+        self.assertEqual(wrong.status_code, status.HTTP_400_BAD_REQUEST)
+
+        right = self.client.post(
+            reverse("auth-password"),
+            {"current_password": "SafePassword123!", "new_password": "Another-Strong-49!"},
+            format="json",
+        )
+        self.assertEqual(right.status_code, status.HTTP_200_OK)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("Another-Strong-49!"))
+        self.assertTrue(right.data["token"])
+
+
+class AdminPanelTests(APITestCase):
+    def setUp(self):
+        self.analyst = User.objects.create_user(username="analyst", password="SafePassword123!")
+        UserProfile.objects.create(user=self.analyst, email_verified=True)
+        self.admin = User.objects.create_user(username="chief", password="SafePassword123!", is_staff=True)
+        UserProfile.objects.create(user=self.admin, email_verified=True)
+
+    def authenticate(self, user):
+        token, _ = Token.objects.get_or_create(user=user)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {token.key}")
+
+    def test_admin_endpoints_reject_regular_accounts(self):
+        self.authenticate(self.analyst)
+        for name in ("admin-summary", "admin-users", "admin-reports", "admin-products"):
+            self.assertEqual(self.client.get(reverse(name)).status_code, status.HTTP_403_FORBIDDEN, name)
+
+    def test_admin_can_list_users_and_reports(self):
+        self.authenticate(self.admin)
+        users = self.client.get(reverse("admin-users"))
+        self.assertEqual(users.status_code, status.HTTP_200_OK)
+        self.assertEqual(users.data["count"], 2)
+        self.assertEqual(self.client.get(reverse("admin-reports")).status_code, status.HTTP_200_OK)
+
+    def test_admin_can_create_edit_and_delete_a_product(self):
+        self.authenticate(self.admin)
+        created = self.client.post(
+            reverse("admin-products"),
+            {"title": "Demo headphones", "category": "Electronics", "price": "59.90", "currency": "USD"},
+            format="json",
+        )
+        self.assertEqual(created.status_code, status.HTTP_201_CREATED)
+        product_id = created.data["id"]
+
+        edited = self.client.patch(reverse("admin-product-detail", kwargs={"pk": product_id}), {"title": "Renamed"}, format="json")
+        self.assertEqual(edited.status_code, status.HTTP_200_OK)
+        self.assertEqual(edited.data["title"], "Renamed")
+
+        deleted = self.client.delete(reverse("admin-product-detail", kwargs={"pk": product_id}))
+        self.assertEqual(deleted.status_code, status.HTTP_204_NO_CONTENT)
+        self.assertFalse(Product.objects.filter(pk=product_id).exists())
+
+    def test_admin_cannot_deactivate_their_own_account(self):
+        self.authenticate(self.admin)
+        response = self.client.patch(reverse("admin-user-detail", kwargs={"pk": self.admin.pk}), {"is_active": False}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+
+class ImageReuseTests(APITestCase):
+    """The visible promise: an image already in the catalogue is found again."""
+
+    def setUp(self):
+        self.media = tempfile.TemporaryDirectory()
+        self.addCleanup(self.media.cleanup)
+        self.override = override_settings(MEDIA_ROOT=self.media.name)
+        self.override.enable()
+        self.addCleanup(self.override.disable)
+
+        self.user = User.objects.create_user(username="analyst", password="SafePassword123!")
+        UserProfile.objects.create(user=self.user, email_verified=True)
+        self.token = Token.objects.create(user=self.user)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {self.token.key}")
+
+        shared = png_bytes((210, 60, 90), seed=3)
+        self.product = Product.objects.create(external_id="cat-1", title="Red scarf", category="Mode", price="19.90")
+        self.product.image.save("red-scarf.png", SimpleUploadedFile("red-scarf.png", shared), save=True)
+        self.shared_image = shared
+
+        other = Product.objects.create(external_id="cat-2", title="Blue kettle", category="Maison", price="34.00")
+        other.image.save("blue-kettle.png", SimpleUploadedFile("blue-kettle.png", png_bytes((20, 40, 220), seed=7)), save=True)
+
+    def upload(self, payload):
+        return self.client.post(
+            reverse("analysis-scan-image"),
+            {"image": SimpleUploadedFile("query.png", payload, content_type="image/png")},
+            format="multipart",
+        )
+
+    def test_products_store_a_64_bit_hash_and_an_embedding(self):
+        product = Product.objects.get(external_id="cat-1")
+        self.assertEqual(len(product.image_hash), 16)
+        self.assertIsNotNone(product.image_embedding)
+
+    def test_uploading_a_catalogue_image_reports_the_reuse(self):
+        response = self.upload(self.shared_image)
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        reuse = response.data["report_data"]["image_reuse"]
+        self.assertGreaterEqual(reuse["same_image_count"], 1)
+        self.assertIn("This image also appears in", reuse["sentence"])
+        titles = [match["title"] for match in reuse["matches"]]
+        self.assertIn("Red scarf", titles)
+        self.assertEqual(response.data["risk_level"], "HIGH")
+
+    def test_an_unknown_image_is_not_reported_as_a_match(self):
+        response = self.upload(png_bytes((30, 200, 90), seed=11))
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        reuse = response.data["report_data"]["image_reuse"]
+        self.assertEqual(reuse["same_image_count"], 0)
+        self.assertNotIn("Red scarf", [match["title"] for match in reuse["matches"]])
+
+    def test_oversized_uploads_are_rejected(self):
+        big = SimpleUploadedFile("big.png", b"0" * (11 * 1024 * 1024), content_type="image/png")
+        response = self.client.post(reverse("analysis-scan-image"), {"image": big}, format="multipart")
+        self.assertEqual(response.status_code, status.HTTP_413_REQUEST_ENTITY_TOO_LARGE)

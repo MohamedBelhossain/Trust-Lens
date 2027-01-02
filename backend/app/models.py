@@ -22,20 +22,32 @@ class Product(models.Model):
     price_is_demo = models.BooleanField(default=False)
     image = models.ImageField(upload_to="catalog/products/", blank=True, validators=[FileExtensionValidator(("jpg", "jpeg", "png", "webp"))])
     image_embedding = models.JSONField(null=True, blank=True, editable=False)
+    image_hash = models.CharField(max_length=32, blank=True, default="", editable=False)
     is_active = models.BooleanField(default=True, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     def save(self, *args, **kwargs) -> None:
+        """Keep the stored visual signature in step with the image.
+
+        The embedding (visual similarity) and the perceptual hash (near-identical
+        copies) are computed once, when the product image is added or replaced,
+        so a search never re-reads the catalogue images.
+        """
         image_changed = bool(self.image)
         if self.pk and image_changed:
             previous_name = type(self).objects.filter(pk=self.pk).values_list("image", flat=True).first()
             image_changed = previous_name != self.image.name
         if image_changed:
             from .services.visual_search import extract_feature_vector
+            from person1_image_intelligence.src.image_hashing import hash_to_hex, perceptual_hash
+
             self.image_embedding = extract_feature_vector(self.image.path)
+            bits = perceptual_hash(self.image.path)
+            self.image_hash = hash_to_hex(bits)
         elif not self.image:
             self.image_embedding = None
+            self.image_hash = ""
         super().save(*args, **kwargs)
 
     def __str__(self) -> str:

@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 700" width="1240" height="700" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#5b6b7d"/>
+    </marker>
+    <linearGradient id="panel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0d151f"/><stop offset="100%" stop-color="#0a1017"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1240" height="700" fill="#05080d"/>
+  <text x="40" y="52" fill="#f49a66" font-size="13" font-weight="700" letter-spacing="3">TRUSTLENS</text>
+  <text x="40" y="84" fill="#e8eef5" font-size="26" font-weight="600">Architecture of a review</text>
+  <text x="40" y="110" fill="#7c8b9c" font-size="13">One upload or one shop link becomes a stored report with evidence, limits, and a review priority.</text>
+
+  <!-- clients -->
+  <rect x="40" y="150" width="250" height="180" rx="16" fill="url(#panel)" stroke="#1e2b3a"/>
+  <text x="64" y="182" fill="#9fb0c2" font-size="11" font-weight="700" letter-spacing="2">CLIENTS</text>
+  <text x="64" y="212" fill="#e8eef5" font-size="14" font-weight="600">React dashboard</text>
+  <text x="64" y="234" fill="#7c8b9c" font-size="11.5">Landing, sign-in, image upload,</text>
+  <text x="64" y="252" fill="#7c8b9c" font-size="11.5">verdict, history, profile, admin</text>
+  <text x="64" y="284" fill="#e8eef5" font-size="14" font-weight="600">Chrome MV3 extension</text>
+  <text x="64" y="306" fill="#7c8b9c" font-size="11.5">Reads title, price, image of the</text>
+  <text x="64" y="324" fill="#7c8b9c" font-size="11.5">page and shows the verdict</text>
+
+  <!-- api -->
+  <rect x="330" y="150" width="250" height="180" rx="16" fill="url(#panel)" stroke="#1e2b3a"/>
+  <text x="354" y="182" fill="#9fb0c2" font-size="11" font-weight="700" letter-spacing="2">DJANGO REST API</text>
+  <text x="354" y="212" fill="#e8eef5" font-size="13.5">Token authentication</text>
+  <text x="354" y="234" fill="#7c8b9c" font-size="11.5">Email activation, Turnstile,</text>
+  <text x="354" y="252" fill="#7c8b9c" font-size="11.5">upload validation, rate limits</text>
+  <text x="354" y="284" fill="#e8eef5" font-size="13.5">Endpoints</text>
+  <text x="354" y="306" fill="#7c8b9c" font-size="11.5">/analysis/scan-image/ · /scan/</text>
+  <text x="354" y="324" fill="#7c8b9c" font-size="11.5">/complete/ · /history/ · /admin/</text>
+
+  <!-- intelligence -->
+  <rect x="620" y="150" width="290" height="180" rx="16" fill="url(#panel)" stroke="#1e2b3a"/>
+  <text x="644" y="182" fill="#9fb0c2" font-size="11" font-weight="700" letter-spacing="2">INTELLIGENCE LAYER</text>
+  <text x="644" y="212" fill="#e8eef5" font-size="13.5">Image intelligence</text>
+  <text x="644" y="234" fill="#7c8b9c" font-size="11.5">64-bit perceptual hash +</text>
+  <text x="644" y="252" fill="#7c8b9c" font-size="11.5">MobileNetV2 1,280-D embedding</text>
+  <text x="644" y="284" fill="#e8eef5" font-size="13.5">Fraud intelligence</text>
+  <text x="644" y="306" fill="#7c8b9c" font-size="11.5">Classifier · price anomaly ·</text>
+  <text x="644" y="324" fill="#7c8b9c" font-size="11.5">seller history · URL structure</text>
+
+  <!-- risk engine -->
+  <rect x="950" y="150" width="250" height="180" rx="16" fill="url(#panel)" stroke="#3a2a1e"/>
+  <text x="974" y="182" fill="#f49a66" font-size="11" font-weight="700" letter-spacing="2">RISK ENGINE</text>
+  <text x="974" y="212" fill="#e8eef5" font-size="13.5">Weighted aggregation</text>
+  <text x="974" y="234" fill="#7c8b9c" font-size="11.5">Renormalised over the signals</text>
+  <text x="974" y="252" fill="#7c8b9c" font-size="11.5">that are actually available</text>
+  <text x="974" y="284" fill="#e8eef5" font-size="13.5">Escalation rule</text>
+  <text x="974" y="306" fill="#7c8b9c" font-size="11.5">Price 70% under market plus a</text>
+  <text x="974" y="324" fill="#7c8b9c" font-size="11.5">second signal raises to HIGH</text>
+
+  <!-- arrows -->
+  <line x1="292" y1="240" x2="326" y2="240" stroke="#5b6b7d" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <line x1="582" y1="240" x2="616" y2="240" stroke="#5b6b7d" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <line x1="912" y1="240" x2="946" y2="240" stroke="#5b6b7d" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="292" y="228" fill="#5b6b7d" font-size="10">HTTPS</text>
+  <text x="596" y="228" fill="#5b6b7d" font-size="10">JSON</text>
+
+  <!-- storage -->
+  <rect x="620" y="380" width="580" height="130" rx="16" fill="url(#panel)" stroke="#1e2b3a"/>
+  <text x="644" y="412" fill="#9fb0c2" font-size="11" font-weight="700" letter-spacing="2">STORAGE</text>
+  <text x="644" y="442" fill="#e8eef5" font-size="13.5">PostgreSQL (deployed) · SQLite profile for a local run</text>
+  <text x="644" y="464" fill="#7c8b9c" font-size="11.5">Accounts and activation state · products with their stored embedding and hash</text>
+  <text x="644" y="482" fill="#7c8b9c" font-size="11.5">Listings, sellers, and every saved report with its evidence snapshot</text>
+  <text x="644" y="500" fill="#7c8b9c" font-size="11.5">Model artefacts stay files on disk, loaded once per worker</text>
+
+  <line x1="765" y1="334" x2="765" y2="376" stroke="#5b6b7d" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <line x1="765" y1="512" x2="765" y2="540" stroke="#5b6b7d" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+  <!-- verdict -->
+  <rect x="330" y="544" width="870" height="118" rx="16" fill="url(#panel)" stroke="#3a2a1e"/>
+  <text x="354" y="576" fill="#f49a66" font-size="11" font-weight="700" letter-spacing="2">WHAT THE USER SEES</text>
+  <text x="354" y="606" fill="#e8eef5" font-size="13.5">Review priority with the reasons in plain words</text>
+  <text x="354" y="628" fill="#7c8b9c" font-size="11.5">"This image also appears in 2 other listings in TRUSTLENS." · every signal shows what it did and did not check · UNKNOWN is shown as UNKNOWN</text>
+  <text x="354" y="648" fill="#7c8b9c" font-size="11.5">The report is saved, so the same evidence can be reopened later from the history page.</text>
+
+  <!-- legend -->
+  <rect x="40" y="380" width="540" height="120" rx="16" fill="url(#panel)" stroke="#1e2b3a"/>
+  <text x="64" y="412" fill="#9fb0c2" font-size="11" font-weight="700" letter-spacing="2">REQUEST PATH</text>
+  <text x="64" y="442" fill="#e8eef5" font-size="13.5">1 · Upload or scan</text>
+  <text x="64" y="462" fill="#7c8b9c" font-size="11.5">The browser validates type and size; the server validates them again.</text>
+  <text x="64" y="484" fill="#e8eef5" font-size="13.5">2 · Compare, then explain</text>
+</svg>

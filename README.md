@@ -1,55 +1,48 @@
 # TRUSTLENS
 
-TRUSTLENS helps shoppers review potentially fraudulent online shops before paying. The main checks accept a public shop URL or a screenshot/product image. A separate catalog visual-search feature supports the CBIR coursework requirements without replacing TRUSTLENS’s scam-detection purpose.
+TRUSTLENS helps a shopper review an online offer before paying. Submit a shop link, a product image, or the full listing, and get one report that shows the evidence behind it, the checks it could not complete, and how much attention the offer deserves.
+
+The signal that matters most in practice is image reuse: a scam listing usually reuses a real product photo. TRUSTLENS builds a perceptual fingerprint and a visual embedding for the uploaded image, searches the catalogue and the user's earlier reviews, and shows where the same picture appears.
+
+![A TRUSTLENS review: HIGH review priority, the reused image found in another listing, and the reasons in plain words](docs/screenshots/04-verdict.png)
+
+## What the application does
+
+- **Public landing page** that explains the project, with **Login** and **Register**. Nothing is analysed before signing in.
+- **Accounts** with a real email activation link (signed, 3-day expiry) and a **Cloudflare Turnstile** check on the sign-up form. A failed or unconfigured check refuses the registration; it never silently passes.
+- **Profile page**: name, email (changing it re-sends an activation link), and password change that signs other devices out.
+- **In-app admin panel** for accounts, review reports and catalogue products, for staff users only.
+- **Image review**: perceptual hash (64-bit DCT) plus MobileNetV2 embeddings, compared with the catalogue and earlier reviews, with the matches, their similarity and a plain sentence: *"This image also appears in 2 other listings in TRUSTLENS."*
+- **Shop link review**: fetches one public page with SSRF guards and extracts visible evidence.
+- **Full review**: listing, seller, price and image evidence combined into one weighted priority, with the reasons written out.
+- **Saved history** of every report, reopenable with the evidence as it was recorded.
 
 ## Architecture
 
-- `frontend/`: React, Vite, Tailwind CSS, Axios, React Router, and Recharts.
-- `backend/config/` and `backend/app/`: the only HTTP backend, implemented with Django and Django REST Framework.
-- `person2_fraud_intelligence/`: independent tabular ML, price anomaly, seller, URL, explainability, and unified-risk modules.
-- `person1_image_intelligence/`: image comparison helpers using perceptual hashes and color histograms. Screenshot checks compare an uploaded image with images attached to previously flagged TRUSTLENS reports; unknown images stay unverified. The separate catalog search uses pretrained MobileNetV2 embeddings.
-- `browser_extension/`: an early Chrome/Chromium extension that opens the current shop page in the signed-in TRUSTLENS app.
-- PostgreSQL stores users through Django's auth system, products, sellers, listings, analysis reports, and normalized risk indicators.
+![TRUSTLENS architecture](docs/architecture.svg)
 
-## Requirements
+- `frontend/`: React, Vite, Tailwind CSS, Axios, React Router, Recharts. Pages: landing, register, verify, login, dashboard, full review, verdict, history, profile, admin.
+- `backend/config/` and `backend/app/`: the only HTTP backend, Django and Django REST Framework, token authentication.
+- `person1_image_intelligence/`: perceptual hashing and image comparison.
+- `person2_fraud_intelligence/`: listing classifier, price anomaly model, seller and URL analysis, risk engine, explainability.
+- `browser_extension/`: Manifest V3 extension that reads the product page and shows the verdict.
+- PostgreSQL stores accounts, products, listings, sellers and reports; `backend/config/sqlite_settings.py` is a documented profile for running without a database server.
 
-- Python 3.10+ (Django 5.2.8+), Node.js 20.19+ or 22.12+, npm, and PostgreSQL 14+.
-- Docker Compose is optional for starting PostgreSQL.
-
-Install Python dependencies from the repository root:
+## Quick start (no database server)
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
+python -m venv .venv && source .venv/bin/activate
 python -m pip install -r requirements.txt
-```
 
-Start PostgreSQL using Docker Compose:
-
-```bash
-docker compose up -d --wait db
-```
-
-The compose defaults are for local development only. For a local PostgreSQL service, create a database and role matching the `POSTGRES_*` settings instead. Set a private `DJANGO_SECRET_KEY`, and change the database password outside development.
-
-In the repository root, set Django's environment and initialize the database:
-
-```bash
 export DJANGO_SECRET_KEY='replace-this-with-a-random-secret'
 export DJANGO_DEBUG=true
-export POSTGRES_DB=trustlens
-export POSTGRES_USER=trustlens
-export POSTGRES_PASSWORD=trustlens_dev
-export POSTGRES_HOST=127.0.0.1
-export POSTGRES_PORT=5432
-python manage.py migrate
-python manage.py check
-python manage.py runserver
+python manage.py migrate --settings=backend.config.sqlite_settings
+python manage.py createsuperuser --settings=backend.config.sqlite_settings   # an administrator account
+python manage.py seed_demo_catalog --settings=backend.config.sqlite_settings # 24 demo products with images
+python manage.py runserver --settings=backend.config.sqlite_settings
 ```
 
-The API is available at `http://127.0.0.1:8000/api/`. The Django admin is at `/admin/`.
-
-In another terminal, install and run the React dashboard:
+In another terminal:
 
 ```bash
 cd frontend
@@ -58,15 +51,95 @@ cp .env.example .env
 npm run dev
 ```
 
-Open `http://localhost:5173`. Set `VITE_API_URL` in `frontend/.env` if Django uses another origin. Django CORS origins are configured with `CORS_ALLOWED_ORIGINS`.
+Open `http://localhost:5173`. The full installation guide, including PostgreSQL, real email and the extension, is in [docs/INSTALL.md](docs/INSTALL.md).
 
-## Train development ML artifacts
+`seed_demo_catalog` downloads product photos from the public [DummyJSON](https://dummyjson.com) sample API so the image search has a real catalogue to search. They are demonstration photos, not real shop listings, and they are not committed to the repository.
 
-Model training is a command-line operation; HTTP requests never train models. A supervised classifier and price detector must be trained before the `/fraud/`, `/price/`, and `/complete/` model-backed endpoints can return ML results. Missing model artifacts are reported as unavailable; they are never treated as trained models.
+## Accounts, email and human verification
 
-### Committed classifier artifact
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| `EMAIL_BACKEND` | console backend | Development prints the activation link to the server log |
+| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS` | empty | Real SMTP delivery; the code path is the same, only the backend changes |
+| `DEFAULT_FROM_EMAIL` | `TRUSTLENS <no-reply@trustlens.local>` | Sender address |
+| `FRONTEND_URL` | `http://localhost:5173` | Base of the activation link |
+| `TURNSTILE_SITE_KEY` | `0x4AAAAAAHNyPY7zvBFTvcOy` | Public key used by the widget |
+| `TURNSTILE_SECRET_KEY` | empty | Server-side verification key, environment only, never committed |
+| `TURNSTILE_ENABLED` | `true` | Set to `false` only for automated tests |
 
-`person2_fraud_intelligence/models/fraud_classifier_v2.joblib` is committed, trained by this project's own `train` command from the Mendeley "Fraudulent and Legitimate Online Shops Dataset" (1,140 labelled shop URLs, CC BY 4.0, DOI 10.17632/m7xtkx7g5m.1). A fresh clone therefore returns real classifier output from `/api/analysis/fraud/`, `/api/analysis/complete/` and `/api/analysis/scan/` with no training step. Reproduce it with:
+Registration flow: the form solves the Turnstile widget, the server verifies the token at `https://challenges.cloudflare.com/turnstile/v0/siteverify`, the account is created unverified, and an activation link is emailed. Signing in before activation returns `403` with `code: email_not_verified`, and the link can be re-sent.
+
+Two operational notes worth knowing before a demo:
+
+- The Turnstile widget is registered for the hostname **localhost** (and `127.0.0.1`), so use one of those two hosts, not a LAN address, or the widget will not load.
+- If the sender address is a free mailbox (Gmail, for example), strict receivers may place the activation message in spam. Say so when demonstrating, and check the spam folder before assuming the link failed.
+
+## API
+
+Register through `POST /api/auth/register/` with `username`, `email`, `password` and `turnstile_token`. After activation, sign in through `POST /api/auth/login/`; both return a DRF token, sent as `Authorization: Token <key>`.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/api/auth/config/` | Public sign-up settings (Turnstile site key) |
+| POST | `/api/auth/register/` | Create an account and send the activation link |
+| GET | `/api/auth/verify/{token}/` | Consume the activation link |
+| POST | `/api/auth/resend-verification/` | Send the link again |
+| POST | `/api/auth/login/` | Token login, refused until the email is confirmed |
+| GET/PATCH | `/api/auth/profile/` | Read or update name and email |
+| POST | `/api/auth/password/` | Change the password, revoke other tokens |
+| POST | `/api/analysis/scan-image/` | **Image review**: where this image appears, plus a priority |
+| POST | `/api/analysis/scan/` | Fetch one public shop page and save a review |
+| POST | `/api/analysis/complete/` | Combined listing, seller, price and image review |
+| POST | `/api/analysis/price/` | Price anomaly signal |
+| POST | `/api/analysis/fraud/` | Listing classifier |
+| POST | `/api/analysis/seller/` | Seller indicators |
+| POST | `/api/analysis/url/` | Offline URL structure analysis |
+| GET | `/api/analysis/history/` | The signed-in user's reports |
+| GET | `/api/analysis/{id}/` | One report, with its evidence snapshot |
+| GET | `/api/admin/summary/` | Counts for the admin panel (staff only) |
+| GET/PATCH | `/api/admin/users/`, `/api/admin/users/{id}/` | Accounts (staff only) |
+| GET | `/api/admin/reports/` | Every report (staff only) |
+| GET/POST/PATCH/DELETE | `/api/admin/products/`, `/api/admin/products/{id}/` | Catalogue (staff only) |
+| GET | `/api/health/` | Public application and database health |
+
+Complete-analysis request shape:
+
+```json
+{
+  "product": {
+    "product_id": "P100",
+    "title": "Wireless headphones",
+    "category": "Electronics",
+    "price": 129.99,
+    "currency": "USD",
+    "average_market_price": 199.99,
+    "url": "https://shop.example/item",
+    "url_domain_age": 240
+  },
+  "seller": {"seller_id": "S50", "seller_account_age": 520},
+  "image_analysis": {"image_similarity_score": 0.91, "image_reuse_detected": true, "number_of_similar_images": 2}
+}
+```
+
+Every complete-analysis response carries `explanations`, ordered from the most concrete evidence: the price-versus-market deviation in words, seller and URL indicators, image-reuse findings, then the strongest model contributions. An iPhone 18 Pro listed at 100 USD against a 780 USD market average, from a six-day-old seller whose image is reused, returns `HIGH` with the escalation reason first. The escalation rule is explicit: price at least 70% below the supplied market average, plus a reused image or a seller account younger than 30 days. It is recorded in `risk_assessment.escalation_applied`.
+
+## How image reuse is decided
+
+1. The browser checks the file type and size; the server checks them again (`400` for a missing or unreadable image, `413` above 10 MB).
+2. The server decodes the image, applies EXIF orientation, converts to RGB, and builds:
+   - a **64-bit DCT perceptual hash** for near-identical copies (resizing and recompression survive; a heavy crop does not);
+   - a **1,280-D embedding** from pretrained MobileNetV2 with the classifier head removed, for visually close products.
+3. The hash is compared with every catalogue product's stored hash (Hamming distance) and the embedding by cosine similarity. Catalogue signatures are computed once, when a product image is added, so a search never re-reads the catalogue.
+4. A match is labelled **same image** when the hash distance is at most 6 of 64 bits, and **visually similar** at a cosine similarity of at least 0.85. Results are ranked with same-image matches first, then by similarity.
+5. The count of same-image matches enters the verdict, and the report says it in one sentence. No match is reported as *not found*, never as *safe*.
+
+The thresholds are measured, not guessed. On the 24-product demo catalogue no two distinct products are within 6 bits (closest pair: 10 bits), and a resized, recompressed copy of a catalogue image stays within 2 bits of its original. A 20% crop moves the hash by 28 bits on average, which is why the embedding is also used. The evaluation and its limits are in [docs/REPORT.md](docs/REPORT.md).
+
+## Model training
+
+Model training is a command-line operation; HTTP requests never train models. Missing artifacts are reported as unavailable, never treated as trained models.
+
+`person2_fraud_intelligence/models/fraud_classifier_v2.joblib` is committed, trained by this project's own `train` command from the Mendeley "Fraudulent and Legitimate Online Shops Dataset" (1,140 labelled shop URLs, CC BY 4.0, DOI 10.17632/m7xtkx7g5m.1). A fresh clone returns real classifier output with no training step. Reproduce it with:
 
 ```bash
 python -m person2_fraud_intelligence.main prepare-online-shops --input datasets/Fraudulent_online_shops_dataset.csv --output datasets/processed/trustlens_online_shops.csv
@@ -82,96 +155,44 @@ python -m person2_fraud_intelligence.main generate-synthetic --output /tmp/trust
 python -m person2_fraud_intelligence.main train --input /tmp/trustlens-listings.csv --seed 42
 ```
 
-This writes versioned artifacts under `person2_fraud_intelligence/models/`. To train from real labeled data, provide a CSV with both `Legitimate` and `Suspicious` classes and the documented columns in [the Person 2 README](person2_fraud_intelligence/README.md). Synthetic data and its metrics are not evidence of real-world performance. Model outputs are screening signals, not proof of fraud.
-
-## Authentication and API
-
-Register through `POST /api/auth/register/` with `username`, `email`, and `password`. Sign in through `POST /api/auth/login/`; both return a DRF token. The frontend sends it as `Authorization: Token <key>`. Analysis, history, and account endpoints require authentication. `POST /api/auth/logout/` revokes the current token. Registration and login are public. Use HTTPS in production and rotate tokens through logout.
-
-All analysis endpoints accept JSON:
-
-| Method | Path | Purpose |
-| --- | --- | --- |
-| POST | `/api/image/analyze/` | Multipart image comparison. Send `image`, optional repeated `references`, and optional `threshold` (0–1); files are limited to 10 MB each and 20 references |
-| POST | `/api/analysis/price/` | Currency-aware price anomaly signal; include a three-letter `currency` code |
-| POST | `/api/analysis/fraud/` | Listing classifier output; requires a trained classifier |
-| POST | `/api/analysis/seller/` | Transparent seller indicators; no trained model required |
-| POST | `/api/analysis/url/` | Offline URL structure analysis; does not visit the URL |
-| POST | `/api/analysis/complete/` | Combined analysis and saved report; requires the classifier |
-| POST | `/api/analysis/scan/` | Fetch one public shop page, extract visible evidence, compare its primary image with prior checks, and save a scam-risk report; requires the classifier |
-| POST | `/api/analysis/scan-image/` | Multipart `image` upload (10 MB max); compare its perceptual hash with prior flagged shop images and save a report. No known match returns `UNKNOWN`, never “safe” |
-| GET | `/api/catalog/products/` | Product catalogue for the separate visual-search feature |
-| POST | `/api/catalog/search/` | Multipart image search over precomputed product embeddings |
-| GET | `/api/analysis/history/` | Current user's paginated reports |
-| GET | `/api/analysis/{id}/` | One report owned by the current user |
-| GET | `/api/health/` | Public application and database health |
-
-Complete-analysis request shape:
-
-```json
-{
-  "product": {
-    "product_id": "P100",
-    "listing_id": "L100",
-    "title": "Wireless headphones",
-    "category": "Electronics",
-    "price": 129.99,
-    "currency": "USD",
-    "average_market_price": 199.99,
-    "url": "https://shop.example/item",
-    "url_domain_age": 240
-  },
-  "seller": {
-    "seller_id": "S50",
-    "seller_account_age": 520,
-    "seller_listing_count": 14,
-    "seller_previous_reports": 0
-  },
-  "image_analysis": {
-    "image_similarity_score": 0.91,
-    "image_reuse_detected": true,
-    "number_of_similar_images": 2,
-    "similarity_threshold_result": true
-  }
-}
-```
-
-Every complete-analysis response carries `explanations`, ordered from the most concrete evidence: the price-versus-market deviation in words, seller and URL indicators, image-reuse findings, then the strongest model contributions. The price deviation is computed from `price` and `average_market_price` even when no trained price reference exists, so an obviously underpriced listing is explained without a model. For example, an iPhone 18 Pro listed at 100 USD against a 780 USD market average, from a six-day-old seller whose image is reused, returns `HIGH` with "Raised to HIGH: the price is 87% below the market average and the listing also shows a reused product image and a seller account 6 days old" first. The escalation rule is explicit: price at least 70% below the supplied market average, plus a reused image or a seller account younger than 30 days. It is recorded in `risk_assessment.escalation_applied`.
-
-Person 1 and Person 2 share the four image fields in this request. Django validates them and passes them through the ML integration adapter. The API returns `400` for invalid input, `401` for missing/invalid auth, `404` for inaccessible report IDs, and `503` for missing trained artifacts. `/api/analysis/scan-image/` uses saved flagged-image references and does not require the fraud classifier. A screenshot with no known match is inconclusive; add the shop URL for the broader model-backed review.
-
-The optional `product.shop_signals` object can carry observed payment methods, contact-email type, SSL issuer details, domain-age category, review presence and score, and Tranco listing signals. The shop scanner automatically extracts a smaller subset from page HTML and JSON-LD. Domain age, independent review scores, seller history, market-price comparisons, and broad image-reuse results are not available from a single page scan and are shown as missing when not supplied.
-
-The React analysis page can upload a product image and reference images to `/api/image/analyze/`; it places the returned four shared fields into the complete-analysis request. The reference collection is supplied per request and is not persisted. The similarity method is a deterministic screening baseline, not a trained visual model or evidence of ownership. URL scanning stores a 64-bit perceptual fingerprint for the page’s primary image and checks up to 500 of the signed-in user’s earlier scans from other shop domains. A match only means visual similarity; it does not establish that an image was stolen.
+Synthetic data and its metrics are not evidence of real-world performance. Model outputs are screening signals, not proof of fraud.
 
 ## Checks and tests
-
-Run Django checks and API tests against the isolated SQLite test settings (runtime uses PostgreSQL):
 
 ```bash
 python manage.py check
 python manage.py test backend.app --settings=backend.config.test_settings
+python -m pytest person2_fraud_intelligence/tests -q
 ```
+
+28 Django tests cover the account flow (activation required before login, invalid and expired links, Turnstile refusal and fail-closed behaviour), the profile (name, email change resetting verification, password change), admin permissions (regular accounts are refused, staff can manage products), image reuse (a catalogue image is found again and raises the priority; an unknown image is not reported as a match), plus the existing endpoint and persistence tests.
 
 Build the frontend:
 
 ```bash
 cd frontend
-npm run build
+npm install && npm run build
 ```
 
-`npm install && npm run build` is verified on this commit: Vite 7.3.8 builds 2,279 modules with no errors or warnings, writing `dist/index.html`, `dist/assets/index-*.css` and one chunk per page.
+`npm install && npm run build` is verified: Vite 7.3.8 builds the module graph with no errors, writing `dist/index.html`, `dist/assets/index-*.css` and one chunk per page.
 
-The test settings do not change the PostgreSQL database configuration used by the application. The existing Person 2 Python unit tests can be run with `python -m pytest person2_fraud_intelligence/tests -q`.
+## Report
+
+The standalone project report (need, architecture, technical choices, the image-retrieval algorithm, tests, model limits and cross-category similarity cases) is [docs/REPORT.md](docs/REPORT.md), with the PDF next to it at [docs/REPORT.pdf](docs/REPORT.pdf).
+
+## Screenshots
+
+Real captures of the running application are in `docs/screenshots/`: landing page, register, dashboard, verdict with image reuse, history, profile, admin panel.
 
 ## Security and operational notes
 
 - The standalone URL analysis parses the supplied string locally and makes no DNS or HTTP request. The authenticated shop scanner is the exception: it fetches only public HTTP(S) destinations, pins connections to resolved public IPs, rechecks redirects, uses short timeouts, and caps page and image response sizes.
+- Uploaded images are analysed in memory and are not stored; the report keeps a perceptual fingerprint and the evidence, not the picture.
 - Joblib model artifacts are executable serialization. Load only artifacts produced by a trusted training run.
 - Keep `DJANGO_DEBUG=false`, use a strong secret, restrict `ALLOWED_HOSTS` and CORS origins, and serve the API over HTTPS in production.
 - No model is trained during HTTP requests. Missing models produce an actionable 503 response rather than a fabricated result.
 - PostgreSQL data is not committed. The source dataset and the trained classifier artifact are committed so a clone runs without a training step; downloaded archives, dataset splits, extra models and generated reports stay in ignored paths.
 
-## Browser extension preview
+## Browser extension
 
-Load `browser_extension/` as an unpacked extension from `chrome://extensions`. It opens the active page URL in the configured TRUSTLENS app; scanning still requires signing in to the web app. See [the extension guide](browser_extension/README.md).
+See [browser_extension/README.md](browser_extension/README.md). Load `browser_extension/` as an unpacked extension from `chrome://extensions`.

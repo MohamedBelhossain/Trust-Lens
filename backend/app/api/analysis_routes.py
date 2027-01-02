@@ -19,6 +19,7 @@ from backend.app.serializers import (
 from backend.app.services.analysis_service import ModelsUnavailable, persist_analysis_report
 from backend.app.services.shop_scanner import ScanError, scan_shop_page
 from person1_image_intelligence.src.image_hashing import perceptual_hash
+from backend.app.services.image_reuse import search_reuse
 from backend.app.services.ml_services import analyze_price, analyze_seller, analyze_url, generate_risk_report
 
 
@@ -103,7 +104,7 @@ class ShopScanView(APIView):
 
 
 class ImageShopScanView(APIView):
-    """Assess a submitted shop/listing image using the scam model and known image reuse."""
+    """Review a submitted product image: where it appears, and how risky that is."""
 
     max_file_bytes = 10 * 1024 * 1024
 
@@ -114,63 +115,67 @@ class ImageShopScanView(APIView):
         if image.size > self.max_file_bytes:
             return Response({"error": "Choose an image smaller than 10 MB."}, status=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE)
         try:
-            image_hash = perceptual_hash(image)
-            fingerprint = f"{int.from_bytes(image_hash.astype('uint8').flatten().tobytes(), 'big'):016x}"
-            known = []
-            suspicious_reports = AnalysisReport.objects.filter(fraud_prediction="Suspicious").only("report_data").order_by("-created_at")[:2000]
-            for old in suspicious_reports:
-                old_hash = ((old.report_data or {}).get("source_evidence") or {}).get("image_fingerprint")
-                if isinstance(old_hash, str) and len(old_hash) == 16:
-                    score = 1 - (int(fingerprint, 16) ^ int(old_hash, 16)).bit_count() / 64
-                    known.append(score)
-            image_analysis = {
-                "image_similarity_score": round(max(known), 4) if known else None,
-                "image_reuse_detected": any(score >= 0.90 for score in known) if known else None,
-                "number_of_similar_images": sum(score >= 0.90 for score in known) if known else None,
-                "similarity_threshold_result": any(score >= 0.90 for score in known) if known else None,
-                "source": "Perceptual image hash compared with previously flagged TRUSTLENS images",
-            }
-            listing = {
-                "product_id": f"image-review-{request.user.pk}-{fingerprint}",
-                "listing_id": f"image-review-{request.user.pk}-{fingerprint}",
-                "title": "Image-based scam review",
-                "category": "User-submitted image",
-            }
-            best_match = max(known, default=0.0)
-            flagged_match = best_match >= 0.90
-            report_data = {
-                "product_id": listing["product_id"],
-                "fraud_prediction": "Suspicious" if flagged_match else "Not enough evidence",
-                "classification_probability": None,
-                "probability_calibrated": None,
-                "classification_probability_note": "Image-only comparison; no fraud probability is available.",
-                "price_anomaly": {"is_anomaly": None, "anomaly_score": None, "reason": "No listing price was supplied."},
-                "seller_risk": {"risk_level": "UNKNOWN", "risk_score": None, "risk_indicators": [], "observed_facts": {}},
-                "url_risk": {"level": "UNKNOWN", "score": None, "indicators": []},
-                "image_analysis": image_analysis,
-                "risk_assessment": {
-                    "score": 85 if flagged_match else None,
-                    "level": "HIGH" if flagged_match else "UNKNOWN",
-                    "methodology": "known flagged-image match" if flagged_match else "image-only check; no known flagged-image match",
-                    "weights": {"image": 1.0} if flagged_match else {},
-                    "active_signals": ["image"] if flagged_match else [],
-                    "score_note": "High-priority review signal from a visual match, not proof of fraud." if flagged_match else "A new image without a known match cannot establish whether a shop is safe.",
-                },
-                "explanations": [
-                    "This image closely matches an image attached to a previously flagged TRUSTLENS report. Verify the shop and image source before proceeding."
-                    if flagged_match else
-                    "No image match was found in previously flagged reports. TRUSTLENS cannot determine shop legitimacy from an unrecognized image alone."
-                ],
-                "model_explanations": [],
-            }
+            reuse = search_reuse(image, user=request.user, request=request)
         except (RuntimeError, ValueError) as exc:
             return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
 
+        same_image_count = reuse["same_image_count"]
+        flagged = same_image_count > 0
+        image_analysis = {
+            "image_similarity_score": reuse["best_similarity"] or None,
+            "image_reuse_detected": flagged,
+            "number_of_similar_images": same_image_count,
+            "similarity_threshold_result": flagged,
+            "source": "Perceptual hash and MobileNetV2 embeddings compared with the catalogue and earlier reports",
+        }
+        listing = {
+            "product_id": f"image-review-{request.user.pk}-{reuse['fingerprint']}",
+            "listing_id": f"image-review-{request.user.pk}-{reuse['fingerprint']}",
+            "title": "Image-based scam review",
+            "category": "User-submitted image",
+        }
+        explanations = [reuse["sentence"]]
+        if flagged:
+            explanations.append(
+                "A product photo reused across several listings usually means the seller did not photograph the item themselves. "
+                "Confirm the seller and the payment route before paying."
+            )
+        else:
+            explanations.append(
+                "No known copy of this image was found. That is not a clean bill of health: a new photo can still belong to a fraudulent shop."
+            )
+        report_data = {
+            "product_id": listing["product_id"],
+            "product_title": listing["title"],
+            "fraud_prediction": "Suspicious" if flagged else "Not enough evidence",
+            "classification_probability": None,
+            "probability_calibrated": None,
+            "classification_probability_note": "Image-only comparison; no fraud probability is available.",
+            "price_anomaly": {"is_anomaly": None, "anomaly_score": None, "reason": "No listing price was supplied."},
+            "seller_risk": {"risk_level": "UNKNOWN", "risk_score": None, "risk_indicators": [], "observed_facts": {}},
+            "url_risk": {"level": "UNKNOWN", "score": None, "indicators": []},
+            "image_analysis": image_analysis,
+            "image_reuse": reuse,
+            "risk_assessment": {
+                "score": min(95, 82 + 4 * (same_image_count - 1)) if flagged else None,
+                "level": "HIGH" if flagged else "UNKNOWN",
+                "methodology": "image reuse across listings" if flagged else "image-only check; no known copy of this image",
+                "weights": {"image": 1.0} if flagged else {},
+                "active_signals": ["image"] if flagged else [],
+                "score_note": "High-priority review signal from image reuse, not proof of fraud." if flagged else "An image with no known match cannot establish whether a shop is safe.",
+            },
+            "explanations": explanations,
+            "model_explanations": [],
+        }
         report_data["source_evidence"] = {
             "mode": "image",
-            "image_fingerprint": fingerprint,
-            "known_flagged_images_compared": len(known),
-            "known_flagged_image_matches": image_analysis["number_of_similar_images"],
+            "image_fingerprint": reuse["fingerprint"],
+            "catalog_products_compared": reuse["products_compared"],
+            "reports_compared": reuse["reports_compared"],
+            "same_image_matches": same_image_count,
+            "visual_matches": reuse["match_count"],
+            "known_flagged_images_compared": reuse["products_compared"] + reuse["reports_compared"],
+            "known_flagged_image_matches": same_image_count,
             "limitations": [
                 "A visual match is a warning signal, not proof of a scam.",
                 "A new image with no known match cannot be verified as safe from pixels alone.",

@@ -12,7 +12,7 @@ import ssl
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit, urlunsplit
 
-from person1_image_intelligence.src.image_hashing import perceptual_hash
+from person1_image_intelligence.src.image_hashing import hash_to_hex, perceptual_hash
 
 MAX_BYTES = 1_500_000
 TIMEOUT = 8
@@ -132,7 +132,7 @@ def _fetch_image_fingerprint(url: str) -> str | None:
             body = response.read(3_000_001)
             if len(body) > 3_000_000: return None
             bits = perceptual_hash(io.BytesIO(body))
-            return f"{int.from_bytes(bits.astype('uint8').flatten().tobytes(), 'big'):016x}"
+            return hash_to_hex(bits)
         except (OSError, http.client.HTTPException, ssl.SSLError, ValueError):
             return None
         finally:

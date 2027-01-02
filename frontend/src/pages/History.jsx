@@ -46,7 +46,7 @@ export default function History() {
       {filtered.length ? <div className="divide-y divide-slate-800/70">
         <div className="hidden grid-cols-[1.5fr_1fr_.8fr_.7fr_.7fr] gap-4 px-5 py-3 text-[10px] font-bold uppercase tracking-widest text-slate-400 md:grid"><span>Listing</span><span>Seller</span><span>Classifier</span><span>Risk</span><span>Date</span></div>
         {filtered.map((item) => <Link key={item.id} to={`/analysis/${item.id}`} className="grid gap-3 px-4 py-4 transition hover:bg-white/[.035] md:grid-cols-[1.5fr_1fr_.8fr_.7fr_.7fr] md:items-center md:gap-4 md:px-5">
-          <div className="min-w-0"><div className="truncate text-sm font-medium text-slate-200">{item.product_title || "Untitled product"}</div><div className="mt-1 text-[11px] text-slate-400">{item.product_id} · #{item.id}</div></div>
+          <div className="min-w-0"><div className="truncate text-sm font-medium text-slate-200">{item.product_title || "Untitled product"}</div><div className="mt-1 text-[11px] text-slate-400">{item.product_id?.startsWith("image-review") ? "Image review" : item.product_id} · #{item.id}</div></div>
           <div className="text-xs text-slate-400">Seller {item.seller_id || "not supplied"}</div>
           <div className="text-xs text-slate-400">{item.fraud_prediction || "Not evaluated"}</div>
           <div className="flex items-center gap-2"><span className={`rounded-md px-2 py-1 text-[10px] font-bold ${tone(item.risk_level)}`}>{item.risk_level}</span><span className="text-xs font-semibold text-slate-100">{item.risk_score ?? "—"}</span></div>

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, ScanEye } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
-import { getApiError } from "../services/api.js";
+import api, { getApiError } from "../services/api.js";
 import { ErrorBanner, Field, SubmitButton } from "../components/ui.jsx";
 import TrustlensScene from "../components/TrustlensScene.jsx";
 
@@ -12,16 +12,36 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [needsVerification, setNeedsVerification] = useState(false);
+  const [resent, setResent] = useState("");
 
   async function submit(event) {
-    event.preventDefault(); setLoading(true); setError("");
+    event.preventDefault(); setLoading(true); setError(""); setNeedsVerification(false); setResent("");
     try { await login({ username, password }); }
-    catch (reason) { setError(getApiError(reason)); }
+    catch (reason) {
+      const body = reason?.response?.data;
+      if (body?.code === "email_not_verified") {
+        setNeedsVerification(true);
+        setError(body.error || "Confirm your email address before signing in.");
+      } else {
+        setError(getApiError(reason));
+      }
+    }
     finally { setLoading(false); }
+  }
+
+  async function resend() {
+    setResent("");
+    try {
+      const { data } = await api.post("/auth/resend-verification/", { identifier: username });
+      setResent(data.detail || "A new activation link is on its way.");
+    } catch { setResent("The link could not be requested. Try again in a moment."); }
   }
 
   return <AuthShell title="Welcome back" subtitle="Sign in to your trust and safety workspace">
     <ErrorBanner>{error}</ErrorBanner>
+    {needsVerification && <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-amber-300/20 bg-amber-300/[.06] px-3 py-2.5 text-[11px] text-amber-100"><span className="flex-1">Not activated yet? Send the link again.</span><button type="button" onClick={resend} className="rounded-lg border border-amber-300/30 px-2.5 py-1 font-medium text-amber-100 transition hover:bg-amber-300/10">Resend link</button></div>}
+    {resent && <p className="mt-2 text-[11px] text-slate-400">{resent}</p>}
     <form onSubmit={submit} className="mt-6 space-y-4">
       <Field label="Username" autoComplete="username" required value={username} onChange={(event) => setUsername(event.target.value)} placeholder="Your username" />
       <Field label="Password" type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Enter your password" />
