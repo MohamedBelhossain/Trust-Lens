@@ -2,18 +2,28 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { ArrowLeft, ArrowUpRight, Check, CircleAlert, Copy, ExternalLink } from "lucide-react";
 import api, { getApiError } from "../services/api.js";
+import { assessPaymentSignals, paymentCheckLevel } from "../services/paymentSignal.js";
 import FraudResults from "../components/FraudResults.jsx";
 import SimilarImages from "../components/SimilarImages.jsx";
 import ImageReuseMatches from "../components/ImageReuseMatches.jsx";
 import { ErrorBanner, LevelChip, PageLoader, levelTone } from "../components/ui.jsx";
 
 /** One plain sentence a shopper can act on, before any of the numbers. */
-function decision(level, warningCount) {
+function decision(level, warningCount, payment) {
+  // A payment stop sign outranks the overall level: even a quiet-looking
+  // shop must not be paid in a way that cannot be taken back.
+  if (payment?.level === "stop") return payment.headline;
   const signs = `${warningCount} warning ${warningCount === 1 ? "sign" : "signs"}`;
   if (level === "HIGH") return `Don't pay yet: we found ${signs}.`;
   if (level === "MEDIUM") return `Slow down: we found ${signs} worth checking.`;
-  if (level === "LOW") return "Nothing alarming in what we could check.";
-  return "We could not check enough to advise either way.";
+  if (level === "LOW") {
+    return warningCount
+      ? `Mostly quiet, but look at the ${signs} before you pay.`
+      : "Nothing alarming in what we could check.";
+  }
+  return warningCount
+    ? `We could not check everything, and the ${signs} we did find deserve a closer look.`
+    : "We could not check enough to advise either way.";
 }
 
 /** Percentage with the words that make it mean something. */
@@ -63,10 +73,18 @@ export default function Results() {
   let domain = "";
   try { domain = listingUrl ? new URL(listingUrl).hostname : ""; } catch { domain = ""; }
 
+  const shopSignals = record?.input_snapshot?.product?.shop_signals
+    || record?.input_snapshot?.shop_signals
+    || report.shop_signals
+    || evidence.shop_signals
+    || {};
+  const payment = assessPaymentSignals(shopSignals);
+
   const checks = [
     { label: "Shop URL", level: urlRisk.level || "UNKNOWN", detail: urlRisk.indicators?.length ? `${urlRisk.indicators.length} URL signal(s)` : "No shop link was supplied, so the address was not examined." },
     { label: "Seller", level: sellerRisk.risk_level || "UNKNOWN", detail: sellerRisk.risk_indicators?.length ? `${sellerRisk.risk_indicators.length} seller signal(s)` : "No seller history was supplied." },
     { label: "Price", level: report.price_anomaly?.is_anomaly == null ? "UNKNOWN" : report.price_anomaly.is_anomaly ? "HIGH" : "LOW", detail: report.price_anomaly?.reason || "No price comparison was available." },
+    { label: "Payment", level: paymentCheckLevel(payment), detail: `${payment.headline} ${payment.detail}` },
   ];
   const warningCount = checks.filter((item) => item.level === "HIGH" || item.level === "MEDIUM").length
     + (reuse.same_image_count ? 1 : 0)
@@ -76,11 +94,12 @@ export default function Results() {
   const summary = useMemo(() => {
     const lines = [
       `TRUSTLENS review #${id} — ${level}${score != null ? ` (review priority ${score}/100)` : ""}`,
+      ...(payment.level !== "unknown" ? [`- Payment: ${payment.headline}`] : []),
       ...explanations.slice(0, 2).map((item) => `- ${item}`),
       `Not checked: ${unknown.length ? unknown.map((item) => item.label.toLowerCase()).join(", ") : "nothing was left unchecked"}.`,
     ];
     return lines.join("\n");
-  }, [id, level, score, explanations, unknown]);
+  }, [id, level, score, explanations, unknown, payment.level, payment.headline]);
 
   async function copy(text, key) {
     try {
@@ -131,7 +150,7 @@ export default function Results() {
               <span className="micro">Review priority</span>
             </div>
             <p className="serif mt-5 text-[clamp(1.5rem,3.1vw,2.125rem)] leading-[1.24] tracking-[-0.014em] text-[var(--color-ink)]">
-              {decision(level, warningCount)}
+              {decision(level, warningCount, payment)}
             </p>
             <p className="small measure mt-4">{risk.score_note || "This review priority orders your attention. It is not a validated probability or proof of fraud."}</p>
           </div>

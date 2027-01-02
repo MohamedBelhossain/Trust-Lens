@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, ArrowUpRight, Camera, CheckCircle2, Globe2, ImageUp, X } from "lucide-react";
 import api, { getApiError, listFromResponse } from "../services/api.js";
@@ -24,10 +24,20 @@ export default function Home() {
   const [dragging, setDragging] = useState(false);
   const navigate = useNavigate();
 
-  // A link pasted on the landing page is picked up here, once the account is confirmed.
+  const pendingStarted = useRef(false);
+
+  // A link pasted on the landing page is picked up here, once the account is
+  // confirmed, and its check runs straight away as the landing page promised.
   useEffect(() => {
+    if (pendingStarted.current) return;
     const pending = takePendingLink();
-    if (pending) { setMode("url"); setUrl(pending); }
+    if (!pending) return;
+    pendingStarted.current = true;
+    setMode("url");
+    setUrl(pending);
+    runUrlCheck(pending);
+    // runUrlCheck is stable enough for this one-shot pickup.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -65,9 +75,8 @@ export default function Home() {
     setImage(file);
   }
 
-  async function checkUrl(event) {
-    event.preventDefault();
-    const target = normaliseLink(url);
+  async function runUrlCheck(rawUrl) {
+    const target = normaliseLink(rawUrl);
     if (!target) { setError("Enter a shop or product link, for example shop.example/item."); return; }
     setUrl(target);
     setChecking(true);
@@ -77,6 +86,11 @@ export default function Home() {
       navigate(`/analysis/${data.id}`, { state: { record: data } });
     } catch (reason) { setError(getApiError(reason)); }
     finally { setChecking(false); }
+  }
+
+  function checkUrl(event) {
+    event.preventDefault();
+    runUrlCheck(url);
   }
 
   async function checkImage(event) {
