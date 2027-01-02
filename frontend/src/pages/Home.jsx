@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowDown, ArrowRight, ArrowUpRight, Camera, Check, CheckCircle2, Clock3, FileImage, Globe2, ImageUp, LoaderCircle, ScanEye, ShieldAlert, Sparkles } from "lucide-react";
 import api, { getApiError, listFromResponse } from "../services/api.js";
+import { normaliseLink, takePendingLink } from "../services/pendingLink.js";
 import { ErrorBanner } from "../components/ui.jsx";
 import TrustlensScene from "../components/TrustlensScene.jsx";
 
@@ -22,8 +23,16 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
   const [historyError, setHistoryError] = useState(false);
   const [checking, setChecking] = useState(false);
+  const [step, setStep] = useState(0);
   const [error, setError] = useState("");
+  const [dragging, setDragging] = useState(false);
   const navigate = useNavigate();
+
+  // A link pasted on the landing page is picked up here, once the account is confirmed.
+  useEffect(() => {
+    const pending = takePendingLink();
+    if (pending) { setMode("url"); setUrl(pending); }
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -38,6 +47,12 @@ export default function Home() {
       .finally(() => active && setLoading(false));
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    if (!checking) { setStep(0); return undefined; }
+    const timer = setInterval(() => setStep((value) => Math.min(value + 1, 2)), 1400);
+    return () => clearInterval(timer);
+  }, [checking]);
 
   useEffect(() => {
     if (!image) { setPreview(""); return undefined; }
@@ -56,10 +71,13 @@ export default function Home() {
 
   async function checkUrl(event) {
     event.preventDefault();
+    const target = normaliseLink(url);
+    if (!target) { setError("Enter a shop or product link, for example shop.example/item."); return; }
+    setUrl(target);
     setChecking(true);
     setError("");
     try {
-      const { data } = await api.post("/analysis/scan/", { url: url.trim() });
+      const { data } = await api.post("/analysis/scan/", { url: target });
       navigate(`/analysis/${data.id}`, { state: { record: data } });
     } catch (reason) { setError(getApiError(reason)); }
     finally { setChecking(false); }
@@ -117,8 +135,14 @@ export default function Home() {
               </div>
               <div className="flex items-center justify-between gap-3 px-1 pt-3 text-[9px] text-slate-500 sm:text-[10px]"><span>We review available page and URL risk signals.</span><span className="hidden sm:inline">No checkout access</span></div>
             </form> : <form onSubmit={checkImage} className="p-3 sm:p-4">
-              <label htmlFor="scam-image" className={`group flex min-h-[68px] cursor-pointer items-center gap-3 rounded-[16px] border border-dashed px-3.5 py-2.5 transition sm:min-h-[72px] sm:px-4 ${image ? "border-teal-200/30 bg-teal-200/[.04]" : "border-white/[.14] bg-[#111b29]/75 hover:border-white/30 hover:bg-[#111b29]"}`}>
-                <input id="scam-image" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="sr-only" onChange={(event) => { selectImage(event.target.files?.[0]); event.target.value = ""; }} />
+              <label
+                htmlFor="scam-image"
+                onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
+                onDragLeave={() => setDragging(false)}
+                onDrop={(event) => { event.preventDefault(); setDragging(false); selectImage(event.dataTransfer.files?.[0]); }}
+                className={`group flex min-h-[68px] cursor-pointer items-center gap-3 rounded-[16px] border border-dashed px-3.5 py-2.5 transition sm:min-h-[72px] sm:px-4 ${dragging ? "border-teal-200/60 bg-teal-200/[.08]" : image ? "border-teal-200/30 bg-teal-200/[.04]" : "border-white/[.14] bg-[#111b29]/75 hover:border-white/30 hover:bg-[#111b29]"}`}
+              >
+                <input id="scam-image" type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(event) => { selectImage(event.target.files?.[0]); event.target.value = ""; }} />
                 {preview ? <img src={preview} alt="Selected screenshot or listing" className="size-11 rounded-lg object-cover" /> : <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/[.05] text-slate-300"><Camera size={17} /></span>}
                 <span className="min-w-0 flex-1"><span className="block truncate text-xs font-medium text-slate-100">{image ? image.name : "Drop a screenshot or choose an image"}</span><span className="mt-1 block text-[10px] text-slate-500">JPG, PNG, WebP · up to 10 MB</span></span>
                 {image && <CheckCircle2 size={17} className="shrink-0 text-teal-200" />}
@@ -127,6 +151,9 @@ export default function Home() {
               {preview && <div className="mt-2.5 flex justify-end"><button type="button" onClick={() => setImage(null)} className="px-2 py-1 text-[10px] text-slate-400 hover:text-white">Remove image</button></div>}
               <div className="mt-3 flex items-center justify-between gap-3"><span className="text-[9px] text-slate-500 sm:text-[10px]">Image checks look for known visual reuse signals.</span><button disabled={checking || !image} className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-[12px] bg-[#f49a66] px-3.5 text-[11px] font-semibold text-[#21130e] transition hover:bg-[#ffb17e] disabled:cursor-not-allowed disabled:opacity-45 sm:px-5">{checking ? <><LoaderCircle size={15} className="animate-spin" /><span>Checking</span></> : <><span>Check image</span><ArrowRight size={15} /></>}</button></div>
             </form>}
+            {checking && <div className="px-3 pb-1 sm:px-4"><ol className="space-y-1.5 rounded-xl border border-white/[.08] bg-white/[.02] px-3 py-2.5 text-[11px] text-slate-400">
+              {["Checking the link or image", "Comparing it with the catalogue and earlier reports", "Writing the report"].map((label, index) => <li key={label} className={`flex items-center gap-2 ${index > step ? "opacity-45" : ""}`}><span className={`grid size-4 place-items-center rounded-full border text-[8px] ${index < step ? "border-teal-300/40 bg-teal-300/15 text-teal-200" : index === step ? "border-[#f49a66]/50 text-[#f49a66]" : "border-white/15 text-slate-500"}`}>{index < step ? "✓" : index + 1}</span>{label}</li>)}
+            </ol></div>}
             <div className="px-3 pb-3 sm:px-4"><ErrorBanner>{error}</ErrorBanner></div>
           </div>
 

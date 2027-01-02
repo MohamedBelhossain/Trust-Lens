@@ -1,5 +1,7 @@
-import { Link } from "react-router-dom";
-import { ArrowRight, Camera, Fingerprint, Globe2, LogIn, ScanEye, ShieldCheck, UserPlus } from "lucide-react";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { ArrowRight, Camera, Fingerprint, Globe2, Link2, LogIn, ScanEye, ShieldCheck, UserPlus } from "lucide-react";
+import { rememberPendingLink, normaliseLink } from "../services/pendingLink.js";
 
 const steps = [
   { icon: Globe2, title: "Submit what you were sent", body: "A shop link, a product screenshot, or the full listing with price and seller details." },
@@ -8,6 +10,21 @@ const steps = [
 ];
 
 export default function Landing() {
+  const [link, setLink] = useState("");
+  const [error, setError] = useState("");
+  const navigate = useNavigate();
+
+  function startCheck(event) {
+    event.preventDefault();
+    const normalised = normaliseLink(link);
+    if (!normalised) {
+      setError("Paste a shop or product link, for example shop.example/item.");
+      return;
+    }
+    rememberPendingLink(normalised);
+    navigate("/register", { state: { link: normalised } });
+  }
+
   return (
     <div className="relative min-h-screen overflow-hidden bg-[#05080d] text-slate-200">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(244,154,102,.16),transparent_58%)]" />
@@ -26,30 +43,47 @@ export default function Landing() {
       </header>
 
       <main className="relative z-10 mx-auto w-full max-w-6xl px-5 pb-20 sm:px-8">
-        <section className="pt-10 sm:pt-16">
+        <section className="pt-10 sm:pt-14">
           <div className="inline-flex items-center gap-2 rounded-full border border-white/[.13] bg-[#07101c]/60 px-3.5 py-2 text-[9px] font-medium uppercase tracking-[.22em] text-slate-300">
             <span className="size-1.5 rounded-full bg-teal-300" />Online shop fraud screening
           </div>
           <h1 className="mt-6 max-w-3xl text-[clamp(2.6rem,7vw,5.2rem)] font-semibold leading-[.92] tracking-[-.06em] text-white">
             Look closer before you pay<span className="text-[#f49a66]">.</span>
           </h1>
-          <p className="mt-6 max-w-2xl text-sm leading-7 text-slate-300/85 sm:text-base">
-            TRUSTLENS reviews an online offer you are unsure about. Submit the shop link, the product image, or the whole
-            listing, and get one report that shows the evidence, the parts it could not verify, and how much attention
-            the offer deserves.
+          <p className="mt-5 max-w-2xl text-sm leading-7 text-slate-300/85 sm:text-base">
+            Paste the link you were sent. TRUSTLENS keeps it, and once you confirm your email it runs the review and
+            opens the report for that link straight away.
           </p>
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Link to="/register" className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#f49a66] px-6 text-sm font-semibold text-[#21130e] transition hover:bg-[#ffb17e]">Create an account <ArrowRight size={16} /></Link>
-            <Link to="/login" className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-white/15 px-6 text-sm font-medium text-slate-200 transition hover:border-white/30 hover:text-white">I already have one</Link>
+
+          <form onSubmit={startCheck} className="mt-7 max-w-2xl">
+            <div className="flex flex-col gap-2 rounded-[18px] border border-white/[.14] bg-[#0b131d]/80 p-2 backdrop-blur sm:flex-row sm:items-center">
+              <span className="hidden pl-2 text-slate-500 sm:block"><Link2 size={17} /></span>
+              <input
+                value={link}
+                onChange={(event) => { setLink(event.target.value); setError(""); }}
+                placeholder="shop.example/product or https://shop.example/product"
+                aria-label="Paste the shop or product link"
+                className="min-h-11 flex-1 bg-transparent px-3 text-sm text-white outline-none placeholder:text-slate-500"
+              />
+              <button className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[12px] bg-[#f49a66] px-5 text-sm font-semibold text-[#21130e] transition hover:bg-[#ffb17e]">
+                Check this link <ArrowRight size={15} />
+              </button>
+            </div>
+            {error && <p className="mt-2 text-[11px] text-rose-300">{error}</p>}
+            <p className="mt-2 text-[11px] text-slate-500">An account is needed to run a check and keep the report. A domain without https:// is fine.</p>
+          </form>
+
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <Link to="/register" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 px-5 text-sm font-medium text-slate-200 transition hover:border-white/30 hover:text-white">Create an account</Link>
+            <Link to="/login" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/10 px-5 text-sm font-medium text-slate-300 transition hover:border-white/25 hover:text-white">I already have one</Link>
           </div>
-          <p className="mt-4 text-[11px] text-slate-500">Every analysis needs a signed-in account. Nothing is analysed before you log in.</p>
         </section>
 
-        <section className="mt-14 overflow-hidden rounded-[26px] border border-white/[.1] bg-[#070d17]/70 shadow-[0_30px_120px_rgba(0,0,0,.45)]">
+        <section className="mt-12 overflow-hidden rounded-[26px] border border-white/[.1] bg-[#070d17]/70 shadow-[0_30px_120px_rgba(0,0,0,.45)]">
           <img src="/verdict.png" alt="A TRUSTLENS review showing a HIGH review priority with the evidence behind it" className="w-full" />
         </section>
 
-        <section className="mt-16 grid gap-4 sm:grid-cols-3">
+        <section className="mt-14 grid gap-4 sm:grid-cols-3">
           {steps.map(({ icon: Icon, title, body }) => (
             <div key={title} className="rounded-[20px] border border-white/[.08] bg-white/[.025] p-5">
               <div className="grid size-10 place-items-center rounded-xl border border-[#f49a66]/20 bg-[#f49a66]/[.08] text-[#f49a66]"><Icon size={18} /></div>
@@ -59,7 +93,7 @@ export default function Landing() {
           ))}
         </section>
 
-        <section className="mt-16 grid gap-6 rounded-[24px] border border-white/[.08] bg-white/[.02] p-6 sm:grid-cols-[1.1fr_.9fr] sm:p-8">
+        <section className="mt-14 grid gap-6 rounded-[24px] border border-white/[.08] bg-white/[.02] p-6 sm:grid-cols-[1.1fr_.9fr] sm:p-8">
           <div>
             <h2 className="text-xl font-medium tracking-[-.03em] text-white">Image reuse is the signal people miss</h2>
             <p className="mt-3 text-[13px] leading-6 text-slate-400">

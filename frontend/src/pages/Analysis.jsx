@@ -27,6 +27,7 @@ const shopNumericFields = new Set([
 export default function Analysis() {
   const [form, setForm] = useState(initial);
   const [imageEnabled, setImageEnabled] = useState(false);
+  const [advanced, setAdvanced] = useState(false);
   const [shopSignals, setShopSignals] = useState(initialShopSignals);
   const [image, setImage] = useState({ image_similarity_score: "", number_of_similar_images: "", image_reuse_detected: false, similarity_threshold_result: false });
   const [loading, setLoading] = useState(false);
@@ -97,10 +98,9 @@ export default function Analysis() {
           <Panel className="p-5 sm:p-7">
             <SectionTitle icon={PackageSearch} title="Product and listing" description="Enter the observed offer and a comparable market price if you have one." />
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Product ID" placeholder="SKU-10482" value={form.product_id} onChange={update("product_id")} />
-              <Field label="Listing ID" placeholder="LIST-2024-09" value={form.listing_id} onChange={update("listing_id")} />
               <Field label="Product title" placeholder="Wireless noise-cancelling headphones" value={form.title} onChange={update("title")} />
               <Field label="Category" placeholder="Electronics" value={form.category} onChange={update("category")} />
+              <Field label="Listed price" type="number" min="0.01" step="0.01" required placeholder="129.99" value={form.price} onChange={update("price")} />
               <label className="block">
                 <span className="mb-2 block text-xs font-medium text-slate-300">Price currency</span>
                 <select className="field" value={form.currency} onChange={update("currency")}>
@@ -114,15 +114,37 @@ export default function Analysis() {
                   ].map(([code, label]) => <option key={code} value={code}>{label}</option>)}
                 </select>
               </label>
-              <Field label="Listed price" type="number" min="0.01" step="0.01" required placeholder="129.99" value={form.price} onChange={update("price")} />
-              <Field label="Market comparison price" type="number" min="0" step="0.01" placeholder="199.99" value={form.average_market_price} onChange={update("average_market_price")} />
-              <Field label="Product URL" type="url" placeholder="https://market.example/item" value={form.url} onChange={update("url")} className="sm:col-span-2" />
-              <Field label="Domain age in days (if known)" type="number" min="0" step="1" placeholder="Optional trusted source" value={form.url_domain_age} onChange={update("url_domain_age")} />
+              <label className="block sm:col-span-2">
+                <span className="mb-2 block text-xs font-medium text-slate-300">How long has the seller existed?</span>
+                <select className="field" value={form.seller_account_age} onChange={update("seller_account_age")}>
+                  <option value="">I don't know</option>
+                  <option value="15">Less than a month</option>
+                  <option value="90">One to six months</option>
+                  <option value="270">Six to twelve months</option>
+                  <option value="540">More than a year</option>
+                </select>
+              </label>
+              <button type="button" onClick={() => setAdvanced((value) => !value)} className="sm:col-span-2 text-left text-[11px] font-medium text-[#f49a66] transition hover:text-[#ffb17e]">
+                {advanced ? "Hide the optional details" : "Advanced (optional): listing IDs, market price, shop signals"}
+              </button>
+              {advanced && <>
+                <Field label="Product ID" placeholder="SKU-10482" value={form.product_id} onChange={update("product_id")} />
+                <Field label="Listing ID" placeholder="LIST-2024-09" value={form.listing_id} onChange={update("listing_id")} />
+                <Field label="Market comparison price" type="number" min="0" step="0.01" placeholder="199.99" value={form.average_market_price} onChange={update("average_market_price")} />
+                <Field label="Product URL" type="url" placeholder="market.example/item" value={form.url} onChange={update("url")} />
+                <Field label="Domain age in days" type="number" min="0" step="1" placeholder="Optional trusted source" value={form.url_domain_age} onChange={update("url_domain_age")} />
+                <Field label="Seller ID" placeholder="SELLER-81" value={form.seller_id} onChange={update("seller_id")} />
+                <Field label="Active listings" type="number" min="0" placeholder="24" value={form.seller_listing_count} onChange={update("seller_listing_count")} />
+                <Field label="Previous reports" type="number" min="0" placeholder="0" value={form.seller_previous_reports} onChange={update("seller_previous_reports")} />
+                <Field label="Suspicious listings" type="number" min="0" placeholder="0" value={form.seller_suspicious_listings} onChange={update("seller_suspicious_listings")} />
+                <Field label="Listings per week" type="number" min="0" step="0.1" placeholder="2.5" value={form.seller_listing_frequency} onChange={update("seller_listing_frequency")} />
+              </>}
             </div>
           </Panel>
 
-          <ShopSignals values={shopSignals} onChange={updateShopSignal} />
+          {advanced && <ShopSignals values={shopSignals} onChange={updateShopSignal} />}
 
+          {advanced && (
           <Panel className="p-5 sm:p-7">
             <SectionTitle icon={Store} title="Seller context" description="Missing values are supported. No single seller indicator determines a fraud finding." />
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -134,6 +156,8 @@ export default function Analysis() {
               <Field label="Listings per week" type="number" min="0" step="0.1" placeholder="2.5" value={form.seller_listing_frequency} onChange={update("seller_listing_frequency")} />
             </div>
           </Panel>
+
+          )}
 
           <Panel className="p-5 sm:p-7">
             <SectionTitle icon={ClipboardCheck} title="Image evidence" description="Compare the product image with references and include the result in this report." />

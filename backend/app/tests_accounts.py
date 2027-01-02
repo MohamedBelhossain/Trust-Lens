@@ -298,3 +298,37 @@ class PriceExpectationTests(APITestCase):
         self.assertTrue(expectation["available"])
         self.assertGreater(expectation["expected_price"], 0)
         self.assertTrue(expectation["below_expectation"])
+
+
+class EmailOnlyRegistrationTests(APITestCase):
+    """No username field: the account is an email address, and sign-in accepts it."""
+
+    def setUp(self):
+        mail.outbox.clear()
+
+    def test_registration_needs_no_username_and_login_accepts_the_email(self):
+        created = self.client.post(
+            reverse("auth-register"),
+            {"email": "personal@example.test", "password": "A-Strong-Password-48!"},
+            format="json",
+        )
+        self.assertEqual(created.status_code, status.HTTP_201_CREATED)
+        user = User.objects.get(email="personal@example.test")
+        self.assertTrue(user.username)
+
+        token = mail.outbox[0].body.split("/verify/")[1].split()[0]
+        self.assertEqual(self.client.get(reverse("auth-verify", kwargs={"token": token})).status_code, 200)
+
+        login = self.client.post(
+            reverse("auth-login"),
+            {"username": "personal@example.test", "password": "A-Strong-Password-48!"},
+            format="json",
+        )
+        self.assertEqual(login.status_code, status.HTTP_200_OK)
+        self.assertTrue(login.data["token"])
+
+    def test_the_same_email_cannot_register_twice(self):
+        payload = {"email": "twice@example.test", "password": "A-Strong-Password-48!"}
+        self.assertEqual(self.client.post(reverse("auth-register"), payload, format="json").status_code, 201)
+        second = self.client.post(reverse("auth-register"), payload, format="json")
+        self.assertEqual(second.status_code, status.HTTP_400_BAD_REQUEST)

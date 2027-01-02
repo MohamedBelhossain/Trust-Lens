@@ -1,5 +1,7 @@
 """Request and response validation for the TRUSTLENS API."""
 
+import re
+import secrets
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
@@ -96,20 +98,41 @@ class AdminUserSerializer(serializers.ModelSerializer):
 
 
 class RegistrationSerializer(serializers.ModelSerializer):
+    """An account is an email address and a password; the username is derived."""
+
     email = serializers.EmailField(required=True)
     password = serializers.CharField(write_only=True, trim_whitespace=False)
+    username = serializers.CharField(required=False, allow_blank=True, max_length=150)
 
     class Meta:
         model = User
         fields = ("id", "username", "email", "password")
         read_only_fields = ("id",)
 
+    def validate_email(self, value: str) -> str:
+        value = value.strip().lower()
+        if User.objects.filter(email__iexact=value).exists():
+            raise serializers.ValidationError("An account already uses this email address.")
+        return value
+
     def validate_password(self, value: str) -> str:
         validate_password(value, self.instance)
         return value
 
     def create(self, validated_data):
-        return User.objects.create_user(**validated_data)
+        username = (validated_data.pop("username", "") or "").strip()
+        if not username:
+            username = _derived_username(validated_data["email"])
+        return User.objects.create_user(username=username, **validated_data)
+
+
+def _derived_username(email: str) -> str:
+    """A stable, readable handle derived from the address, never shown as a field."""
+    base = re.sub(r"[^a-z0-9._-]+", "", email.split("@")[0].lower())[:24] or "member"
+    candidate = base
+    while User.objects.filter(username__iexact=candidate).exists():
+        candidate = f"{base}{secrets.randbelow(9000) + 1000}"
+    return candidate
 
 
 class ListingFieldsSerializer(serializers.Serializer):

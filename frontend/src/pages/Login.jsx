@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { ArrowRight, ScanEye } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import api, { getApiError } from "../services/api.js";
@@ -8,7 +8,8 @@ import TrustlensScene from "../components/TrustlensScene.jsx";
 
 export default function Login() {
   const { login } = useAuth();
-  const [username, setUsername] = useState("");
+  const location = useLocation();
+  const [username, setUsername] = useState(location.state?.email || "");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -38,12 +39,13 @@ export default function Login() {
     } catch { setResent("The link could not be requested. Try again in a moment."); }
   }
 
-  return <AuthShell title="Welcome back" subtitle="Sign in to your trust and safety workspace">
+  return <AuthShell title="Welcome back" subtitle="Sign in to run a check and see your reports">
+    {location.state?.verified && <div className="mb-4 rounded-xl border border-teal-300/20 bg-teal-300/[.06] px-3 py-2.5 text-[11px] leading-5 text-teal-100">Email confirmed. Sign in and the check you started opens straight away.</div>}
     <ErrorBanner>{error}</ErrorBanner>
     {needsVerification && <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-amber-300/20 bg-amber-300/[.06] px-3 py-2.5 text-[11px] text-amber-100"><span className="flex-1">Not activated yet? Send the link again.</span><button type="button" onClick={resend} className="rounded-lg border border-amber-300/30 px-2.5 py-1 font-medium text-amber-100 transition hover:bg-amber-300/10">Resend link</button></div>}
     {resent && <p className="mt-2 text-[11px] text-slate-400">{resent}</p>}
     <form onSubmit={submit} className="mt-6 space-y-4">
-      <Field label="Username" autoComplete="username" required value={username} onChange={(event) => setUsername(event.target.value)} placeholder="Your username" />
+      <Field label="Email or username" autoComplete="username" required value={username} onChange={(event) => setUsername(event.target.value)} placeholder="you@example.com" />
       <Field label="Password" type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Enter your password" />
       <SubmitButton loading={loading} className="mt-2 w-full">Sign in <ArrowRight size={16} /></SubmitButton>
     </form>

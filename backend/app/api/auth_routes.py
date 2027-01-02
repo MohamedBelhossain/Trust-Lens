@@ -64,6 +64,7 @@ class AuthConfigView(APIView):
                 "turnstile_site_key": settings.TURNSTILE_SITE_KEY,
                 "turnstile_enabled": bool(settings.TURNSTILE_ENABLED),
                 "email_verification_required": True,
+                "email_sender": settings.DEFAULT_FROM_EMAIL,
             }
         )
 
@@ -99,8 +100,13 @@ class LoginView(APIView):
     authentication_classes = ()
 
     def post(self, request):
-        username = request.data.get("username", "")
+        identifier = str(request.data.get("username") or request.data.get("email") or "").strip()
         password = request.data.get("password", "")
+        username = identifier
+        if "@" in identifier:
+            # People sign in with the address they registered; usernames are internal.
+            account = User.objects.filter(email__iexact=identifier).first()
+            username = account.username if account else identifier
         user = authenticate(request, username=username, password=password)
         if user is None:
             return Response({"error": "Username or password is incorrect."}, status=status.HTTP_401_UNAUTHORIZED)

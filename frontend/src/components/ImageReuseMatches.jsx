@@ -41,7 +41,7 @@ export default function ImageReuseMatches({ reuse }) {
                 </div>
               </div>
               <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold ${match.same_image ? "bg-rose-400/10 text-rose-200" : "bg-white/[.05] text-slate-300"}`}>
-                {match.same_image ? "same image" : `similar ${Math.round((match.similarity || 0) * 100)}%`}
+                {match.same_image ? "same image" : `similar ${Math.round((match.similarity || 0) * 100)}% — not the same picture`}
               </span>
               {match.image_url && <a href={match.image_url} target="_blank" rel="noreferrer" title="Open the matched image" className="shrink-0 rounded-lg p-1.5 text-slate-500 transition hover:text-slate-200"><ExternalLink size={14} /></a>}
             </li>
