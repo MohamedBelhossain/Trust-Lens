@@ -32,6 +32,10 @@ SAME_IMAGE_MAX_DISTANCE = 6          # bits, out of 64
 CLOSE_VISUAL_SIMILARITY = 0.85       # cosine similarity of the embeddings
 #: A crop breaks the whole-image hash but not the embedding. When the embedding is
 #: this close and the local tiles agree, the picture is the same photo, cropped.
+#: A hash match on a nearly blank or generic picture (a placeholder, a plain pack
+#: shot) says nothing: two unrelated products can share it. A hash match therefore
+#: also needs some visual agreement before it is called the same image.
+SAME_IMAGE_MIN_SIMILARITY = 0.60
 CROPPED_COPY_SIMILARITY = 0.90
 CROPPED_COPY_MAX_TILE_DISTANCE = 12
 #: Measured on a 288-product catalogue of real photographs: an unrelated photograph
@@ -121,7 +125,7 @@ def search_reuse(image, *, user, request=None, limit: int = MAX_MATCHES) -> dict
             distances = _hash_distances(bits, hashes)
         else:
             distances = np.full(len(rows), 64, dtype=np.int16)
-        same = distances <= SAME_IMAGE_MAX_DISTANCE
+        same = (distances <= SAME_IMAGE_MAX_DISTANCE) & (scores >= SAME_IMAGE_MIN_SIMILARITY)
         close = scores >= CLOSE_VISUAL_SIMILARITY
         tile_distances = (
             tile_distance_matrix(signature["tiles"], catalogue_tiles)
@@ -149,7 +153,7 @@ def search_reuse(image, *, user, request=None, limit: int = MAX_MATCHES) -> dict
                     "tile_distance": int(tile_distances[index]),
                     "same_image": bool(same[index]),
                     "match_reason": (
-                        "identical perceptual hash" if distance is not None and distance <= SAME_IMAGE_MAX_DISTANCE
+                        "identical perceptual hash" if bool(same[index]) and distance is not None and distance <= SAME_IMAGE_MAX_DISTANCE
                         else "cropped or edited copy" if bool(same[index])
                         else "visually similar product"
                     ),

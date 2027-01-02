@@ -85,5 +85,13 @@
     "catalogue_embedding_matrix_mb": 2.3,
     "process_peak_rss_mb": 453.5,
     "budget_mb": 500
+  },
+  "catalogue_picture_reuse": {
+    "protocol": "each of the 471 catalogue photos searched against the catalogue itself; a product counts when another product is labelled same image",
+    "products_sharing_a_picture_with_another_product": 17,
+    "share": 0.036,
+    "of_which_low_visual_similarity": 0,
+    "reading": "the same pack shot is reused across same-brand product lines; the label is doing its job, and it is evidence of a shared picture, not evidence of fraud",
+    "hardening": "a hash match now also needs cosine similarity >= 0.60, so a blank or placeholder image cannot be called the same image; on this catalogue it changed no result"
   }
 }
